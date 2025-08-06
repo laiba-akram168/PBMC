@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "144761383920",
+    "project_id": "pbmc-fd391",
+    "storage_bucket": "pbmc-fd391.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:144761383920:android:24c10990cfc65073794b35",
+        "android_client_info": {
+          "package_name": "com.example.pbmc"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzZHieojf4s4z-PVga9urtialHcoaOVTI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
