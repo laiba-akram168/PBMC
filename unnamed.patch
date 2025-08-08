@@ -1,0 +1,16 @@
+Index: lib/Screens/doctorSide/Nutrition/RecoveryPlanReaquest.dart
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/lib/Screens/doctorSide/Nutrition/RecoveryPlanReaquest.dart b/lib/Screens/doctorSide/Nutrition/RecoveryPlanReaquest.dart
+--- a/lib/Screens/doctorSide/Nutrition/RecoveryPlanReaquest.dart
++++ b/lib/Screens/doctorSide/Nutrition/RecoveryPlanReaquest.dart	(date 1754683944290)
+@@ -3,7 +3,6 @@
+ import 'package:intl/intl.dart';
+ import 'package:pbmc/constants/pbmc_theme.dart';
+ import 'package:iconsax_flutter/iconsax_flutter.dart';
+-
+ import 'CustomRecoveryPlan.dart';
+ import 'CustomRecoveryPlanList.dart';
+ 
