@@ -64,8 +64,14 @@ class _CustomPlanRequestScreenState extends State<CustomPlanRequestScreen> {
           .doc(motherId)
           .get();
 
-      final motherData = motherSnapshot.data();
-      final motherName = motherData?['name'] ?? 'Mother';
+      final motherData = motherSnapshot.data() as Map<String, dynamic>?;
+      final motherName = (motherData != null &&
+          motherData.containsKey('firstName') &&
+          motherData.containsKey('lastName'))
+          ? '${motherData['firstName']} ${motherData['lastName']}'
+          : 'Mother';
+
+
 
       await FirebaseFirestore.instance.collection('recovery_requests').add({
         'nutritionistId': widget.nutritionistId,

@@ -1,12 +1,15 @@
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
 import 'package:pbmc/Screens/Mother%20side/recovery/plan.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-
-import 'chat.dart';
+import '../../doctorSide/Nutrition/MotherFeedbackScreen.dart';
+import '../Mother/Mother_Dashboard.dart';
+import 'MotherPlans.dart';
+import 'RevisionStatus.dart';
+import 'completedRecoveryPlanScreen.dart';
 
 class NutritionistListScreen extends StatefulWidget {
   const NutritionistListScreen({super.key});
@@ -17,20 +20,31 @@ class NutritionistListScreen extends StatefulWidget {
 
 class _NutritionistListScreenState extends State<NutritionistListScreen> {
   List<Map<String, dynamic>> _nutritionists = [];
+
+  String _doctorId = '';
   bool _isLoading = true;
   bool _hasError = false;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
     _loadNutritionists();
+    _fetchDoctorId();
   }
-
+  Future<void> _fetchDoctorId() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      setState(() {
+        _doctorId = user.uid;
+      });
+    }
+  }
   Future<void> _loadNutritionists() async {
     try {
       final doctorSnapshot = await FirebaseFirestore.instance
           .collection('Doctors')
-          .where('specialty', isEqualTo: 'Nutritionist') // Ensure correct casing
+          .where('specialty', isEqualTo: 'Nutritionist')
           .get();
 
       List<Map<String, dynamic>> nutritionists = [];
@@ -67,13 +81,17 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
       });
     } catch (e) {
       print("❌ Error loading nutritionists: $e");
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _hasError = true;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: PBMCTheme.cardColor,
       appBar: AppBar(
         title: const Text('Nutrition Specialists'),
@@ -81,6 +99,10 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         elevation: 0,
         backgroundColor: PBMCTheme.primaryColor,
         foregroundColor: PBMCTheme.accentColor,
+        leading: IconButton(
+          icon: const Icon(Iconsax.menu_1),
+          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Iconsax.search_normal),
@@ -92,7 +114,142 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
           ),
         ],
       ),
+      drawer: _buildDrawer(),
       body: _buildContent(),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: PBMCTheme.cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(right: Radius.circular(20)),
+      ),
+      elevation: 10,
+      child: Column(
+        children: [
+          // Drawer Header
+          Container(
+            height: 180,
+            decoration: BoxDecoration(
+              color: PBMCTheme.primaryColor.withOpacity(0.1),
+              borderRadius: const BorderRadius.only(
+                bottomRight: Radius.circular(20),
+              ),
+            ),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 40,
+                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
+                    child: const Icon(
+                      Iconsax.profile_circle,
+                      size: 50,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'My Account',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: PBMCTheme.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Drawer Items
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _buildDrawerItem(
+                  icon: Iconsax.home,
+                  title: 'Home',
+                  onTap: () {
+                    Navigator.pop(context);
+                  },
+                ),
+                _buildDrawerItem(
+                  icon: Iconsax.shop,
+                  title: 'Completed Plans',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>CompletedRecoveryPlansScreen() ),
+                    );
+                  },
+                ),
+          _buildDrawerItem(
+          icon: Iconsax.refresh,
+            title: 'Revision History',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MotherRevisionStatusScreen(),
+                ),
+              );
+            },
+          ),
+
+          _buildDrawerItem(
+                  icon: Iconsax.document,
+                  title: 'Purchased Plans',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>MotherPlansTabScreen()),
+                    );
+                  },
+                ),
+
+                const Divider(height: 20, thickness: 1),
+                _buildDrawerItem(
+                  icon: Iconsax.backward_item,
+                  title: 'Back',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>Dashboard() ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrawerItem({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(
+        icon,
+        color: PBMCTheme.primaryColor,
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: PBMCTheme.textPrimary,
+          fontSize: 16,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 
@@ -191,6 +348,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
       ),
     );
   }
+
   Widget _buildNutritionistCard(Map<String, dynamic> nutritionist, int index) {
     return Card(
       elevation: 4,
@@ -242,7 +400,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
                             blurRadius: 8,
-                            offset: Offset(0, 4),
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
@@ -323,7 +481,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                '5+ years', // You can replace with actual experience data
+                                '5+ years',
                                 style: TextStyle(
                                   color: PBMCTheme.textPrimary,
                                   fontWeight: FontWeight.w500,
@@ -339,11 +497,9 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
 
                 const SizedBox(height: 16),
 
-                // Fee and action buttons - improved layout
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Fee with better styling
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 8),
@@ -380,7 +536,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                               Iconsax.message,
                               color: PBMCTheme.accentColor,
                             ),
-                         onPressed: () => _startChat(context, nutritionist),
+                            onPressed: () => _startChat(context, nutritionist),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -406,6 +562,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                             },
                           ),
                         ),
+                        const SizedBox(height: 12),
                       ],
                     ),
                   ],
@@ -444,7 +601,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         content: TextField(
           decoration: InputDecoration(
             hintText: 'Search by name or specialty...',
-            prefixIcon: Icon(Iconsax.search_normal),
+            prefixIcon: const Icon(Iconsax.search_normal),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -604,24 +761,26 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         return;
       }
 
-      final motherData = motherSnapshot.data()!;
+      final motherData = motherSnapshot.data();
       final motherId = currentUser.uid;
-      final motherName = motherData['name'] ?? 'Mother';
+      final doctorId = nutritionist['uid'] ?? '';
+      final doctorName = nutritionist['name'] ?? 'Doctor';
 
-      final doctorId = nutritionist['uid'];
-      final doctorName = nutritionist['name'];
+      if (doctorId.isEmpty) {
+        print("❌ Error: Doctor ID is null or empty");
+        return;
+      }
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MotherDoctorChatScreen(
-            doctorId: doctorId,
-            doctorName: doctorName,
-            motherId: motherId,
-            motherName: motherName,
-          ),
-        ),
-      );
+      // Navigator.push(
+      //   context,
+      //   MaterialPageRoute(
+      //     builder: (_) => ChatScreenCometChat(
+      //       currentUserId: motherId,
+      //       receiverId: doctorId,
+      //       currentUserRole: 'Mother',
+      //     ),
+      //   ),
+      // );
     } catch (e, stack) {
       print('❌ Error in _startChat: $e');
       print('🔍 StackTrace: $stack');
@@ -630,5 +789,4 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
       );
     }
   }
-
 }

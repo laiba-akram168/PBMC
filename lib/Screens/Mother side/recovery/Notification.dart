@@ -26,8 +26,9 @@ class _MotherNotificationScreenState extends State<MotherNotificationScreen> {
   Future<void> _loadNotifications() async {
     try {
       final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.motherId)
           .collection('notifications')
-          .where('userId', isEqualTo: widget.motherId)
           .orderBy('timestamp', descending: true)
           .get();
 
@@ -37,10 +38,11 @@ class _MotherNotificationScreenState extends State<MotherNotificationScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print("Error loading notifications: \$e");
+      print("Error loading notifications: $e");
       setState(() => _isLoading = false);
     }
   }
+
 
   @override
   Widget build(BuildContext context) {

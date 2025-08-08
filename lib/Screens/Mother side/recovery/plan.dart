@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
@@ -9,6 +10,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:open_file/open_file.dart';
 import 'dart:io';
 import 'CUSTOM.dart';
+
 
 class NutritionistPlansScreen extends StatefulWidget {
   final Map<String, dynamic> doctorData;
@@ -64,17 +66,65 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   }
 
   Future<void> _purchasePlan(String planId) async {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("✅ Plan purchased successfully!")),
-    );
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw Exception("User not logged in");
 
-    await FirebaseFirestore.instance.collection('notifications').add({
-      'userId': 'mother123', // Replace with actual logged-in mother ID
-      'title': 'Recovery Plan Purchased',
-      'message': 'You have successfully purchased a recovery plan from ${widget.doctorData['name']}.',
-      'timestamp': Timestamp.now(),
-      'read': false,
-    });
+      final motherId = user.uid;
+      final nutritionistId = widget.doctorData['uid'];
+
+      // Get plan data
+      final selectedPlan = _plans.firstWhere((plan) => plan['planId'] == planId);
+      final price = selectedPlan['price'] ?? 0;
+
+      // 🔹 1. Store purchase in `purchased_plans`
+      await FirebaseFirestore.instance.collection('purchased_plans').add({
+        'motherId': motherId,
+        'nutritionistId': nutritionistId,
+        'nutritionistName': widget.doctorData['name'],
+        'planId': selectedPlan['planId'],
+        'planTitle': selectedPlan['planTitle'],
+        'planDescription': '',
+        'price': price,
+        'Duration':selectedPlan['durationWeeks'],
+        'fileName': selectedPlan['fileName'],
+        'fileUrl': selectedPlan['fileUrl'],
+        'status': 'completed',
+        'timestamp': Timestamp.now(),
+      });
+
+
+      await FirebaseFirestore.instance
+          .collection('doctor_earnings')
+          .doc(nutritionistId)
+          .collection('transactions')
+          .add({
+        'amount': price,
+        'motherId': motherId,
+        'planId': selectedPlan['planId'],
+        'timestamp': Timestamp.now(),
+        'status': 'completed',
+      });
+
+
+      await FirebaseFirestore.instance.collection('notifications').add({
+        'userId': motherId,
+        'title': 'Recovery Plan Purchased',
+        'message':
+        'You successfully purchased the plan: ${selectedPlan['planTitle']}',
+        'timestamp': Timestamp.now(),
+        'read': false,
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("✅ Plan purchased successfully!")),
+      );
+    } catch (e) {
+      debugPrint("❌ Purchase Error: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Purchase failed: $e")),
+      );
+    }
   }
 
   Future<void> _viewPlan(Map<String, dynamic> plan) async {
@@ -352,7 +402,6 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                     ? DateFormat.yMMMd().format(plan['createdAt'].toDate())
                     : 'Unknown';
                 final fileSize = (plan['fileSize'] / 1024).toStringAsFixed(2);
-
                 return Card(
                   color: PBMCTheme.primaryColor,
                   elevation: 2,
