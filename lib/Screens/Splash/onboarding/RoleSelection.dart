@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/pbmc_theme.dart';
 import '../../Mother side/auth/signup.dart';
 import '../../careTakerSide/Authentications/caretakerRegistration.dart';
-import '../../doctorSide/Authentications/doctorRegistration.dart';
+import '../../doctorSide/Nutrition/Authentications/doctorRegistration.dart';
 
 
 class RoleSelection extends StatefulWidget {

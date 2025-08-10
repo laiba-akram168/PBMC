@@ -3,11 +3,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class UploadRecoveryPlanScreen extends StatefulWidget {
   const UploadRecoveryPlanScreen({super.key});
@@ -20,6 +20,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   final _formKey = GlobalKey<FormState>();
   final _planTitleController = TextEditingController();
   final _priceController = TextEditingController();
+  final _durationController = TextEditingController();
   Uint8List? _fileBytes;
   String? _fileName;
   String? _fileExtension;
@@ -82,16 +83,11 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
     setState(() => _isUploading = true);
 
     try {
-      final supabase = Supabase.instance.client;
       final currentUser = FirebaseAuth.instance.currentUser;
-
-      if (currentUser == null) {
-        throw Exception('Doctor is not logged in.');
-      }
+      if (currentUser == null) throw Exception('Doctor is not logged in.');
 
       final doctorId = currentUser.uid;
 
-      // ✅ Fetch doctor name from Firestore
       final doctorSnapshot = await FirebaseFirestore.instance
           .collection('Doctors')
           .doc(doctorId)
@@ -101,7 +97,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
       final doctorName = doctorData?['name'] ?? 'Doctor';
 
       final uuid = const Uuid().v4();
-      final filePath = 'recovery-plans/$uuid-$_fileName';
+      final fileName = 'recovery_${uuid}_$_fileName';
 
       // Show loading dialog
       showDialog(
@@ -120,22 +116,37 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
         ),
       );
 
-      // Upload to Supabase Storage
-      await supabase.storage.from('recovery-plans').uploadBinary(filePath, _fileBytes!);
+      // ✅ Cloudinary Upload (raw type for any file)
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/ddanhevqe/raw/upload');
 
-      // Get public URL
-      final publicUrl = supabase.storage.from('recovery-plans').getPublicUrl(filePath);
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['upload_preset'] = 'pbmc_unsigned'
+        ..fields['folder'] = 'recovery-plans'
+        ..files.add(http.MultipartFile.fromBytes('file', _fileBytes!, filename: fileName));
 
-      // Save to Firestore
+      final response = await request.send();
+
+      if (response.statusCode != 200) {
+        Navigator.of(context).pop(); // Close loading
+        final errorBody = await response.stream.bytesToString();
+        throw Exception("Cloudinary upload failed: $errorBody");
+      }
+
+      final responseData = await response.stream.bytesToString();
+      final jsonData = json.decode(responseData);
+      final fileUrl = jsonData['secure_url'];
+
+      // ✅ Save to Firestore
       final planRef = FirebaseFirestore.instance.collection('recovery_plans').doc();
 
       await planRef.set({
         'planId': planRef.id,
-        'doctorId': doctorId,         // ✅ Store doctorId
-        'doctorName': doctorName,     // ✅ Store doctorName
+        'doctorId': doctorId,
+        'doctorName': doctorName,
         'price': double.tryParse(_priceController.text.trim()) ?? 0.0,
+        'durationWeeks': int.tryParse(_durationController.text.trim()) ?? 0,
         'planTitle': _planTitleController.text.trim(),
-        'fileUrl': publicUrl,
+        'fileUrl': fileUrl,
         'fileName': _fileName,
         'fileSize': _fileBytes?.lengthInBytes,
         'fileType': _fileExtension,
@@ -145,7 +156,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
 
       Navigator.of(context).pop(); // Close loading dialog
 
-      // 🎉 Show success animation
+      // ✅ Success Snackbar
       final successSnackBar = SnackBar(
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -168,9 +179,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
           ),
           child: Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: Colors.white, size: 28)
-                  .animate()
-                  .scale(duration: 300.ms, curve: Curves.elasticOut),
+              Icon(Icons.check_circle_rounded, color: Colors.white, size: 28),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -218,7 +227,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
         _showPreview = false;
       });
     } catch (e) {
-      Navigator.of(context).pop(); // Close loading dialog
+      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Upload failed: $e'),
@@ -347,6 +356,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   void dispose() {
     _planTitleController.dispose();
     _priceController.dispose();
+    _durationController.clear();
     super.dispose();
   }
 
@@ -357,11 +367,11 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
         title: const Text('Upload Recovery Plan', style: TextStyle(color: Colors.white)),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.primaryColor,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      backgroundColor: PBMCTheme.cardColor,
-      body: SingleChildScrollView(
+      body: PBMCTheme.buildBackground(
+          child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
           key: _formKey,
@@ -447,6 +457,44 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                   }
                   return null;
                 },
+
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _durationController,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Duration of weeks*',
+                  labelStyle: const TextStyle(color: Colors.white),
+                  prefixIcon: const Icon(Icons.calendar_month, color: Colors.white),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.white, width: 2),
+                  ),
+                  filled: true,
+                  fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                  hintText: '0',
+                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                ),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Required field';
+                  }
+                  if (double.tryParse(value) == null) {
+                    return 'Enter valid number';
+                  }
+                  return null;
+                },
+
               ),
               const SizedBox(height: 16),
               OutlinedButton(
@@ -511,6 +559,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
           ),
         ),
       ),
+    )
     );
   }
 }

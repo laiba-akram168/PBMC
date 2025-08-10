@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'CustomRecoveryPlan.dart';
 import 'PurchasedPlan.dart';
 
 class MotherPlansTabScreen extends StatelessWidget {
@@ -27,13 +28,15 @@ class MotherPlansTabScreen extends StatelessWidget {
             style: TextStyle(color: Colors.white),
           ),
         ),
-        body: const TabBarView(
+        body: PBMCTheme.buildBackground(
+        child:const TabBarView(
           children: [
             PurchasedPlansScreen(),
-            Center(child: Text('Custom Plans Content')),
+            CustomRecoveryPlansScreen(),
           ],
         ),
       ),
+    )
     );
   }
 }

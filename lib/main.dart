@@ -9,12 +9,6 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Supabase.initialize(
-    url: 'https://qxffixqnsefuatqqenle.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4ZmZpeHFuc2VmdWF0cXFlbmxlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDkxODUzNzYsImV4cCI6MjA2NDc2MTM3Nn0.f6kHA3ku_6Dm2-Zk7p8vG73rqAfyls4q2E1aZQKkWLs',
-  );
-
   if (kIsWeb) {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../../constants/pbmc_theme.dart';
+
 class ChatbotScreen extends StatefulWidget {
   const ChatbotScreen({super.key});
 
@@ -203,7 +205,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> with TickerProviderStateM
           ),
         ],
       ),
-      body: Column(
+      body: PBMCTheme.buildBackground(
+        child:Column(
         children: [
           Expanded(
             child: ListView.builder(
@@ -274,6 +277,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> with TickerProviderStateM
           ),
         ],
       ),
+    )
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+
 import 'CustomRecoveryPlan.dart';
 import 'CustomRecoveryPlanList.dart';
 
@@ -355,13 +356,15 @@ class _RecoveryPlanRequestsScreenState extends State<RecoveryPlanRequestsScreen>
           ),
         ],
       ),
-      body: _isLoading
+        body: PBMCTheme.buildBackground(
+          child: _isLoading
           ? Center(child: CircularProgressIndicator(color: PBMCTheme.primaryColor))
           : _hasError
           ? _buildErrorState()
           : _requests.isEmpty
           ? _buildEmptyState()
           : _buildRequestList(),
+    )
     );
   }
 

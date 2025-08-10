@@ -124,9 +124,6 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
 
   final _imagePicker = ImagePicker();
 
-
-
-
   Future<void> _loadProfile() async {
     setState(() => _isLoading = true);
     try {
@@ -154,62 +151,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     }
   }
 
-  // Future<void> _uploadImage() async {
-  //   final picker = ImagePicker();
-  //   final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-  //   if (pickedFile == null) return;
-  //
-  //   setState(() => _isImageLoading = true);
-  //
-  //   try {
-  //     final bytes = await pickedFile.readAsBytes();
-  //     final fileName = 'mother_${widget.userId}.jpg';
-  //     final supabase = Supabase.instance.client;
-  //
-  //     // Upload image to Supabase bucket
-  //     await supabase.storage
-  //         .from('mother-profile-pictures')
-  //         .uploadBinary(
-  //       fileName,
-  //       bytes,
-  //       fileOptions: const FileOptions(upsert: true),
-  //     );
-  //
-  //     // Get public URL
-  //     final publicUrl = supabase.storage
-  //         .from('mother-profile-pictures')
-  //         .getPublicUrl(fileName);
-  //
-  //     setState(() {
-  //       _profileImageUrl = publicUrl;
-  //       _pickedImageBytes = bytes;
-  //       _isImageLoading = false;
-  //     });
-  //
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: const Text('Profile image updated'),
-  //         backgroundColor: PBMCTheme.successColor,
-  //         behavior: SnackBarBehavior.floating,
-  //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-  //         duration: const Duration(seconds: 3),
-  //       ),
-  //     );
-  //   } catch (e) {
-  //     setState(() => _isImageLoading = false);
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBar(
-  //         content: Text('Upload failed: $e'),
-  //         backgroundColor: PBMCTheme.errorColor,
-  //         behavior: SnackBarBehavior.floating,
-  //         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-  //       ),
-  //     );
-  //   }
-  // }
-// 🔁 This is the corrected `_uploadImage()` function for uploading the image and saving the public URL.
 
-  // ✅ Replace your _uploadImage method with this version
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
@@ -228,7 +170,6 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     }
   }
 
-// ✅ REPLACE your `_uploadImage()` method with this:
   Future<void> _uploadImage() async {
     if (_pickedImage == null) return;
 
@@ -953,7 +894,8 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
 
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
-      body: Stack(
+      body: PBMCTheme.buildBackground(
+        child: Stack(
         children: [
           CustomScrollView(
             physics: BouncingScrollPhysics(),
@@ -1129,7 +1071,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                         _buildEditableCard(
                           children: [
                             _buildEditableField(
-                              'Height (cm)',
+                              'Height (feet)',
                               _heightController,
                               icon: Icons.height,
                               isEditing: _isEditing,
@@ -1184,6 +1126,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             ),
         ],
       ),
+    )
     );
   }
 }

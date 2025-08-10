@@ -362,7 +362,8 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
         ],
         systemOverlayStyle: SystemUiOverlayStyle.light,
       ),
-      body: Column(
+     body: PBMCTheme.buildBackground(
+       child: Column(
         children: [
           // Modern Search Bar
           Padding(
@@ -449,6 +450,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
           ),
         ],
       ),
+    )
     );
   }
   Widget _buildModernProductCard(Map<String, dynamic> product) {

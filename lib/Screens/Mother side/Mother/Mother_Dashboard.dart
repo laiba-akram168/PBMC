@@ -98,22 +98,22 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _getBackgroundColor(),
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: Colors.transparent,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text("Welcome back,", style: TextStyle(
               fontSize: 16.sp,
               color: Colors.white.withOpacity(0.8),
-            )),
+            )
+            ),
             Text("Laiba 👩‍🍼", style: TextStyle(
               fontSize: 22.sp,
               fontWeight: FontWeight.bold,
               color: Colors.white,
-            )),
+            )
+            )
           ],
         ),
         actions: [
@@ -134,8 +134,9 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
             color: Colors.white,
           ),
         ],
+        backgroundColor:PBMCTheme.cardColor,
       ),
-      body: SafeArea(
+      body: PBMCTheme.buildBackground(
         child: FadeTransition(
           opacity: _animation,
           child: Padding(
@@ -149,8 +150,6 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
                     child: Column(
                       children: [
                         _healthStatusCard(),
-                        SizedBox(height: 16.h),
-                        _weeklyProgressChart(),
                         SizedBox(height: 16.h),
                         _hydrationTracker(),
                         SizedBox(height: 16.h),
@@ -232,155 +231,6 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
           ),
         ],
       ),
-    );
-  }
-
-  Widget _weeklyProgressChart() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text("Weekly Progress", style: _titleStyle()),
-        SizedBox(height: 12.h),
-        Container(
-          height: 180.h,
-          padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: _getCardColor(),
-            borderRadius: BorderRadius.circular(16.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 8.r,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: BarChart(
-            BarChartData(
-              alignment: BarChartAlignment.spaceAround,
-              maxY: 100,
-              barTouchData: BarTouchData(enabled: false),
-              titlesData: FlTitlesData(
-                show: true,
-                bottomTitles: AxisTitles(
-                  sideTitles: SideTitles(
-                    showTitles: true,
-                    getTitlesWidget: (value, meta) {
-                      const days = [
-                        'Mon',
-                        'Tue',
-                        'Wed',
-                        'Thu',
-                        'Fri',
-                        'Sat',
-                        'Sun'
-                      ];
-                      return Padding(
-                        padding: EdgeInsets.only(top: 8.h),
-                        child: Text(days[value.toInt()],
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              color: _getTextColor(),
-                            )),
-                      );
-                    },
-                  ),
-                ),
-                leftTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                topTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-                rightTitles: AxisTitles(
-                  sideTitles: SideTitles(showTitles: false),
-                ),
-              ),
-              gridData: FlGridData(show: false),
-              borderData: FlBorderData(show: false),
-              barGroups: [
-                BarChartGroupData(
-                  x: 0,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 20,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 1,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 35,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 2,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 50,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 3,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 65,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 4,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 45,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 5,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 70,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-                BarChartGroupData(
-                  x: 6,
-                  barRods: [
-                    BarChartRodData(
-                      toY: 65,
-                      color: pinkAccent,
-                      width: 16.w,
-                      borderRadius: BorderRadius.circular(4.r),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 

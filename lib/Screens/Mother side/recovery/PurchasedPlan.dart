@@ -23,6 +23,8 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+  bool _isEditing = false;
+
 
   @override
   void initState() {
@@ -61,6 +63,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
 
   Future<void> _loadPurchasedPlans() async {
     try {
+      setState(() => _isLoading = true);
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
 
@@ -81,12 +84,21 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
         _purchasedPlans = data.cast<Map<String, dynamic>>();
         _isLoading = false;
       });
+
+      if (data.isNotEmpty) {
+      //   _showSuccessDialog();
+      }
     } catch (e) {
       debugPrint("❌ Error loading purchased plans: $e");
       setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text("Error loading plans"),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
     }
   }
-
   Future<void> _openFile(String url) async {
     if (await canLaunchUrl(Uri.parse(url))) {
       await launchUrl(Uri.parse(url));
@@ -195,11 +207,94 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
     );
   }
 
+  // void _showSuccessDialog() {
+  //   showDialog(
+  //     context: context,
+  //     barrierDismissible: false,
+  //     builder: (context) => Dialog(
+  //       backgroundColor: Colors.transparent,
+  //       insetPadding: EdgeInsets.all(20),
+  //       child: Container(
+  //         padding: EdgeInsets.all(24),
+  //         decoration: BoxDecoration(
+  //           color: PBMCTheme.cardColor,
+  //           borderRadius: BorderRadius.circular(20),
+  //           boxShadow: [
+  //             BoxShadow(
+  //               color: Colors.black.withOpacity(0.3),
+  //               blurRadius: 20,
+  //             ),
+  //           ],
+  //         ),
+  //         child: Column(
+  //           mainAxisSize: MainAxisSize.min,
+  //           children: [
+  //             Container(
+  //               width: 80,
+  //               height: 80,
+  //               decoration: BoxDecoration(
+  //                 shape: BoxShape.circle,
+  //                 color: PBMCTheme.successColor.withOpacity(0.2),
+  //                 border: Border.all(
+  //                   color: PBMCTheme.successColor.withOpacity(0.5),
+  //                   width: 2,
+  //                 ),
+  //               ),
+  //               child: Icon(
+  //                 Icons.check_circle,
+  //                 size: 50,
+  //                 color: PBMCTheme.successColor,
+  //               ),
+  //             ),
+  //             SizedBox(height: 20),
+  //             Text(
+  //               'Purchased!',
+  //               style: TextStyle(
+  //                 fontSize: 22,
+  //                 fontWeight: FontWeight.bold,
+  //                 color: PBMCTheme.accentColor,
+  //               ),
+  //             ),
+  //             SizedBox(height: 16),
+  //             Text(
+  //               'Your paln has been successfully saved.',
+  //               textAlign: TextAlign.center,
+  //               style: TextStyle(
+  //                 fontSize: 16,
+  //                 color: PBMCTheme.textSecondary,
+  //               ),
+  //             ),
+  //             SizedBox(height: 24),
+  //             SizedBox(
+  //               width: double.infinity,
+  //               child: TextButton(
+  //                 style: TextButton.styleFrom(
+  //                   foregroundColor: PBMCTheme.accentColor,
+  //                   padding: EdgeInsets.symmetric(vertical: 16),
+  //                   shape: RoundedRectangleBorder(
+  //                     borderRadius: BorderRadius.circular(12),
+  //                   ),
+  //                 ),
+  //                 onPressed: () {
+  //                   Navigator.pop(context);
+  //                   setState(() => _isEditing = false);
+  //                 },
+  //                 child: Text('OK', style: TextStyle(fontSize: 16)),
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: AnimatedBuilder(
+      body: PBMCTheme.buildBackground(
+        child:AnimatedBuilder(
         animation: _animationController,
         builder: (context, child) {
           return Opacity(
@@ -243,6 +338,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
           );
         },
       ),
+    )
     );
   }
 

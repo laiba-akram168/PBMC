@@ -1,7 +1,9 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/Earning.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/PlanRevisionScreen.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'Notification.dart';
 import 'PlanHistory.dart';
@@ -11,56 +13,187 @@ class NutritionistDashboardScreen extends StatefulWidget {
   const NutritionistDashboardScreen({super.key});
 
   @override
-  State<NutritionistDashboardScreen> createState() => _NutritionistDashboardScreenState();
+  State<NutritionistDashboardScreen> createState() =>
+      _NutritionistDashboardScreenState();
 }
 
-class _NutritionistDashboardScreenState extends State<NutritionistDashboardScreen> with SingleTickerProviderStateMixin {
-  final supabase = Supabase.instance.client;
+class _NutritionistDashboardScreenState extends State<NutritionistDashboardScreen>
+    with SingleTickerProviderStateMixin {
   String _doctorId = '';
-  List feedbacks = [];
+
+  // KPIs
   int totalPlans = 0;
-  int pendingPlans = 0;
   int completedPlans = 0;
+  int pendingPlans = 0;
   double avgRating = 0;
 
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  List<Map<String, dynamic>> feedbacks = [];
+
+
+  late final AnimationController _animationController =
+  AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final Animation<double> _fadeAnimation =
+  Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+    parent: _animationController,
+    curve: const Interval(0, .5, curve: Curves.easeIn),
+  ));
+  late final Animation<double> _scaleAnimation =
+  Tween<double>(begin: 0.95, end: 1).animate(
+    CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
+  );
+
+
+  StreamSubscription? _feedbackSub;
+  StreamSubscription? _customPlansSub;
+  StreamSubscription? _recoveryPlansSub;
+  StreamSubscription? _requestsSub;
+  StreamSubscription? _revisionsSub;
+
+  int _customTotal = 0, _customCompleted = 0;
+  int _recoveryTotal = 0, _recoveryCompleted = 0;
+
+  int _pendingRequests = 0;
+  int _pendingOrInprogRevisions = 0;
 
   @override
   void initState() {
     super.initState();
-    _initAnimations();
-  }
-
-  void _initAnimations() {
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: const Interval(0, 0.5, curve: Curves.easeIn)),
-    );
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
-    );
     _animationController.forward();
+    _fetchDoctorId();
   }
 
+  Future<void> _fetchDoctorId() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    setState(() => _doctorId = user.uid);
+    _attachRealtime();
+  }
 
+  bool _isDone(dynamic status) {
+    final v = status?.toString().toLowerCase().trim() ?? '';
+    return v == 'completed' || v == 'delivered';
+  }
+
+  void _attachRealtime() {
+    _feedbackSub?.cancel();
+    _feedbackSub = FirebaseFirestore.instance
+        .collection('doctor_feedback')
+        .where('doctorId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) {
+      final list = <Map<String, dynamic>>[];
+      double sum = 0;
+      int count = 0;
+
+      for (final d in qs.docs) {
+        final m = d.data();
+
+        final raw = m['rating'];
+        final r = raw is num ? raw.toDouble() : double.tryParse('$raw') ?? 0.0;
+        sum += r;
+        count++;
+
+        list.add({
+          'motherName': (m['motherName'] ?? 'Mother').toString(),
+          'comment'   : (m['comment'] ?? '').toString(),
+          'rating'    : r,
+          'timestamp' : m['timestamp'],
+        });
+      }
+
+      setState(() {
+        feedbacks = list;
+        avgRating = count == 0 ? 0 : sum / count;
+      });
+    });
+
+
+    _customPlansSub?.cancel();
+    _customPlansSub = FirebaseFirestore.instance
+        .collection('custom_recovery_plan')
+        .where('nutritionistId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) {
+      _customTotal = qs.size;
+      _customCompleted = qs.docs.where((d) => _isDone(d['status'])).length;
+      _recomputePlans();
+    });
+
+
+    _recoveryPlansSub?.cancel();
+    _recoveryPlansSub = FirebaseFirestore.instance
+        .collection('recovery_plans') // keep if your collection is named this
+        .where('nutritionistId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) {
+      _recoveryTotal = qs.size;
+      _recoveryCompleted = qs.docs.where((d) => _isDone(d['status'])).length;
+      _recomputePlans();
+    });
+
+    // -------- Pending requests (mother -> doctor) --------
+    _requestsSub?.cancel();
+    _requestsSub = FirebaseFirestore.instance
+        .collection('recovery_requests')
+        .where('nutritionistId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) {
+      _pendingRequests = qs.docs
+          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'pending')
+          .length;
+      _recomputePending();
+    });
+
+    // -------- Revisions waiting / in-progress --------
+    _revisionsSub?.cancel();
+    _revisionsSub = FirebaseFirestore.instance
+        .collection('plan_revisions')
+        .where('nutritionistId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) {
+      final pend = qs.docs
+          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'pending')
+          .length;
+      final inprog = qs.docs
+          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'in-progress')
+          .length;
+      _pendingOrInprogRevisions = pend + inprog;
+      _recomputePending();
+    });
+  }
+
+  void _recomputePlans() {
+    setState(() {
+      totalPlans = _customTotal + _recoveryTotal;
+      completedPlans = _customCompleted + _recoveryCompleted;
+    });
+  }
+
+  void _recomputePending() {
+    setState(() {
+      pendingPlans = _pendingRequests + _pendingOrInprogRevisions;
+    });
+  }
 
   @override
   void dispose() {
     _animationController.dispose();
+    _feedbackSub?.cancel();
+    _customPlansSub?.cancel();
+    _recoveryPlansSub?.cancel();
+    _requestsSub?.cancel();
+    _revisionsSub?.cancel();
     super.dispose();
   }
+
+  // ---------------- UI ----------------
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        body: PBMCTheme.buildBackground(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
         child: AnimatedBuilder(
           animation: _animationController,
           builder: (context, child) {
@@ -75,7 +208,7 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
                     const SizedBox(height: 20),
                     _buildKPISection(),
                     const SizedBox(height: 24),
-                    _buildFeedbackSection(),
+                    _buildFeedbackCarousel(),
                     const SizedBox(height: 24),
                     _buildQuickActions(),
                   ],
@@ -85,6 +218,7 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
           },
         ),
       ),
+    )
     );
   }
 
@@ -92,14 +226,17 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('Nutritionist Dashboard', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        Text('Nutritionist Dashboard',
+            style: TextStyle(
+                fontSize: 24, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
         IconButton(
           icon: const Icon(Icons.notifications),
           color: PBMCTheme.textPrimary,
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => NutritionistNotificationScreen(doctorId: _doctorId)),
+              MaterialPageRoute(
+                  builder: (_) => NutritionistNotificationScreen(doctorId: _doctorId)),
             );
           },
         ),
@@ -114,73 +251,118 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
       crossAxisCount: 2,
       childAspectRatio: 1.5,
       children: [
-        _buildAnimatedKPICard('Total Plans', '$totalPlans', Icons.assignment, PBMCTheme.accentColor),
-        _buildAnimatedKPICard('Pending Requests', '$pendingPlans', Icons.pending_actions, PBMCTheme.warningColor),
-        _buildAnimatedKPICard('Completed Plans', '$completedPlans', Icons.check_circle, PBMCTheme.successColor),
-        _buildAnimatedKPICard('Avg. Rating', avgRating.toStringAsFixed(1), Icons.star, PBMCTheme.accentColor),
+        _kpi('Total Plans', '$totalPlans', Icons.assignment, PBMCTheme.accentColor),
+        _kpi('Pending Requests', '$pendingPlans', Icons.pending_actions, PBMCTheme.warningColor),
+        _kpi('Completed Plans', '$completedPlans', Icons.check_circle, PBMCTheme.successColor),
+        _kpi('Avg. Rating', avgRating.toStringAsFixed(1), Icons.star, PBMCTheme.accentColor),
       ],
     );
   }
 
-  Widget _buildAnimatedKPICard(String title, String value, IconData icon, Color color) {
+  Widget _kpi(String title, String value, IconData icon, Color color) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       color: PBMCTheme.primaryColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: color, size: 28),
-            const SizedBox(height: 8),
-            Text(title, style: TextStyle(fontSize: 12, color: PBMCTheme.accentColor)),
-            const SizedBox(height: 4),
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: PBMCTheme.accentColor)),
-          ],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: color, size: 28),
+          const SizedBox(height: 8),
+          Text(title, style: TextStyle(fontSize: 12, color: PBMCTheme.accentColor)),
+          const SizedBox(height: 4),
+          Text(value,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: PBMCTheme.accentColor)),
+        ]),
       ),
     );
   }
 
-  Widget _buildFeedbackSection() {
+  // ---------- FEEDBACK (HORIZONTAL CARDS) ----------
+  Widget _buildFeedbackCarousel() {
     if (feedbacks.isEmpty) {
       return Text("No recent feedback found", style: TextStyle(color: PBMCTheme.textSecondary));
     }
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: PBMCTheme.cardColor.withOpacity(0.7),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Recent Feedback', style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
-            const SizedBox(height: 8),
-            ...feedbacks.map((f) => ListTile(
-              leading: CircleAvatar(child: Text(f['name'].toString()[0])),
-              title: Text(f['name'] ?? '', style: TextStyle(color: PBMCTheme.textPrimary)),
-              subtitle: Text(f['comment'] ?? '', style: TextStyle(color: PBMCTheme.textSecondary)),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.star, color: Colors.amber, size: 16),
-                  Text('${f['rating']}', style: TextStyle(color: PBMCTheme.textPrimary)),
-                ],
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Recent Feedback',
+            style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 140,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: feedbacks.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => _feedbackCard(feedbacks[i]),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _feedbackCard(Map<String, dynamic> f) {
+    final name = (f['motherName'] ?? 'Mother').toString();
+    final comment = (f['comment'] ?? '').toString();
+    final rating =
+    (f['rating'] ?? 0.0) is num ? (f['rating'] as num).toDouble() : 0.0;
+
+    return SizedBox(
+      width: 260,
+      child: Card(
+        elevation: 3,
+        color: PBMCTheme.cardColor.withOpacity(0.75),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: PBMCTheme.primaryColor.withOpacity(.15),
+                  child: Text(name.isNotEmpty ? name[0] : 'M',
+                      style: TextStyle(
+                          color: PBMCTheme.primaryColor,
+                          fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: PBMCTheme.textPrimary,
+                          fontWeight: FontWeight.w600)),
+                ),
+                const Icon(Icons.star, color: Colors.amber, size: 18),
+                Text(rating.toStringAsFixed(1),
+                    style: TextStyle(color: PBMCTheme.textPrimary)),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                comment.isEmpty ? 'No comment' : comment,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: PBMCTheme.textSecondary),
               ),
-            )),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
+  // ---------- QUICK ACTIONS ----------
   Widget _buildQuickActions() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Quick Actions', style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        Text('Quick Actions',
+            style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
         const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,
@@ -190,17 +372,35 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           children: [
-            _buildAnimatedActionButton('Plan Revision', Icons.add, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => PlanRevisionScreen(doctorId: _doctorId)));
+            _action('Plan Revision', Icons.edit, () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PlanRevisionScreen(doctorId: _doctorId),
+                ),
+              );
             }),
-            _buildAnimatedActionButton('Earning', Icons.list_alt, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => EarningScreen(doctorId: _doctorId)));
+            _action('Earning', Icons.list_alt, () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DoctorEarningScreen(doctorId: _doctorId),
+                ),
+              );
             }),
-            _buildAnimatedActionButton('Upload Plan', Icons.upload, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => UploadRecoveryPlanScreen()));
+            _action('Upload Plan', Icons.upload, () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const UploadRecoveryPlanScreen(),
+                ),
+              );
             }),
-            _buildAnimatedActionButton('View History', Icons.history, () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => PlanHistoryScreen()));
+            _action('View History', Icons.history, () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PlanHistoryScreen()),
+              );
             }),
           ],
         ),
@@ -208,7 +408,7 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     );
   }
 
-  Widget _buildAnimatedActionButton(String label, IconData icon, VoidCallback onPressed) {
+  Widget _action(String label, IconData icon, VoidCallback onPressed) {
     return ElevatedButton.icon(
       icon: Icon(icon, size: 20),
       label: Text(label),

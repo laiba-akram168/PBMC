@@ -5,7 +5,6 @@ import 'package:pbmc/Screens/Mother%20side/recovery/plan.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../../doctorSide/Nutrition/MotherFeedbackScreen.dart';
 import '../Mother/Mother_Dashboard.dart';
 import 'MotherPlans.dart';
 import 'RevisionStatus.dart';
@@ -22,6 +21,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
   List<Map<String, dynamic>> _nutritionists = [];
 
   String _doctorId = '';
+  String _name= " ";
   bool _isLoading = true;
   bool _hasError = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -92,12 +92,11 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: PBMCTheme.cardColor,
       appBar: AppBar(
         title: const Text('Nutrition Specialists'),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: PBMCTheme.primaryColor,
+        backgroundColor: PBMCTheme.cardColor,
         foregroundColor: PBMCTheme.accentColor,
         leading: IconButton(
           icon: const Icon(Iconsax.menu_1),
@@ -115,7 +114,9 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         ],
       ),
       drawer: _buildDrawer(),
-      body: _buildContent(),
+        body: PBMCTheme.buildBackground(
+          child:_buildContent()
+        )
     );
   }
 
@@ -176,7 +177,8 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                     Navigator.pop(context);
                   },
                 ),
-                _buildDrawerItem(
+
+            _buildDrawerItem(
                   icon: Iconsax.shop,
                   title: 'Completed Plans',
                   onTap: () {
@@ -194,7 +196,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => const MotherRevisionStatusScreen(),
+                  builder: (_) => MotherRevisionStatusScreen(),
                 ),
               );
             },
@@ -386,7 +388,6 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Profile Image with better styling
                     Container(
                       width: 80,
                       height: 80,
@@ -418,13 +419,10 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                       ),
                     ),
                     const SizedBox(width: 16),
-
-                    // Nutritionist Details - Improved layout
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Name with better visibility
                           Text(
                             nutritionist['name'],
                             style: TextStyle(
@@ -496,7 +494,6 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                 ),
 
                 const SizedBox(height: 16),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -718,7 +715,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
             spacing: 8,
             children: options.map((option) => FilterChip(
               label: Text(option),
-              selected: false, // Add your selection logic here
+              selected: false,
               onSelected: (selected) {},
               backgroundColor: PBMCTheme.cardColor,
               selectedColor: PBMCTheme.primaryColor.withOpacity(0.2),

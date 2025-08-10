@@ -112,7 +112,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
     ScreenUtil.init(context, designSize: Size(360, 690));
 
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+
       appBar: AppBar(
         title: Text(
           'Notifications',
@@ -140,9 +140,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
             ),
         ],
       ),
-      body: notifications.isEmpty
+        body: PBMCTheme.buildBackground(
+      child:notifications.isEmpty
           ? _buildEmptyState()
           : _buildNotificationList(),
+    )
     );
   }
 

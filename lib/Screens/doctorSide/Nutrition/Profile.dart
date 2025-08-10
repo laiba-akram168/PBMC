@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -134,7 +136,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
-        ).animate().fadeIn().then().fadeOut() as SnackBar,
+        ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -150,6 +152,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     }
   }
 
+
   Future<void> _uploadImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
@@ -160,27 +163,32 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     final fileName = '${const Uuid().v4()}.jpg';
 
     try {
-      final supabase = Supabase.instance.client;
+      final uri = Uri.parse('https://api.cloudinary.com/v1_1/dnxnnhrag/image/upload');
 
-      final response = await supabase.storage
-          .from('doctor-documents/profile_images')
-          .uploadBinary(fileName, bytes);
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['upload_preset'] = 'pbmc_unsigned'
+        ..fields['folder'] = 'doctor-profile'
+        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
 
-      final publicUrl = supabase.storage
-          .from('doctor-documents/profile_images')
-          .getPublicUrl(fileName);
+      final response = await request.send();
 
-      setState(() {
-        _imageUrl = publicUrl;
-        _isImageUploading = false;
-      });
+      if (response.statusCode == 200) {
+        final responseData = await response.stream.bytesToString();
+        final jsonData = json.decode(responseData);
+        setState(() {
+          _imageUrl = jsonData['secure_url'];
+          _isImageUploading = false;
+        });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile image updated'),
-          backgroundColor: PBMCTheme.successColor,
-        ).animate().fadeIn().then().fadeOut() as SnackBar,
-      );
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile image updated'),
+            backgroundColor: PBMCTheme.successColor,
+          )
+        );
+      } else {
+        throw Exception('Cloudinary upload failed with status ${response.statusCode}');
+      }
     } catch (e) {
       setState(() => _isImageUploading = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -284,11 +292,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
                             Navigator.of(context).pop();
                             await _auth.signOut();
                             if (mounted) {
-                              Navigator.pushNamedAndRemoveUntil(
-                                context,
-                                '/login',
-                                    (route) => false,
-                              );
+
                             }
                           },
                           style: ElevatedButton.styleFrom(
@@ -598,12 +602,12 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     );
   }
 
-// Update your build method to include this button
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: _isLoading
+        body: PBMCTheme.buildBackground(
+          child: _isLoading
           ? Center(
         child: CircularProgressIndicator(
           color: PBMCTheme.primaryColor,
@@ -700,6 +704,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
           _buildEditProfileButton(),
         ],
       ),
+    )
     );
   }
 }

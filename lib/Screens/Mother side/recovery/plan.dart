@@ -25,6 +25,7 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   List<Map<String, dynamic>> _plans = [];
   bool _isLoading = true;
   bool _isDownloading = false;
+  bool _isEditing = false;
   double _downloadProgress = 0;
 
   @override
@@ -116,9 +117,8 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
         'read': false,
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("✅ Plan purchased successfully!")),
-      );
+      _showSuccessDialog();
+
     } catch (e) {
       debugPrint("❌ Purchase Error: $e");
       ScaffoldMessenger.of(context).showSnackBar(
@@ -126,7 +126,87 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
       );
     }
   }
-
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.all(20),
+        child: Container(
+          padding: EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: PBMCTheme.cardColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 20,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: PBMCTheme.successColor.withOpacity(0.2),
+                  border: Border.all(
+                    color: PBMCTheme.successColor.withOpacity(0.5),
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  Icons.check_circle,
+                  size: 50,
+                  color: PBMCTheme.successColor,
+                ),
+              ),
+              SizedBox(height: 20),
+              Text(
+                'Purchased!',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: PBMCTheme.accentColor,
+                ),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Your paln has been successfully saved.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: PBMCTheme.textSecondary,
+                ),
+              ),
+              SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: PBMCTheme.accentColor,
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    setState(() => _isEditing = false);
+                  },
+                  child: Text('OK', style: TextStyle(fontSize: 16)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
   Future<void> _viewPlan(Map<String, dynamic> plan) async {
     try {
       // Show loading indicator
@@ -358,12 +438,13 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
           "${widget.doctorData['name']}'s Plans",
           style: const TextStyle(color: Colors.white),
         ),
-        backgroundColor: PBMCTheme.primaryColor,
+        backgroundColor: PBMCTheme.cardColor,
         foregroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: _isLoading
+        body: PBMCTheme.buildBackground(
+          child:_isLoading
           ? const Center(child: CircularProgressIndicator(color: PBMCTheme.primaryColor))
           : Column(
         children: [
@@ -491,12 +572,12 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                                 onPressed: () => _viewPlan(plan),
                                 icon: const Icon(
                                   Iconsax.eye, size: 18,
-                                color: PBMCTheme.accentColor,
+                                  color: PBMCTheme.accentColor,
                                 ),
                                 label: const Text('View',
-                                style: TextStyle(
-                                  color: PBMCTheme.accentColor,
-                                ),),
+                                  style: TextStyle(
+                                    color: PBMCTheme.accentColor,
+                                  ),),
                                 style: OutlinedButton.styleFrom(
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
@@ -554,6 +635,7 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
           ),
         ],
       ),
+    )
     );
   }
 }

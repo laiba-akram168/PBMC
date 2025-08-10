@@ -153,8 +153,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: PBMCTheme.cardColor,
-        body: SafeArea(
+        body: PBMCTheme.buildBackground(
           child: Form(
             key: _formKey,
             child: SingleChildScrollView(

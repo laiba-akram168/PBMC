@@ -7,7 +7,7 @@ import '../Mother side/Mother/Mother_Dashboard.dart';
 import '../Mother side/Mother/profile_screen.dart';
 import '../Mother side/Notification/notification.dart';
 import '../../../constants/pbmc_theme.dart';
-import '../Mother side/Therapy/virtual_therapy.dart';
+import '../Mother side/Therapy/Dashboard.dart';
 
 class MotherDashboard extends StatefulWidget {
   final String userId;
@@ -35,7 +35,7 @@ class _MotherDashboardState extends State<MotherDashboard> {
     super.initState();
     _screens = [
       Dashboard(),
-      VirtualTherapyScreen(motherId: widget.userId, bookingData: widget.bookingData,),
+      MotherTherapyHomeScreen(),
       PostpartumMarketplace(),
       NotificationScreen(),
       MotherProfileScreen(
@@ -47,7 +47,6 @@ class _MotherDashboardState extends State<MotherDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    // Initialize ScreenUtil
     return Scaffold(
       extendBody: true,
       body: AnimatedSwitcher(
