@@ -38,34 +38,6 @@ class _Onboarding3State extends State<Onboarding3> with SingleTickerProviderStat
     );
 
     _controller.forward();
-
-    // Auto-navigate after 5 seconds
-    Future.delayed(Duration(seconds: 5), () {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          transitionDuration: Duration(milliseconds: 1000),
-          pageBuilder: (_, __, ___) => RoleSelection(),
-          transitionsBuilder: (_, animation, __, child) {
-            return FadeTransition(
-              opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeInOut,
-                ),
-              ),
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(1.0, 0.0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            );
-          },
-        ),
-      );
-    });
   }
 
   @override
@@ -76,10 +48,8 @@ class _Onboarding3State extends State<Onboarding3> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: Center(
-        child: Padding(
+    return Center(
+      child: Padding(
           padding: EdgeInsets.all(20),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -119,8 +89,7 @@ class _Onboarding3State extends State<Onboarding3> with SingleTickerProviderStat
               ),
             ],
           ),
-        ),
-      ),
+    )
     );
   }
 }

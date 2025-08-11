@@ -1,73 +1,202 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:pbmc/Screens/Splash/onboarding/onboarding1.dart';
-import 'package:flutter/animation.dart';
+import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../Navigation/doctorNavBar.dart';
+import '../Navigation/p_docNavbar.dart';
 import '../../constants/pbmc_theme.dart';
+import 'onboarding/RoleSelection.dart';
+import 'onboarding/onboarding.dart';
+import 'onboarding/onboarding1.dart';
+import 'onboarding/onboarding2.dart';
+import 'onboarding/onboarding3.dart';
 
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
   @override
-  _SplashScreenState createState() => _SplashScreenState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
+  late final AnimationController _controller;
+  late final Animation<double> _fade;
 
   @override
   void initState() {
     super.initState();
+    _controller =
+    AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 900))
+      ..forward();
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+    _boot();
+  }
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(seconds: 3),
-    );
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
-    // Scale animation for the image
-    _scaleAnimation = Tween<double>(begin: 0.5, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.elasticOut,
-      ),
-    );
+  Future<void> _boot() async {
+    await Future.delayed(const Duration(seconds: 3));
 
-    // Fade animation for the text
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(0.5, 1.0, curve: Curves.easeIn),
-        )
-    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
 
-    // Slide animation for the image
-    _slideAnimation = Tween<Offset>(
-      begin: Offset(0, -0.5),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutBack,
-      ),
-    );
-
-    _controller.forward();
-
-    Future.delayed(Duration(seconds: 5), () {
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          transitionDuration: Duration(milliseconds: 1000),
-          pageBuilder: (_, __, ___) => Onboarding1(),
-          transitionsBuilder: (_, animation, __, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: child,
+      final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
+      if (!hasSeenOnboarding) {
+        _goTo(OnboardingFlow(
+          onFinished: () async {
+            await prefs.setBool('hasSeenOnboarding', true);
+            if (!mounted) return;
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) =>DSignInScreen()),
             );
           },
+        ));
+        return;
+      }
+
+      final authUser = FirebaseAuth.instance.currentUser;
+      if (authUser == null) {
+        _goTo(RoleSelection());
+        return;
+      }
+
+      final cachedRole = (prefs.getString('role') ?? '').toLowerCase();
+      if (cachedRole == 'psychiatrist') {
+        _goTo(pDoctorNavBar());
+        return;
+      } else if (cachedRole == 'doctor') {
+        _goTo(const DoctorNavBar());
+        return;
+      }
+
+      final uid = authUser.uid;
+
+      final psychSnap =
+      await FirebaseFirestore.instance
+          .collection('psychiatrist')
+          .doc(uid)
+          .get();
+      if (psychSnap.exists) {
+        final role =
+        (psychSnap.data()?['role'] ?? 'psychiatrist').toString().toLowerCase();
+        if (role == 'psychiatrist') {
+          await prefs.setString('role', 'psychiatrist');
+          await prefs.setString('doctorId', psychSnap.id);
+          await prefs.setString('doctorName',
+              (psychSnap.data()?['name'] ?? '').toString());
+          _goTo(pDoctorNavBar());
+          return;
+        }
+      }
+
+      final docSnap =
+      await FirebaseFirestore.instance.collection('Doctors').doc(uid).get();
+      if (docSnap.exists) {
+        final role = (docSnap.data()?['role'] ?? 'doctor')
+            .toString()
+            .toLowerCase();
+        if (role == 'doctor') {
+          await prefs.setString('role', 'doctor');
+          await prefs.setString('doctorId', docSnap.id);
+          await prefs.setString('doctorName',
+              (docSnap.data()?['name'] ?? '').toString());
+          _goTo(const DoctorNavBar());
+          return;
+        }
+      }
+
+      await FirebaseAuth.instance.signOut();
+      await prefs.clear();
+      _goTo( RoleSelection());
+    } catch (_) {
+      _goTo( RoleSelection());
+    }
+  }
+
+  void _goTo(Widget page) {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => page),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: PBMCTheme.buildBackground(
+        child: FadeTransition(
+          opacity: _fade,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              SizedBox(
+                height: 56,
+                width: 56,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  color: Colors.white,
+                ),
+              ),
+              SizedBox(height: 16),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+
+class OnboardingFlow extends StatefulWidget {
+  final Future<void> Function() onFinished;
+  const OnboardingFlow({super.key, required this.onFinished});
+
+  @override
+  State<OnboardingFlow> createState() => _OnboardingFlowState();
+}
+
+class _OnboardingFlowState extends State<OnboardingFlow> {
+  final _controller = PageController();
+  int _index = 0;
+
+  final _pages = [SplashScreen1(), Onboarding1(), Onboarding2(), Onboarding3()];
+  bool get _isLast => _index == _pages.length - 1;
+
+  void _next() {
+    if (_isLast) {
+      _finish();
+    } else {
+      _controller.nextPage(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeInOut,
       );
-    });
+    }
+  }
+
+  Future<void> _finish() async {
+    await widget.onFinished();
+    if (!mounted) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => RoleSelection()),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) =>SplashScreen1()),
+      );
+    }
   }
 
   @override
@@ -79,52 +208,64 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Animated image
-            SlideTransition(
-              position: _slideAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Image.asset(
-                  'assets/splash/logo.jpg',
-                  width: 200,
-                  height: 200,
-                  fit: BoxFit.contain,
+      body: PBMCTheme.buildBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _finish,
+                  child: const Text('Skip', style: TextStyle(color: Colors.white)),
                 ),
               ),
-            ),
-
-            SizedBox(height: 30),
-
-            // Animated text
-            FadeTransition(
-              opacity: _fadeAnimation,
-              child: Column(
-                children: [
-                  Text(
-                    "Welcome to PBMC",
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: PBMCTheme.accentColor,
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  Text(
-                    "Mother & Caretaker Support System",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: PBMCTheme.accentColor.withOpacity(0.8),
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _index = i),
+                  itemCount: _pages.length,
+                  itemBuilder: (_, i) => _pages[i],
+                ),
               ),
-            ),
-          ],
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  _pages.length,
+                      (i) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    height: 8,
+                    width: _index == i ? 22 : 8,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(_index == i ? 0.95 : 0.55),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _next,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF8B6BB1),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      _isLast ? 'Get Started' : 'Next',
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
