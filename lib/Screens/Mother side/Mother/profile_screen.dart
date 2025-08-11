@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:pbmc/Screens/Mother%20side/auth/login.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
 import '../../../constants/pbmc_theme.dart';
 import 'package:uuid/uuid.dart';
 
@@ -26,6 +27,10 @@ class MotherProfileScreen extends StatefulWidget {
 
 class _MotherProfileScreenState extends State<MotherProfileScreen>
     with SingleTickerProviderStateMixin {
+  // TODO: move these into secure config / dart-define or flutter_dotenv
+  static const String _cloudName = 'dnxnnhrag';
+  static const String _uploadPreset = 'pbmc_unsigned';
+
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
@@ -52,11 +57,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
+
   @override
   void initState() {
     super.initState();
     if (widget.userId.isNotEmpty) _loadProfile();
-
 
     _animationController = AnimationController(
       vsync: this,
@@ -151,17 +156,14 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     }
   }
 
-
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
+    final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
     if (picked == null) return;
 
     setState(() {
       _pickedImage = picked;
     });
 
-    // Read bytes for displaying preview
     if (kIsWeb) {
       final bytes = await picked.readAsBytes();
       setState(() => _pickedImageBytes = bytes);
@@ -170,27 +172,41 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     }
   }
 
+
+  Future<String> _uploadImageToCloudinary(Uint8List bytes, String fileName) async {
+    final uri = Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
+
+    final request = http.MultipartRequest('POST', uri)
+      ..fields['upload_preset'] = _uploadPreset
+      ..fields['public_id'] = fileName.split('.').first
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+
+    final streamed = await request.send();
+    final resp = await http.Response.fromStream(streamed);
+
+    if (resp.statusCode >= 200 && resp.statusCode < 300) {
+      final data = json.decode(resp.body) as Map<String, dynamic>;
+      final url = (data['secure_url'] ?? data['url'])?.toString();
+      if (url == null || url.isEmpty) {
+        throw Exception('Cloudinary response missing URL');
+      }
+      return url;
+    } else {
+      throw Exception('Cloudinary upload failed (${resp.statusCode}): ${resp.body}');
+    }
+  }
+
   Future<void> _uploadImage() async {
     if (_pickedImage == null) return;
 
     setState(() => _isImageLoading = true);
     final bytes = await _pickedImage!.readAsBytes();
-    final fileExt = _pickedImage!.path.split('.').last;
-    final fileName = '${const Uuid().v4()}.$fileExt';
+    final fileExt = _pickedImage!.path.split('.').last.toLowerCase();
+    final safeExt = ['jpg','jpeg','png','webp','gif'].contains(fileExt) ? fileExt : 'jpg';
+    final fileName = '${const Uuid().v4()}.$safeExt';
 
     try {
-      final supabase = Supabase.instance.client;
-      await supabase.storage
-          .from('mother-profile')
-          .uploadBinary(
-        fileName,
-        bytes,
-        fileOptions: FileOptions(upsert: true, contentType: 'image/$fileExt'),
-      );
-
-      final publicUrl = supabase.storage
-          .from('mother-profile')
-          .getPublicUrl(fileName);
+      final publicUrl = await _uploadImageToCloudinary(bytes, fileName);
 
       setState(() {
         _profileImageUrl = publicUrl;
@@ -240,7 +256,8 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
         'feedingMethod': _feedingMethod,
         'hasComplications': _hasComplications,
         'profileImageUrl': _profileImageUrl,
-      });
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
 
       _showSuccessDialog();
     } catch (e) {
@@ -254,7 +271,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>LoginScreen(),
+        builder: (context) => LoginScreen(),
       ),
     );
   }
@@ -600,13 +617,13 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               iconSize: 24,
               elevation: 2,
               borderRadius: BorderRadius.circular(12),
-              items: options.map((String value) {
+              items: options.map((String v) {
                 return DropdownMenuItem<String>(
-                  value: value,
+                  value: v,
                   child: Padding(
                     padding: EdgeInsets.symmetric(vertical: 4),
                     child: Text(
-                      value,
+                      v,
                       style: TextStyle(
                         color: PBMCTheme.textPrimary,
                         fontSize: 16,
@@ -896,237 +913,237 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
       backgroundColor: PBMCTheme.cardColor,
       body: PBMCTheme.buildBackground(
         child: Stack(
-        children: [
-          CustomScrollView(
-            physics: BouncingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 290,
-                pinned: true,
-                backgroundColor: PBMCTheme.primaryColor,
-                automaticallyImplyLeading: false,
-                flexibleSpace: FlexibleSpaceBar(
-                  collapseMode: CollapseMode.pin,
-                  background: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          PBMCTheme.primaryColor,
-                          PBMCTheme.primaryColor.withOpacity(0.8),
-                        ],
+          children: [
+            CustomScrollView(
+              physics: BouncingScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  expandedHeight: 290,
+                  pinned: true,
+                  backgroundColor: PBMCTheme.primaryColor,
+                  automaticallyImplyLeading: false,
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.pin,
+                    background: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            PBMCTheme.primaryColor,
+                            PBMCTheme.primaryColor.withOpacity(0.8),
+                          ],
+                        ),
+                      ),
+                      child: SafeArea(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(height: 10),
+                            _buildProfileImage(),
+                            SizedBox(height: 12),
+                            Text(
+                              _nameController.text.isEmpty ? 'Mother' : _nameController.text,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (postpartumDays > 0)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '$postpartumDays days Postpartum',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                if (postpartumDays > 0 && _bloodTypeController.text.isNotEmpty)
+                                  SizedBox(width: 8),
+                                if (_bloodTypeController.text.isNotEmpty)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      _bloodTypeController.text,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    child: SafeArea(
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: Icon(
+                        _isEditing ? Icons.close : Icons.edit,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        HapticFeedback.lightImpact();
+                        setState(() => _isEditing = !_isEditing);
+                      },
+                    ),
+                  ],
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 100),
+                    child: Form(
+                      key: _formKey,
                       child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(height: 10),
-                          _buildProfileImage(),
+                          // Personal Information Section
+                          _buildSectionHeader('Personal Information', Icons.person_outline),
                           SizedBox(height: 12),
-                          Text(
-                            _nameController.text.isEmpty ? 'Mother' : _nameController.text,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          _buildEditableCard(
                             children: [
-                              if (postpartumDays > 0)
-                                Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '$postpartumDays days Postpartum',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              if (postpartumDays > 0 && _bloodTypeController.text.isNotEmpty)
-                                SizedBox(width: 8),
-                              if (_bloodTypeController.text.isNotEmpty)
-                                Container(
-                                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    _bloodTypeController.text,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
+                              _buildEditableField(
+                                'Full Name',
+                                _nameController,
+                                icon: Icons.person,
+                                isEditing: _isEditing,
+                              ),
+                              _buildEditableField(
+                                'Date of Birth',
+                                _dobController,
+                                icon: Icons.cake,
+                                isEditing: _isEditing,
+                                isDateField: true,
+                              ),
+                              _buildDropdownField(
+                                'Blood Type',
+                                _bloodTypes,
+                                _bloodTypeController.text,
+                                    (value) => _bloodTypeController.text = value ?? '',
+                                icon: Icons.bloodtype,
+                                isEditing: _isEditing,
+                              ),
                             ],
                           ),
+                          SizedBox(height: 24),
+
+                          // Delivery Information Section
+                          _buildSectionHeader('Delivery Information', Icons.child_care),
+                          SizedBox(height: 12),
+                          _buildEditableCard(
+                            children: [
+                              _buildEditableField(
+                                'Delivery Date',
+                                _deliveryDateController,
+                                icon: Icons.event,
+                                isEditing: _isEditing,
+                                isDateField: true,
+                              ),
+                              _buildDropdownField(
+                                'Delivery Type',
+                                _deliveryTypes,
+                                _deliveryType,
+                                    (value) => setState(() => _deliveryType = value ?? 'Vaginal'),
+                                icon: Icons.delivery_dining,
+                                isEditing: _isEditing,
+                              ),
+                              _buildDropdownField(
+                                'Feeding Method',
+                                _feedingMethods,
+                                _feedingMethod,
+                                    (value) => setState(() => _feedingMethod = value ?? 'Breastfeeding'),
+                                icon: Icons.fastfood,
+                                isEditing: _isEditing,
+                              ),
+                              _buildSwitchField(
+                                'Had Complications',
+                                _hasComplications,
+                                    (value) => setState(() => _hasComplications = value),
+                                icon: Icons.warning_amber,
+                                isEditing: _isEditing,
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 24),
+
+                          // Health Metrics Section
+                          _buildSectionHeader('Health Metrics', Icons.monitor_heart_outlined),
+                          SizedBox(height: 12),
+                          _buildEditableCard(
+                            children: [
+                              _buildEditableField(
+                                'Height (feet)',
+                                _heightController,
+                                icon: Icons.height,
+                                isEditing: _isEditing,
+                                keyboardType: TextInputType.number,
+                                validator: (value) => _validateNumber(value, 'Height'),
+                              ),
+                              _buildEditableField(
+                                'Pre-Pregnancy Weight (kg)',
+                                _prePregnancyWeightController,
+                                icon: Icons.line_weight,
+                                isEditing: _isEditing,
+                                keyboardType: TextInputType.number,
+                                validator: (value) => _validateNumber(value, 'Weight'),
+                              ),
+                              _buildEditableField(
+                                'Current Weight (kg)',
+                                _currentWeightController,
+                                icon: Icons.line_weight,
+                                isEditing: _isEditing,
+                                keyboardType: TextInputType.number,
+                                validator: (value) => _validateNumber(value, 'Weight'),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 24),
+
+                          // Logout Button Section
+                          _buildSectionHeader('Account', Icons.account_circle_outlined),
+                          SizedBox(height: 12),
+                          _buildLogoutCard(),
                         ],
                       ),
                     ),
                   ),
                 ),
-                actions: [
-                  IconButton(
-                    icon: Icon(
-                      _isEditing ? Icons.close : Icons.edit,
-                      color: Colors.white,
-                    ),
-                    onPressed: () {
-                      HapticFeedback.lightImpact();
-                      setState(() => _isEditing = !_isEditing);
-                    },
-                  ),
-                ],
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 100),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        // Personal Information Section
-                        _buildSectionHeader('Personal Information', Icons.person_outline),
-                        SizedBox(height: 12),
-                        _buildEditableCard(
-                          children: [
-                            _buildEditableField(
-                              'Full Name',
-                              _nameController,
-                              icon: Icons.person,
-                              isEditing: _isEditing,
-                            ),
-                            _buildEditableField(
-                              'Date of Birth',
-                              _dobController,
-                              icon: Icons.cake,
-                              isEditing: _isEditing,
-                              isDateField: true,
-                            ),
-                            _buildDropdownField(
-                              'Blood Type',
-                              _bloodTypes,
-                              _bloodTypeController.text,
-                                  (value) => _bloodTypeController.text = value ?? '',
-                              icon: Icons.bloodtype,
-                              isEditing: _isEditing,
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 24),
-
-                        // Delivery Information Section
-                        _buildSectionHeader('Delivery Information', Icons.child_care),
-                        SizedBox(height: 12),
-                        _buildEditableCard(
-                          children: [
-                            _buildEditableField(
-                              'Delivery Date',
-                              _deliveryDateController,
-                              icon: Icons.event,
-                              isEditing: _isEditing,
-                              isDateField: true,
-                            ),
-                            _buildDropdownField(
-                              'Delivery Type',
-                              _deliveryTypes,
-                              _deliveryType,
-                                  (value) => setState(() => _deliveryType = value ?? 'Vaginal'),
-                              icon: Icons.delivery_dining,
-                              isEditing: _isEditing,
-                            ),
-                            _buildDropdownField(
-                              'Feeding Method',
-                              _feedingMethods,
-                              _feedingMethod,
-                                  (value) => setState(() => _feedingMethod = value ?? 'Breastfeeding'),
-                              icon: Icons.fastfood,
-                              isEditing: _isEditing,
-                            ),
-                            _buildSwitchField(
-                              'Had Complications',
-                              _hasComplications,
-                                  (value) => setState(() => _hasComplications = value),
-                              icon: Icons.warning_amber,
-                              isEditing: _isEditing,
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 24),
-
-                        // Health Metrics Section
-                        _buildSectionHeader('Health Metrics', Icons.monitor_heart_outlined),
-                        SizedBox(height: 12),
-                        _buildEditableCard(
-                          children: [
-                            _buildEditableField(
-                              'Height (feet)',
-                              _heightController,
-                              icon: Icons.height,
-                              isEditing: _isEditing,
-                              keyboardType: TextInputType.number,
-                              validator: (value) => _validateNumber(value, 'Height'),
-                            ),
-                            _buildEditableField(
-                              'Pre-Pregnancy Weight (kg)',
-                              _prePregnancyWeightController,
-                              icon: Icons.line_weight,
-                              isEditing: _isEditing,
-                              keyboardType: TextInputType.number,
-                              validator: (value) => _validateNumber(value, 'Weight'),
-                            ),
-                            _buildEditableField(
-                              'Current Weight (kg)',
-                              _currentWeightController,
-                              icon: Icons.line_weight,
-                              isEditing: _isEditing,
-                              keyboardType: TextInputType.number,
-                              validator: (value) => _validateNumber(value, 'Weight'),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 24),
-
-                        // Logout Button Section
-                        _buildSectionHeader('Account', Icons.account_circle_outlined),
-                        SizedBox(height: 12),
-                        _buildLogoutCard(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            bottom: 30,
-            left: 0,
-            right: 0,
-            child: _buildSaveButton(),
-          ),
-          if (_isLoading)
-            Container(
-              color: Colors.black.withOpacity(0.4),
-              child: Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation(PBMCTheme.primaryColor),
-                ),
-              ),
+              ],
             ),
-        ],
+            Positioned(
+              bottom: 30,
+              left: 0,
+              right: 0,
+              child: _buildSaveButton(),
+            ),
+            if (_isLoading)
+              Container(
+                color: Colors.black.withOpacity(0.4),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation(PBMCTheme.primaryColor),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
-    )
     );
   }
 }
