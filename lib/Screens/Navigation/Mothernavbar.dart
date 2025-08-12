@@ -65,8 +65,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              PBMCTheme.primaryColor.withOpacity(0.9),
-              PBMCTheme.primaryColor.withOpacity(0.95),
+              PBMCTheme.cardColor,
+              PBMCTheme.primaryColor,
             ],
           ),
           boxShadow: [
@@ -89,11 +89,11 @@ class _MotherDashboardState extends State<MotherDashboard> {
             child: GNav(
               rippleColor: Colors.white.withOpacity(0.2),
               hoverColor: Colors.white.withOpacity(0.1),
-              gap: 8.w,
+              gap: 5.w,
               activeColor: Colors.white,
               iconSize: 24.w,
               padding: EdgeInsets.symmetric(
-                horizontal: 16.w,
+                horizontal: 12.w,
                 vertical: 12.h,
               ),
               duration: const Duration(milliseconds: 400),
