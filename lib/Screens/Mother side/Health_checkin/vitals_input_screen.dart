@@ -1,201 +1,299 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class VitalsInputScreen extends StatefulWidget {
+  const VitalsInputScreen({
+    super.key,
+    required this.onSave,
+  });
+
+  /// Callback to parent (DailyHealthDashboard).
+  /// Passes: bpSys, bpDia, tempC, heartRate, respRate
+  final Future<void> Function(
+      int? bpSys,
+      int? bpDia,
+      double? tempC,
+      int? heartRate,
+      int? respRate,
+      ) onSave;
+
   @override
-  _VitalsInputScreenState createState() => _VitalsInputScreenState();
+  State<VitalsInputScreen> createState() => _VitalsInputScreenState();
 }
 
 class _VitalsInputScreenState extends State<VitalsInputScreen> {
   final _formKey = GlobalKey<FormState>();
-  int? systolic, diastolic;
-  double? temperature;
-  int? heartRate, respiratoryRate;
-  bool isCelsius = true;
+  int? _systolic, _diastolic;
+  double? _temperature; // in current unit mode
+  int? _heartRate, _respiratoryRate;
+  bool _isCelsius = true;
+  bool _saving = false;
 
   @override
   Widget build(BuildContext context) {
+    const white = TextStyle(color: Colors.white);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Record Vitals'),
+        title: const Text('Record Vitals', style: white),
+        backgroundColor: PBMCTheme.cardColor,
+        iconTheme: const IconThemeData(color: Colors.white),
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(2)),
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              // Blood Pressure
-              _buildVitalInput(
-                title: 'Blood Pressure',
-                fields: [
-                  _buildNumberField(
-                    label: 'Systolic',
-                    hint: '120',
-                    onSaved: (value) => systolic = int.tryParse(value ?? ''),
-                    validator: _validateBP,
-                    suffix: 'mmHg',
-                  ),
-                  _buildNumberField(
-                    label: 'Diastolic',
-                    hint: '80',
-                    onSaved: (value) => diastolic = int.tryParse(value ?? ''),
-                    validator: _validateBP,
-                    suffix: 'mmHg',
-                  ),
-                ],
-                warning: (systolic != null && diastolic != null && systolic! > 140 && diastolic! > 90)
-                    ? 'High blood pressure detected'
-                    : null,
-              ),
-
-              Divider(height: 32),
-
-              // Temperature
-              _buildVitalInput(
-                title: 'Temperature',
-                fields: [
-                  _buildNumberField(
-                    label: 'Value',
-                    hint: '36.5',
-                    onSaved: (value) => temperature = double.tryParse(value ?? ''),
-                    validator: _validateTemp,
-                    suffix: isCelsius ? '°C' : '°F',
-                  ),
-                ],
-                trailing: ToggleButtons(
-                  isSelected: [isCelsius, !isCelsius],
-                  onPressed: (index) {
-                    setState(() {
-                      isCelsius = index == 0;
-                      if (temperature != null) {
-                        temperature = isCelsius
-                            ? (temperature! - 32) * 5/9
-                            : temperature! * 9/5 + 32;
-                      }
-                    });
-                  },
-                  children: [Text('°C'), Text('°F')],
-                ),
-                warning: (temperature != null && ((isCelsius && temperature! > 37.5) || (!isCelsius && temperature! > 99.5)))
-                    ? 'Fever detected'
-                    : null,
-              ),
-
-              // Heart Rate
-              _buildVitalInput(
-                title: 'Heart Rate',
-                fields: [
-                  _buildNumberField(
-                    label: 'Value',
-                    hint: '72',
-                    onSaved: (value) => heartRate = int.tryParse(value ?? ''),
-                    validator: _validateHR,
-                    suffix: 'bpm',
-                  ),
-                ],
-                info: 'Normal range: 60-100 bpm',
-              ),
-
-              // Respiratory Rate
-              _buildVitalInput(
-                title: 'Respiratory Rate',
-                fields: [
-                  _buildNumberField(
-                    label: 'Value',
-                    hint: '16',
-                    onSaved: (value) => respiratoryRate = int.tryParse(value ?? ''),
-                    validator: _validateRR,
-                    suffix: 'rpm',
-                  ),
-                ],
-                info: 'Normal range: 12-20 rpm',
-              ),
-
-              SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      body: PBMCTheme.buildBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: Form(
+              key: _formKey,
+              child: Column(
                 children: [
-                  ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text('Back'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey[200],
-                      foregroundColor: Colors.black,
+                  _buildVitalCard(
+                    title: 'Blood Pressure',
+                    icon: Icons.monitor_heart_outlined,
+                    fields: [
+                      _buildNumberField(
+                        width: 140,
+                        label: 'Systolic',
+                        hint: '120',
+                        onSaved: (v) => _systolic = int.tryParse(v ?? ''),
+                        validator: _validateBP,
+                        suffix: 'mmHg',
+                      ),
+                      _buildNumberField(
+                        width: 140,
+                        label: 'Diastolic',
+                        hint: '80',
+                        onSaved: (v) => _diastolic = int.tryParse(v ?? ''),
+                        validator: _validateBP,
+                        suffix: 'mmHg',
+                      ),
+                    ],
+                    warning: (_systolic != null &&
+                        _diastolic != null &&
+                        _systolic! > 140 &&
+                        _diastolic! > 90)
+                        ? 'High blood pressure detected'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildVitalCard(
+                    title: 'Temperature',
+                    icon: Icons.thermostat_outlined,
+                    fields: [
+                      _buildNumberField(
+                        width: 160,
+                        label: 'Value',
+                        hint: _isCelsius ? '36.5' : '98.6',
+                        onSaved: (v) => _temperature = double.tryParse(v ?? ''),
+                        validator: _validateTemp,
+                        suffix: _isCelsius ? '°C' : '°F',
+                      ),
+                    ],
+                    trailing: ToggleButtons(
+                      isSelected: [_isCelsius, !_isCelsius],
+                      onPressed: (index) {
+                        setState(() {
+                          if (_temperature != null) {
+                            _temperature = (index == 0)
+                                ? (_isCelsius
+                                ? _temperature!
+                                : (_temperature! - 32) * 5 / 9)
+                                : (_isCelsius
+                                ? _temperature! * 9 / 5 + 32
+                                : _temperature!);
+                          }
+                          _isCelsius = index == 0;
+                        });
+                      },
+                      children: const [
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('°C', style: white),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('°F', style: white),
+                        ),
+                      ],
+                      borderColor: Colors.white.withOpacity(0.3),
+                      selectedBorderColor: Colors.white,
+                      fillColor: Colors.white.withOpacity(0.1),
+                      color: Colors.white,
+                      selectedColor: PBMCTheme.primaryColor,
                     ),
+                    warning: (_temperature != null &&
+                        ((_isCelsius && _temperature! > 37.5) ||
+                            (!_isCelsius && _temperature! > 99.5)))
+                        ? 'Fever detected'
+                        : null,
+                    info: _isCelsius
+                        ? 'Normal range: 36.5–37.5°C'
+                        : 'Normal range: 97.7–99.5°F',
                   ),
-                  ElevatedButton(
-                    onPressed: _saveVitals,
-                    child: Text('Save'),
+                  const SizedBox(height: 16),
+                  _buildVitalCard(
+                    title: 'Heart Rate',
+                    icon: Icons.favorite_outline,
+                    fields: [
+                      _buildNumberField(
+                        width: 160,
+                        label: 'Value',
+                        hint: '72',
+                        onSaved: (v) => _heartRate = int.tryParse(v ?? ''),
+                        validator: _validateHR,
+                        suffix: 'bpm',
+                      ),
+                    ],
+                    warning: (_heartRate != null &&
+                        (_heartRate! < 60 || _heartRate! > 100))
+                        ? 'Abnormal heart rate'
+                        : null,
+                    info: 'Normal range: 60–100 bpm',
                   ),
+                  const SizedBox(height: 16),
+                  _buildVitalCard(
+                    title: 'Respiratory Rate',
+                    icon: Icons.air_outlined,
+                    fields: [
+                      _buildNumberField(
+                        width: 160,
+                        label: 'Value',
+                        hint: '16',
+                        onSaved: (v) =>
+                        _respiratoryRate = int.tryParse(v ?? ''),
+                        validator: _validateRR,
+                        suffix: 'rpm',
+                      ),
+                    ],
+                    warning: (_respiratoryRate != null &&
+                        (_respiratoryRate! < 12 || _respiratoryRate! > 20))
+                        ? 'Abnormal respiratory rate'
+                        : null,
+                    info: 'Normal range: 12–20 rpm',
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _saving ? null : () => Navigator.pop(context),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 32, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          elevation: 2,
+                        ),
+                        child: Text('Cancel',
+                            style: TextStyle(color: PBMCTheme.primaryColor)),
+                      ),
+                      ElevatedButton(
+                        onPressed: _saving ? null : _saveVitals,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: PBMCTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 32, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: const BorderSide(
+                                color: Colors.white, width: 1.5),
+                          ),
+                          elevation: 2,
+                        ),
+                        child: _saving
+                            ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                            : const Text('Save Vitals', style: white),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildVitalInput({
+  // ---------- UI helpers ----------
+  Widget _buildVitalCard({
     required String title,
+    required IconData icon,
     required List<Widget> fields,
     Widget? trailing,
     String? warning,
     String? info,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    const white = TextStyle(color: Colors.white);
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: PBMCTheme.primaryColor,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
+            Row(
+              children: [
+                Icon(icon, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Text(title,
+                    style: white.copyWith(
+                        fontSize: 16, fontWeight: FontWeight.w600)),
+                if (trailing != null) ...[const Spacer(), trailing],
+              ],
             ),
-            if (trailing != null) ...[
-              Spacer(),
-              trailing,
-            ],
+            const SizedBox(height: 12),
+            Wrap(spacing: 16, runSpacing: 12, children: fields),
+            if (warning != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_outlined,
+                        color: Colors.amber, size: 16),
+                    const SizedBox(width: 8),
+                    Flexible(
+                        child: Text(warning,
+                            style: white.copyWith(color: Colors.amber))),
+                  ],
+                ),
+              ),
+            if (info != null)
+              Padding(
+                padding: EdgeInsets.only(top: warning != null ? 4 : 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline,
+                        color: Colors.lightBlue[200], size: 16),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        info,
+                        style: white.copyWith(
+                            color: Colors.lightBlue[200], fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
-        SizedBox(height: 8),
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          children: fields,
-        ),
-        if (warning != null)
-          Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Row(
-              children: [
-                Icon(Icons.warning_amber_outlined, color: Colors.orange, size: 16),
-                SizedBox(width: 4),
-                Text(
-                  warning,
-                  style: TextStyle(color: Colors.orange),
-                ),
-              ],
-            ),
-          ),
-        if (info != null)
-          Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Row(
-              children: [
-                Icon(Icons.info_outline, color: Colors.blue, size: 16),
-                SizedBox(width: 4),
-                Text(
-                  info,
-                  style: TextStyle(color: Colors.blue),
-                ),
-              ],
-            ),
-          ),
-      ],
+      ),
     );
   }
 
@@ -205,16 +303,35 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
     required FormFieldSetter<String> onSaved,
     required FormFieldValidator<String> validator,
     String? suffix,
+    double width = 120,
   }) {
+    const white = TextStyle(color: Colors.white);
     return SizedBox(
-      width: 120,
+      width: width,
       child: TextFormField(
         decoration: InputDecoration(
           labelText: label,
+          labelStyle: white,
           hintText: hint,
+          hintStyle: white.copyWith(color: Colors.white.withOpacity(0.7)),
           suffixText: suffix,
-          border: OutlineInputBorder(),
+          suffixStyle: white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+            borderSide: BorderSide(color: Colors.white, width: 1.5),
+          ),
+          filled: true,
+          fillColor: Colors.white.withOpacity(0.1),
         ),
+        style: white,
         keyboardType: TextInputType.number,
         onSaved: onSaved,
         validator: validator,
@@ -222,47 +339,78 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
     );
   }
 
-  String? _validateBP(String? value) {
-    if (value == null || value.isEmpty) return null;
-    final num = int.tryParse(value);
-    if (num == null) return 'Invalid number';
-    if (num < 30 || num > 250) return 'Unrealistic value';
+  // ---------- Validators ----------
+  String? _validateBP(String? v) {
+    if (v == null || v.isEmpty) return 'Required';
+    final n = int.tryParse(v);
+    if (n == null) return 'Invalid number';
+    if (n < 30 || n > 250) return 'Unrealistic value';
     return null;
   }
 
-  String? _validateTemp(String? value) {
-    if (value == null || value.isEmpty) return null;
-    final num = double.tryParse(value);
-    if (num == null) return 'Invalid number';
-    if (isCelsius && (num < 30 || num > 45)) return 'Unrealistic';
-    if (!isCelsius && (num < 86 || num > 113)) return 'Unrealistic';
+  String? _validateTemp(String? v) {
+    if (v == null || v.isEmpty) return 'Required';
+    final n = double.tryParse(v);
+    if (n == null) return 'Invalid number';
+    if (_isCelsius && (n < 30 || n > 45)) return 'Unrealistic';
+    if (!_isCelsius && (n < 86 || n > 113)) return 'Unrealistic';
     return null;
   }
 
-  String? _validateHR(String? value) {
-    if (value == null || value.isEmpty) return null;
-    final num = int.tryParse(value);
-    if (num == null) return 'Invalid number';
-    if (num < 30 || num > 200) return 'Unrealistic value';
+  String? _validateHR(String? v) {
+    if (v == null || v.isEmpty) return 'Required';
+    final n = int.tryParse(v);
+    if (n == null) return 'Invalid number';
+    if (n < 30 || n > 200) return 'Unrealistic value';
     return null;
   }
 
-  String? _validateRR(String? value) {
-    if (value == null || value.isEmpty) return null;
-    final num = int.tryParse(value);
-    if (num == null) return 'Invalid number';
-    if (num < 6 || num > 40) return 'Unrealistic value';
+  String? _validateRR(String? v) {
+    if (v == null || v.isEmpty) return 'Required';
+    final n = int.tryParse(v);
+    if (n == null) return 'Invalid number';
+    if (n < 6 || n > 40) return 'Unrealistic value';
     return null;
   }
 
-  void _saveVitals() {
-    if (_formKey.currentState!.validate()) {
-      _formKey.currentState!.save();
-      // TODO: Save vitals to database
+  // ---------- Save ----------
+  Future<void> _saveVitals() async {
+    if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
+
+    // Return temp in °C
+    final tempC = _temperature == null
+        ? null
+        : (_isCelsius ? _temperature! : (_temperature! - 32) * 5 / 9);
+
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(_systolic, _diastolic, tempC, _heartRate, _respiratoryRate);
+
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Vitals saved successfully')),
+        SnackBar(
+          content: const Text('Vitals saved successfully',
+              style: TextStyle(color: Colors.white)),
+          backgroundColor: PBMCTheme.primaryColor,
+          behavior: SnackBarBehavior.floating,
+          shape:
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          duration: const Duration(seconds: 2),
+        ),
       );
       Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content:
+          Text('Save failed: $e', style: const TextStyle(color: Colors.white)),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 }

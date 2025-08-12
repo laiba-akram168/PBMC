@@ -1,180 +1,429 @@
 import 'package:flutter/material.dart';
-import 'package:pbmc/Screens/Mother%20side/Health_checkin/pain_tracker_screen.dart';
-import 'package:pbmc/Screens/Mother%20side/Health_checkin/vitals_input_screen.dart';
+import 'package:flutter/animation.dart';
+import 'package:intl/intl.dart';
+import 'package:pbmc/Screens/Mother side/Health_checkin/pain_tracker_screen.dart';
+import 'package:pbmc/Screens/Mother side/Health_checkin/vitals_input_screen.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 import 'Nutrition_screen.dart';
 import 'medication.dart';
 import 'mood_screen.dart';
+
+// Firestore/Auth
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DailyHealthDashboard extends StatefulWidget {
   @override
   _DailyHealthDashboardState createState() => _DailyHealthDashboardState();
 }
 
-class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
+class _DailyHealthDashboardState extends State<DailyHealthDashboard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  // ---- Firestore state ----
+  final _db = FirebaseFirestore.instance;
+  final _auth = FirebaseAuth.instance;
+  String? _uid;
+  String get _dayId => DateFormat('yyyyMMdd').format(DateTime.now());
+  String get _docId => '${_uid}_$_dayId';
+
+  // ---- Local UI state ----
   Map<String, bool> todaysChecklist = {
     'Walked': false,
     'Slept well': false,
     'Took meds': false,
   };
-
   String? selectedMood;
+
+  // Vitals summary
+  int? _bpSys;
+  int? _bpDia;
+  double? _tempC;
+  int? _heartRate;
+  int? _respRate;
+
+  bool _loading = true;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeIn),
+      ),
+    );
+
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.3, 1.0, curve: Curves.elasticOut),
+      ),
+    );
+
+    _slideAnimation = Tween<Offset>(
+      begin: const Offset(0, 0.2),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.2, 0.8, curve: Curves.easeOutQuad),
+      ),
+    );
+
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    try {
+      final user = _auth.currentUser;
+      if (user == null) {
+        if (mounted) {
+          _snack('Please sign in to continue');
+          Navigator.of(context).pop();
+        }
+        return;
+      }
+      _uid = user.uid;
+      await _loadToday();
+    } catch (e) {
+      _snack('Failed to load dashboard: $e', error: true);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+        _controller.forward();
+      }
+    }
+  }
+
+  Future<void> _loadToday() async {
+    if (_uid == null) return;
+    final docRef = _db.collection('healthCheckins').doc(_docId);
+    final snap = await docRef.get();
+
+    if (!snap.exists) {
+      await docRef.set({
+        'userId': _uid,
+        'date': FieldValue.serverTimestamp(),
+        'mood': null,
+        'checklist': todaysChecklist,
+        'vitals': {
+          'bpSys': null,
+          'bpDia': null,
+          'tempC': null,
+          'heartRate': null,
+          'respRate': null,
+        },
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      return;
+    }
+
+    final data = snap.data() ?? {};
+    final cl = Map<String, dynamic>.from(data['checklist'] ?? {});
+    setState(() {
+      selectedMood = data['mood']?.toString();
+      todaysChecklist = {
+        'Walked': (cl['Walked'] ?? false) as bool,
+        'Slept well': (cl['Slept well'] ?? false) as bool,
+        'Took meds': (cl['Took meds'] ?? false) as bool,
+      };
+
+      final v = Map<String, dynamic>.from(data['vitals'] ?? {});
+      _bpSys = _toInt(v['bpSys']);
+      _bpDia = _toInt(v['bpDia']);
+      _tempC = _toDouble(v['tempC']);
+      _heartRate = _toInt(v['heartRate']);
+      _respRate = _toInt(v['respRate']);
+    });
+  }
+
+  int? _toInt(dynamic n) =>
+      (n == null) ? null : (n is int ? n : int.tryParse(n.toString()));
+  double? _toDouble(dynamic n) =>
+      (n == null) ? null : (n is num ? n.toDouble() : double.tryParse(n.toString()));
+
+  /// Safe writer: creates today's doc if missing, then merges the provided field.
+  Future<void> _saveField(String field, dynamic value) async {
+    if (_uid == null) return;
+    setState(() => _saving = true);
+
+    final docRef = _db.collection('healthCheckins').doc(_docId);
+    try {
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(docRef);
+        if (!snap.exists) {
+          tx.set(docRef, {
+            'userId': _uid,
+            'date': FieldValue.serverTimestamp(),
+            'mood': null,
+            'checklist': {
+              'Walked': false,
+              'Slept well': false,
+              'Took meds': false,
+            },
+            'vitals': {
+              'bpSys': null,
+              'bpDia': null,
+              'tempC': null,
+              'heartRate': null,
+              'respRate': null,
+            },
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+        tx.set(docRef, {
+          field: value,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'userId': _uid,
+        }, SetOptions(merge: true));
+      });
+    } catch (e) {
+      _snack('Save failed: $e', error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _saveChecklist() => _saveField('checklist', todaysChecklist);
+  Future<void> _saveMood(String? mood) => _saveField('mood', mood);
+
+  // Called after returning from VitalsInputScreen
+  Future<void> _refreshVitalsFromFirestore() async {
+    try {
+      await _loadToday();
+    } catch (e) {
+      _snack('Couldn\'t refresh vitals: $e', error: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _snack(String msg, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? PBMCTheme.errorColor : PBMCTheme.primaryColor,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final Color primaryColor = Theme.of(context).primaryColor;
-    final Color secondaryColor = Theme.of(context).colorScheme.secondary;
-    final Color accentColor = Theme.of(context).colorScheme.primaryContainer;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Daily Health Dashboard',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Daily Health Dashboard', style: TextStyle(color: Colors.white)),
         backgroundColor: primaryColor,
         elevation: 0,
-        iconTheme: IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Colors.white),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [primaryColor, primaryColor.withOpacity(0.8)],
+            ),
+          ),
+        ),
+        actions: [
+          if (_saving)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: Center(
+                child: SizedBox(
+                  width: 18, height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                ),
+              ),
+            ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Vitals Summary Section
-            _buildSectionTitle('Vitals Summary'),
-            GridView.count(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              childAspectRatio: 1.5,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              children: [
-                _buildVitalCard(
-                  context,
-                  title: 'Blood Pressure',
-                  value: '--/--',
-                  icon: Icons.monitor_heart_outlined,
-                  onTap: () => _navigateToVitals(context),
-                  color: primaryColor,
-                ),
-                _buildVitalCard(
-                  context,
-                  title: 'Temperature',
-                  value: '--°C',
-                  icon: Icons.thermostat_outlined,
-                  onTap: () => _navigateToVitals(context),
-                  color: primaryColor,
-                ),
-                _buildVitalCard(
-                  context,
-                  title: 'Heart Rate',
-                  value: '-- bpm',
-                  icon: Icons.favorite_outline,
-                  onTap: () => _navigateToVitals(context),
-                  color: primaryColor,
-                ),
-                _buildVitalCard(
-                  context,
-                  title: 'Respiratory',
-                  value: '-- rpm',
-                  icon: Icons.air_outlined,
-                  onTap: () => _navigateToVitals(context),
-                  color: primaryColor,
-                ),
-              ],
-            ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : PBMCTheme.buildBackground(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, child) {
+            return FadeTransition(
+              opacity: _fadeAnimation,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SlideTransition(
+                        position: _slideAnimation,
+                        child: _buildWelcomeHeader(context),
+                      ),
+                      const SizedBox(height: 24),
 
-            SizedBox(height: 24),
+                      // Vitals Summary
+                      _buildSectionTitle('Vitals Summary', animation: _controller),
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        childAspectRatio: 1.5,
+                        mainAxisSpacing: 1,
+                        crossAxisSpacing: 1,
+                        children: [
+                          _buildAnimatedVitalCard(
+                            context,
+                            title: 'Blood Pressure',
+                            value: _bpSys != null && _bpDia != null ? '${_bpSys!}/${_bpDia!}' : '—',
+                            icon: Icons.monitor_heart_outlined,
+                            onTap: () => _navigateToVitals(context),
+                            color: primaryColor,
+                            delay: 0,
+                          ),
+                          _buildAnimatedVitalCard(
+                            context,
+                            title: 'Temperature',
+                            value: _tempC != null ? '${_tempC!.toStringAsFixed(1)}°C' : '—',
+                            icon: Icons.thermostat_outlined,
+                            onTap: () => _navigateToVitals(context),
+                            color: primaryColor,
+                            delay: 100,
+                          ),
+                          _buildAnimatedVitalCard(
+                            context,
+                            title: 'Heart Rate',
+                            value: _heartRate != null ? '${_heartRate!} bpm' : '—',
+                            icon: Icons.favorite_outline,
+                            onTap: () => _navigateToVitals(context),
+                            color: primaryColor,
+                            delay: 200,
+                          ),
+                          _buildAnimatedVitalCard(
+                            context,
+                            title: 'Respiratory',
+                            value: _respRate != null ? '${_respRate!} rpm' : '—',
+                            icon: Icons.air_outlined,
+                            onTap: () => _navigateToVitals(context),
+                            color: primaryColor,
+                            delay: 300,
+                          ),
+                        ],
+                      ),
 
-            // 2. Mood Check Section
-            _buildSectionTitle('How are you feeling today?'),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildMoodButton('😊', 'Happy', primaryColor),
-                _buildMoodButton('😌', 'Okay', primaryColor),
-                _buildMoodButton('😐', 'Neutral', primaryColor),
-                _buildMoodButton('😔', 'Sad', primaryColor),
-                _buildMoodButton('😥', 'Anxious', primaryColor),
-              ],
-            ),
+                      const SizedBox(height: 24),
 
-            SizedBox(height: 24),
+                      // Mood
+                      _buildSectionTitle('How are you feeling today?', animation: _controller),
+                      SlideTransition(
+                        position: _slideAnimation,
+                        child: _buildMoodSelector(context, primaryColor),
+                      ),
 
-            // 3. Quick Access Trackers
-            _buildSectionTitle('Health Trackers'),
-            GridView.count(
-              shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              childAspectRatio: 1.3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              children: [
-                _buildTrackerCard(
-                  context,
-                  title: 'Pain & Bleeding',
-                  icon: Icons.healing_outlined,
-                  onTap: () => _navigateToPainTracker(context),
-                  color: primaryColor,
+                      const SizedBox(height: 24),
+
+                      // Trackers
+                      _buildSectionTitle('Health Trackers', animation: _controller),
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 2,
+                        childAspectRatio: 1.3,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        children: [
+                          _buildAnimatedTrackerCard(
+                            context,
+                            title: 'Pain & Bleeding',
+                            icon: Icons.healing_outlined,
+                            onTap: () => _navigateToPainTracker(context),
+                            color: primaryColor,
+                            delay: 0,
+                          ),
+                          _buildAnimatedTrackerCard(
+                            context,
+                            title: 'Sleep & Meals',
+                            icon: Icons.local_dining_outlined,
+                            onTap: () => _navigateToWellness(context),
+                            color: primaryColor,
+                            delay: 100,
+                          ),
+                          _buildAnimatedTrackerCard(
+                            context,
+                            title: 'Medications',
+                            icon: Icons.medical_services_outlined,
+                            onTap: () => _navigateToMedications(context),
+                            color: primaryColor,
+                            delay: 200,
+                          ),
+                          _buildAnimatedTrackerCard(
+                            context,
+                            title: 'Mental Health',
+                            icon: Icons.psychology_outlined,
+                            onTap: () => _navigateToMoodTracker(context),
+                            color: primaryColor,
+                            delay: 300,
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Checklist
+                      _buildSectionTitle('Today\'s Checklist', animation: _controller),
+                      ...todaysChecklist.entries.map((entry) => _buildAnimatedChecklistItem(
+                        context,
+                        key: entry.key,
+                        value: entry.value,
+                        color: primaryColor,
+                        index: todaysChecklist.keys.toList().indexOf(entry.key),
+                      )),
+                    ],
+                  ),
                 ),
-                _buildTrackerCard(
-                  context,
-                  title: 'Sleep & Meals',
-                  icon: Icons.local_dining_outlined,
-                  onTap: () => _navigateToWellness(context),
-                  color: primaryColor,
-                ),
-                _buildTrackerCard(
-                  context,
-                  title: 'Medications',
-                  icon: Icons.medical_services_outlined,
-                  onTap: () => _navigateToMedications(context),
-                  color: primaryColor,
-                ),
-                _buildTrackerCard(
-                  context,
-                  title: 'Mental Health',
-                  icon: Icons.psychology_outlined,
-                  onTap: () => _navigateToMoodTracker(context),
-                  color: primaryColor,
-                ),
-              ],
-            ),
-
-            SizedBox(height: 24),
-
-            // 4. Today's Checklist
-            _buildSectionTitle('Today\'s Checklist'),
-            ...todaysChecklist.entries.map((entry) =>
-                CheckboxListTile(
-                  title: Text(entry.key),
-                  value: entry.value,
-                  onChanged: (bool? value) {
-                    setState(() {
-                      todaysChecklist[entry.key] = value ?? false;
-                    });
-                  },
-                  secondary: _getChecklistIcon(entry.key, primaryColor),
-                )
-            ).toList(),
-          ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  // Navigation Methods
-  void _navigateToVitals(BuildContext context) {
-    Navigator.push(
+  // Navigation
+  void _navigateToVitals(BuildContext context) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => VitalsInputScreen(),
-        settings: RouteSettings(name: '/vitals'),
+        builder: (context) => VitalsInputScreen(
+          onSave: (bpSys, bpDia, tempC, hr, rr) async {
+            await _saveField('vitals', {
+              'bpSys': bpSys,
+              'bpDia': bpDia,
+              'tempC': tempC,
+              'heartRate': hr,
+              'respRate': rr,
+            });
+          },
+        ),
+        settings: const RouteSettings(name: '/vitals'),
       ),
     );
+    _refreshVitalsFromFirestore();
   }
 
   void _navigateToMoodTracker(BuildContext context) {
@@ -182,7 +431,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
       context,
       MaterialPageRoute(
         builder: (context) => MoodMentalHealthScreen(),
-        settings: RouteSettings(name: '/mood'),
+        settings: const RouteSettings(name: '/mood'),
       ),
     );
   }
@@ -192,7 +441,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
       context,
       MaterialPageRoute(
         builder: (context) => PainBleedingTracker(),
-        settings: RouteSettings(name: '/pain'),
+        settings: const RouteSettings(name: '/pain'),
       ),
     );
   }
@@ -202,7 +451,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
       context,
       MaterialPageRoute(
         builder: (context) => SleepMealsFluidsScreen(),
-        settings: RouteSettings(name: '/wellness'),
+        settings: const RouteSettings(name: '/wellness'),
       ),
     );
   }
@@ -212,54 +461,121 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
       context,
       MaterialPageRoute(
         builder: (context) => MedicationsRemindersScreen(),
-        settings: RouteSettings(name: '/medications'),
+        settings: const RouteSettings(name: '/medications'),
       ),
     );
   }
 
-
-  // Widget Building Methods
-  Widget _buildVitalCard(BuildContext context, {
-    required String title,
-    required String value,
-    required IconData icon,
-    required VoidCallback onTap,
-    required Color color,
-  }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
+  // Widgets
+  Widget _buildWelcomeHeader(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
       ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: Colors.white.withOpacity(0.2),
+            child: const Icon(Icons.health_and_safety, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Hello there!',
+                style: TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+              ),
+              Text(
+                DateFormat('EEEE, MMMM d').format(DateTime.now()),
+                style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.8)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnimatedVitalCard(
+      BuildContext context, {
+        required String title,
+        required String value,
+        required IconData icon,
+        required VoidCallback onTap,
+        required Color color,
+        required int delay,
+      }) {
+    return SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Interval(0.1 + (delay / 1000), 1.0, curve: Curves.easeOutBack),
+        ),
+      ),
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 0, end: 1).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Interval(0.1 + (delay / 1000), 1.0, curve: Curves.easeIn),
+          ),
+        ),
+        child: _buildVitalCard(
+            context, title: title, value: value, icon: icon, onTap: onTap, color: color),
+      ),
+    );
+  }
+
+  Widget _buildVitalCard(
+      BuildContext context, {
+        required String title,
+        required String value,
+        required IconData icon,
+        required VoidCallback onTap,
+        required Color color,
+      }) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: Colors.white.withOpacity(0.9),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 20, color: color),
-                  SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 20, color: color),
+                  ),
+                  const SizedBox(width: 8),
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
+                        fontSize: 14, color: Colors.grey[800], fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
-              SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 value,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
               ),
+              const SizedBox(height: 4),
+              LinearProgressIndicator(value: 0.7, backgroundColor: Colors.grey[200], color: color),
             ],
           ),
         ),
@@ -267,34 +583,66 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
     );
   }
 
-  Widget _buildTrackerCard(BuildContext context, {
-    required String title,
-    required IconData icon,
-    required VoidCallback onTap,
-    required Color color,
-  }) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+  Widget _buildAnimatedTrackerCard(
+      BuildContext context, {
+        required String title,
+        required IconData icon,
+        required VoidCallback onTap,
+        required Color color,
+        required int delay,
+      }) {
+    return SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Interval(0.2 + (delay / 1000), 1.0, curve: Curves.easeOutBack),
+        ),
       ),
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 0, end: 1).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Interval(0.2 + (delay / 1000), 1.0, curve: Curves.easeIn),
+          ),
+        ),
+        child: _buildTrackerCard(context, title: title, icon: icon, onTap: onTap, color: color),
+      ),
+    );
+  }
+
+  Widget _buildTrackerCard(
+      BuildContext context, {
+        required String title,
+        required IconData icon,
+        required VoidCallback onTap,
+        required Color color,
+      }) {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: Colors.white.withOpacity(0.9),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 32, color: color),
-              SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 28, color: color),
+              ),
+              const SizedBox(height: 12),
               Text(
                 title,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
+                    fontWeight: FontWeight.w600, fontSize: 14, color: Colors.grey[800]),
               ),
             ],
           ),
@@ -303,47 +651,136 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard> {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
+  Widget _buildSectionTitle(String title, {required AnimationController animation}) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0, end: 1).animate(
+        CurvedAnimation(parent: animation, curve: const Interval(0.1, 0.3, curve: Curves.easeIn)),
+      ),
+      child: SlideTransition(
+        position:
+        Tween<Offset>(begin: const Offset(-0.2, 0), end: Offset.zero).animate(
+          CurvedAnimation(parent: animation, curve: const Interval(0.1, 0.3, curve: Curves.easeOut)),
         ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(title,
+              style: const TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoodSelector(BuildContext context, Color activeColor) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildMoodButton('😊', 'Happy', activeColor),
+          _buildMoodButton('😌', 'Okay', activeColor),
+          _buildMoodButton('😐', 'Neutral', activeColor),
+          _buildMoodButton('😔', 'Sad', activeColor),
+          _buildMoodButton('😥', 'Anxious', activeColor),
+        ],
       ),
     );
   }
 
   Widget _buildMoodButton(String emoji, String label, Color activeColor) {
-    return Column(
-      children: [
-        IconButton(
-          icon: Text(emoji, style: TextStyle(fontSize: 28)),
-          onPressed: () {
-            setState(() {
-              selectedMood = label;
-            });
-          },
-          style: IconButton.styleFrom(
-            backgroundColor: selectedMood == label
-                ? activeColor.withOpacity(0.2)
-                : Colors.grey[100],
-            shape: CircleBorder(),
+    return GestureDetector(
+      onTap: () async {
+        setState(() => selectedMood = label);
+        await _saveMood(label);
+      },
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: selectedMood == label ? activeColor.withOpacity(0.3) : Colors.transparent,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Text(emoji, style: const TextStyle(fontSize: 28)),
           ),
-        ),
-        Text(label, style: TextStyle(fontSize: 12)),
-      ],
+          const SizedBox(height: 4),
+          Text(label, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9))),
+        ],
+      ),
     );
   }
 
-  Icon? _getChecklistIcon(String key, Color color) {
-    switch(key) {
-      case 'Walked': return Icon(Icons.directions_walk, color: color);
-      case 'Slept well': return Icon(Icons.bedtime_outlined, color: color);
-      case 'Took meds': return Icon(Icons.medical_services_outlined, color: color);
-      default: return null;
+  Widget _buildAnimatedChecklistItem(
+      BuildContext context, {
+        required String key,
+        required bool value,
+        required Color color,
+        required int index,
+      }) {
+    return SlideTransition(
+      position:
+      Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Interval(0.3 + (index * 0.1), 1.0, curve: Curves.easeOutBack),
+        ),
+      ),
+      child: FadeTransition(
+        opacity: Tween<double>(begin: 0, end: 1).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Interval(0.3 + (index * 0.1), 1.0, curve: Curves.easeIn),
+          ),
+        ),
+        child: _buildChecklistItem(key, value, color),
+      ),
+    );
+  }
+
+  Widget _buildChecklistItem(String key, bool value, Color color) {
+    return Card(
+      elevation: 2,
+      color: Colors.white.withOpacity(0.9),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: CheckboxListTile(
+        title: Text(key,
+            style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey[800])),
+        value: value,
+        onChanged: (bool? newValue) async {
+          setState(() {
+            todaysChecklist[key] = newValue ?? false;
+          });
+          await _saveChecklist();
+        },
+        secondary: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+          child: _getChecklistIcon(key, color),
+        ),
+        controlAffinity: ListTileControlAffinity.leading,
+        activeColor: color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  Icon _getChecklistIcon(String key, Color color) {
+    switch (key) {
+      case 'Walked':
+        return Icon(Icons.directions_walk, color: color);
+      case 'Slept well':
+        return Icon(Icons.bedtime_outlined, color: color);
+      case 'Took meds':
+        return Icon(Icons.medical_services_outlined, color: color);
+      default:
+        return Icon(Icons.check_circle_outline, color: color);
     }
   }
 }
