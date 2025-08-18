@@ -1,223 +1,80 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:intl/intl.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
-class PsychiatristNotificationScreen extends StatefulWidget {
-  const PsychiatristNotificationScreen({super.key});
-
-  @override
-  State<PsychiatristNotificationScreen> createState() => _PsychiatristNotificationScreenState();
-}
-
-class _PsychiatristNotificationScreenState extends State<PsychiatristNotificationScreen> {
-  final List<NotificationItem> _notifications = [
-    NotificationItem(
-      id: '1',
-      type: 'session',
-      title: 'New Therapy Request',
-      message: 'Ayesha Khan has requested a video session',
-      time: DateTime.now().subtract(const Duration(minutes: 15)),
-      isRead: false,
-    ),
-    // More sample notifications...
-  ];
+class NotificationScreen extends StatelessWidget {
+  const NotificationScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final stream = FirebaseFirestore.instance
+        .collection('notifications')
+        .where('userId', isEqualTo: uid)
+        .orderBy('createdAt', descending: true)
+        .snapshots();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.primaryColor,
-        elevation: 0,
-        actions: [
-          TextButton(
-            onPressed: _markAllAsRead,
-            child: const Text(
-              'Mark All Read',
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
+        backgroundColor: PBMCTheme.primaryColor, centerTitle: true,
       ),
-        body: PBMCTheme.buildBackground(
-          child: _notifications.isEmpty
-              ? Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.notifications_off,
-              size: 48,
-              color: PBMCTheme.textSecondary.withOpacity(0.5),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No notifications',
-              style: TextStyle(
-                color: PBMCTheme.textSecondary,
-                fontSize: 16,
-              ),
-            ),
-          ],
-        ),
-      )
-          : ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _notifications.length,
-        itemBuilder: (context, index) {
-          final notification = _notifications[index];
-          return _buildNotificationCard(notification);
-        },
-      ),
-    )
-    );
-  }
+      body: PBMCTheme.buildBackground(
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: stream,
+          builder: (_, s) {
+            if (s.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final docs = s.data?.docs ?? [];
+            if (docs.isEmpty) return const Center(child: Text('No notifications'));
 
-  Widget _buildNotificationCard(NotificationItem notification) {
-    final timeFormat = DateFormat.jm();
+            return ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: docs.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (_, i) {
+                final d = docs[i];
+                final n = d.data();
+                final title = (n['title'] ?? 'Notification').toString();
+                final body = (n['body'] ?? '').toString();
+                final createdAt = (n['createdAt'] as Timestamp?)?.toDate();
+                final read = (n['read'] ?? false) == true;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      color: notification.isRead ? PBMCTheme.cardColor : PBMCTheme.primaryColor.withOpacity(0.05),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _handleNotificationTap(notification),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    notification.title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: PBMCTheme.textPrimary,
-                      fontSize: 16,
-                    ),
-                  ),
-                  if (!notification.isRead)
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: PBMCTheme.primaryColor,
-                        shape: BoxShape.circle,
+                return Dismissible(
+                  key: ValueKey(d.id),
+                  background: Container(color: PBMCTheme.primaryColor.withOpacity(0.6)),
+                  onDismissed: (_) => d.reference.delete(),
+                  child: Card(
+                    child: ListTile(
+                      title: Text(
+                        title,
+                        style: TextStyle(fontWeight: read ? FontWeight.normal : FontWeight.bold),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (body.isNotEmpty) Text(body),
+                          if (createdAt != null)
+                            Text(DateFormat('MMM d, hh:mm a').format(createdAt),
+                                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                      trailing: IconButton(
+                        icon: Icon(read ? Icons.mark_email_read : Icons.mark_email_unread),
+                        onPressed: () => d.reference.update({'read': true}),
+                        tooltip: 'Mark as read',
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                notification.message,
-                style: TextStyle(
-                  color: PBMCTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(
-                    _getNotificationIcon(notification.type),
-                    size: 16,
-                    color: PBMCTheme.textSecondary,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    timeFormat.format(notification.time),
-                    style: TextStyle(
-                      color: PBMCTheme.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (notification.type == 'session')
-                    TextButton(
-                      onPressed: () {
-                        // Handle action
-                      },
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(50, 30),
-                      ),
-                      child: Text(
-                        'View',
-                        style: TextStyle(
-                          color: PBMCTheme.primaryColor,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
-
-  IconData _getNotificationIcon(String type) {
-    switch (type) {
-      case 'session':
-        return Icons.video_call;
-      case 'payment':
-        return Icons.payment;
-      case 'system':
-        return Icons.settings;
-      default:
-        return Icons.notifications;
-    }
-  }
-
-  void _handleNotificationTap(NotificationItem notification) {
-    if (!notification.isRead) {
-      setState(() {
-        notification.isRead = true;
-      });
-    }
-
-    // Handle navigation based on notification type
-    switch (notification.type) {
-      case 'session':
-        Navigator.pushNamed(context, '/therapy-requests');
-        break;
-      case 'payment':
-        Navigator.pushNamed(context, '/earnings');
-        break;
-      default:
-        break;
-    }
-  }
-
-  void _markAllAsRead() {
-    setState(() {
-      for (var notification in _notifications) {
-        notification.isRead = true;
-      }
-    });
-  }
-}
-
-class NotificationItem {
-  final String id;
-  final String type;
-  final String title;
-  final String message;
-  final DateTime time;
-  bool isRead;
-
-  NotificationItem({
-    required this.id,
-    required this.type,
-    required this.title,
-    required this.message,
-    required this.time,
-    this.isRead = false,
-  });
 }

@@ -1,10 +1,19 @@
 import 'dart:ui';
-
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/animation.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import '../../../constants/pbmc_theme.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../Nutrition/Authentications/login.dart';
+
+const String kCloudinaryCloudName    = 'dnxnnhrag';
+const String kCloudinaryUploadPreset = 'pbmc_unsigned';
+const String kCloudinaryFolderRoot   = 'doctor-profile';
 
 class PsychiatristProfileScreen extends StatefulWidget {
   const PsychiatristProfileScreen({super.key});
@@ -23,44 +32,34 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
   bool _isLoading = true;
   bool _isSaving = false;
   bool _isEditing = false;
+  bool _uploadingPhoto = false;
   String? _doctorId;
 
-  // Profile data
   String _name = '';
   String _email = '';
   String _speciality = '';
+  String _experience = '';
   String _photoUrl = '';
   String _education = '';
-  String _experience = '';
   double _fee = 0.0;
 
-  // Enhanced availability with days
   final List<DayAvailability> _availability = [];
-  final List<String> _days = [
-    'Monday', 'Tuesday', 'Wednesday',
-    'Thursday', 'Friday', 'Saturday', 'Sunday'
+
+  final List<String> _days = const [
+    'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'
   ];
 
   @override
   void initState() {
     super.initState();
 
-    // Initialize animations
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.2),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutQuad),
-    );
+    _fadeAnimation  = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero)
+        .animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutQuad));
 
     _loadProfile();
   }
@@ -78,32 +77,48 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
         if (mounted) Navigator.pop(context);
         return;
       }
-
       _doctorId = user.uid;
-      final doc = await FirebaseFirestore.instance
+
+      await _loadFromDoctors(_doctorId!);
+
+      final psySnap = await FirebaseFirestore.instance
           .collection('psychiatrist')
           .doc(_doctorId)
           .get();
 
-      if (doc.exists) {
-        final data = doc.data()!;
-        setState(() {
-          _name = data['name'] ?? '';
-          _email = data['email'] ?? '';
-          _speciality = data['speciality'] ?? '';
-          _photoUrl = data['photoUrl'] ?? '';
-          _education = data['education'] ?? '';
-          _experience = data['experience'] ?? '';
-          _fee = (data['fee'] as num?)?.toDouble() ?? 0.0;
+      if (psySnap.exists) {
+        final d = psySnap.data()!;
+        _education = (d['education'] ?? '') as String;
+        _fee       = (d['fee'] as num?)?.toDouble() ?? 0.0;
 
-          // Load availability
-          _availability.clear();
-          if (data['availability'] != null) {
-            for (var entry in (data['availability'] as List)) {
-              _availability.add(DayAvailability.fromMap(entry));
+        final mirroredPhoto = _firstNonEmpty(d, const ['photoUrl','imageUrl','avatar','profileImage','profilePic']);
+        if (mirroredPhoto.isNotEmpty) _photoUrl = mirroredPhoto;
+
+        _availability.clear();
+        final av = d['availability'];
+        if (av is List) {
+          for (final e in av) {
+            if (e is Map<String, dynamic> && e['day'] is String) {
+              _availability.add(DayAvailability.fromMap(e));
+              continue;
+            }
+            if (e is Map && e['day'] is String) {
+              final day = e['day'] as String;
+              final rawSlots = (e['timeSlots'] is List) ? List.from(e['timeSlots']) : <dynamic>[];
+              final slots = <TimeSlot>[];
+              for (final rs in rawSlots) {
+                if (rs is String) {
+                  final parsed = _parseOldStringSlot(rs);
+                  if (parsed != null) slots.add(parsed);
+                } else if (rs is Map<String, dynamic> && rs.containsKey('start') && rs.containsKey('end')) {
+                  slots.add(TimeSlot.fromMap(Map<String, dynamic>.from(rs)));
+                }
+              }
+              _availability.add(DayAvailability(day: day, timeSlots: slots));
+            } else if (e is String) {
             }
           }
-        });
+        }
       }
     } finally {
       if (mounted) {
@@ -113,8 +128,66 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     }
   }
 
+  TimeSlot? _parseOldStringSlot(String raw) {
+    final s = raw.toLowerCase().replaceAll('–', '-');
+    final parts = s.split('-').map((e) => e.trim()).toList();
+    if (parts.length != 2) return null;
+
+    TimeOfDay? _parse(String p) {
+      final regex = RegExp(r'^(\d{1,2}):(\d{2})\s*([ap]m)?$');
+      final m = regex.firstMatch(p);
+      if (m == null) return null;
+      final h = int.tryParse(m.group(1)!);
+      final mnt = int.tryParse(m.group(2)!);
+      final ap = m.group(3);
+      if (h == null || mnt == null) return null;
+      var hour = h % 12;
+      if (ap == 'pm') hour += 12;
+
+      return TimeOfDay(hour: hour, minute: mnt);
+    }
+
+    final st = _parse(parts[0]);
+    final en = _parse(parts[1]);
+    if (st == null || en == null) return null;
+
+    return TimeSlot(start: st, end: en);
+  }
+
+  Future<void> _loadFromDoctors(String uid) async {
+    final doctors = FirebaseFirestore.instance.collection('Doctors');
+
+    DocumentSnapshot<Map<String, dynamic>>? doc;
+    final byId = await doctors.doc(uid).get();
+    if (byId.exists) {
+      doc = byId;
+    } else {
+      final q = await doctors.where('doctorId', isEqualTo: uid).limit(1).get();
+      if (q.docs.isNotEmpty) doc = q.docs.first;
+    }
+
+    if (doc != null && doc.exists) {
+      final x = doc.data()!;
+      _name       = (x['name'] ?? x['displayName'] ?? '').toString();
+      _email      = (x['email'] ?? '').toString();
+      _speciality = (x['specialty'] ?? x['speciality'] ?? x['specialization'] ?? '').toString();
+
+      final expRaw = x['experience'];
+      if (expRaw is num) {
+        _experience = '${expRaw.toString()} years';
+      } else {
+        _experience = (expRaw ?? '').toString();
+      }
+
+      _photoUrl = _firstNonEmpty(x, const [
+        'photoUrl','imageUrl','photoURL','profileImage','profilePic','avatar','image'
+      ]);
+    }
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
 
     setState(() => _isSaving = true);
     try {
@@ -122,15 +195,15 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           .collection('psychiatrist')
           .doc(_doctorId)
           .set({
-        'name': _name,
-        'email': _email,
-        'speciality': _speciality,
-        'photoUrl': _photoUrl,
-        'education': _education,
-        'experience': _experience,
-        'fee': _fee,
+        'name'        : _name,
+        'email'       : _email,
+        'speciality'  : _speciality,
+        'experience'  : _experience,
+        'photoUrl'    : _photoUrl,
+        'education'   : _education,
+        'fee'         : _fee,
         'availability': _availability.map((a) => a.toMap()).toList(),
-        'updatedAt': FieldValue.serverTimestamp(),
+        'updatedAt'   : FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
       if (mounted) {
@@ -138,9 +211,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           const SnackBar(
             content: Text('Profile saved successfully'),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(10)),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
             backgroundColor: PBMCTheme.successColor,
           ),
         );
@@ -152,9 +223,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           SnackBar(
             content: Text('Error saving profile: $e'),
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(10)),
-            ),
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10))),
             backgroundColor: PBMCTheme.errorColor,
           ),
         );
@@ -164,199 +233,354 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     }
   }
 
+  Future<void> _pickAndUploadPhoto() async {
+    if (!_isEditing) return;
+
+    try {
+      final picker = ImagePicker();
+      final XFile? file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+      if (file == null) return;
+
+      setState(() => _uploadingPhoto = true);
+
+      final cloudName = kCloudinaryCloudName;
+      final preset    = kCloudinaryUploadPreset;
+      final folder    = kCloudinaryFolderRoot;
+      final safeId    = _safePublicId('${_doctorId ?? "user"}_${DateTime.now().millisecondsSinceEpoch}');
+      final uri       = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/image/upload');
+
+      http.Response resp;
+
+      if (kIsWeb) {
+        final bytes   = await file.readAsBytes();
+        final mime    = _mimeFromName(file.name);
+        final dataUri = 'data:$mime;base64,${base64Encode(bytes)}';
+
+        resp = await http.post(
+          uri,
+          body: {
+            'upload_preset'    : preset,
+            'file'             : dataUri,
+            'folder'           : folder,
+            'public_id'        : safeId,
+            'filename_override': safeId,
+          },
+        );
+      } else {
+        final req = http.MultipartRequest('POST', uri)
+          ..fields['upload_preset']     = preset
+          ..fields['folder']            = folder
+          ..fields['public_id']         = safeId
+          ..fields['filename_override'] = safeId
+          ..files.add(
+            await http.MultipartFile.fromPath(
+              'file',
+              file.path,
+              filename: '$safeId.${_extFromName(file.name)}',
+            ),
+          );
+
+        final streamed = await req.send();
+        resp = await http.Response.fromStream(streamed);
+      }
+
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        throw Exception('Cloudinary error ${resp.statusCode}: ${resp.body}');
+      }
+
+      final json = jsonDecode(resp.body) as Map<String, dynamic>;
+      final secureUrl = (json['secure_url'] ?? '').toString();
+      if (secureUrl.isEmpty) throw Exception('Upload ok but no secure_url.');
+
+      setState(() => _photoUrl = secureUrl);
+
+      await FirebaseFirestore.instance
+          .collection('psychiatrist')
+          .doc(_doctorId)
+          .set({'photoUrl': secureUrl, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile photo updated')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Photo upload failed: $e'), backgroundColor: PBMCTheme.errorColor),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
+  String _safePublicId(String input) => input.replaceAll(RegExp(r'[^A-Za-z0-9_\-\.]'), '_');
+
+  String _mimeFromName(String filename) {
+    switch (_extFromName(filename)) {
+      case 'png':  return 'image/png';
+      case 'webp': return 'image/webp';
+      case 'gif':  return 'image/gif';
+      case 'jpg':
+      case 'jpeg':
+      default:     return 'image/jpeg';
+    }
+  }
+
+  String _extFromName(String filename) {
+    final parts = filename.split('.');
+    return parts.isNotEmpty ? parts.last.toLowerCase() : 'jpg';
+  }
+
   void _addDayAvailability(String day) {
     setState(() {
-      _availability.add(DayAvailability(
-        day: day,
-        timeSlots: [],
-      ));
-      _controller.forward(from: 0); // Trigger animation for new item
+      _availability.add(DayAvailability(day: day, timeSlots: []));
+      _controller.forward(from: 0);
     });
   }
 
   void _removeDayAvailability(int index) {
-    setState(() {
-      _availability.removeAt(index);
-    });
+    setState(() => _availability.removeAt(index));
   }
 
-  void _addTimeSlot(int dayIndex, String timeSlot) {
-    setState(() {
-      _availability[dayIndex].timeSlots.add(timeSlot);
-    });
+  Future<void> _pickTimesAndAddSlot(int dayIndex) async {
+    final start = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+      builder: (ctx, child) => _timePickerTheme(child),
+    );
+    if (start == null) return;
+
+    final end = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (start.hour + 1) % 24, minute: start.minute),
+      builder: (ctx, child) => _timePickerTheme(child),
+    );
+    if (end == null) return;
+
+    setState(() => _availability[dayIndex].timeSlots.add(TimeSlot(start: start, end: end)));
   }
 
   void _removeTimeSlot(int dayIndex, int slotIndex) {
-    setState(() {
-      _availability[dayIndex].timeSlots.removeAt(slotIndex);
-    });
+    setState(() => _availability[dayIndex].timeSlots.removeAt(slotIndex));
+  }
+
+  Widget _timePickerTheme(Widget? child) {
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          timePickerTheme: const TimePickerThemeData(
+            helpTextStyle: TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        child: child!,
+      ),
+    );
+  }
+
+  String _format12(TimeOfDay t) {
+    final h12 = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final mm  = t.minute.toString().padLeft(2, '0');
+    final ap  = t.period == DayPeriod.am ? 'AM' : 'PM';
+    return '${h12.toString().padLeft(2, '0')}:$mm $ap';
+  }
+
+  void _openHelp()    => Navigator.pushNamed(context, '/help');
+  void _openPrivacy() => Navigator.pushNamed(context, '/privacy');
+  void _openAbout()   => Navigator.pushNamed(context, '/about');
+
+  Future<void> _logout() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: PBMCTheme.cardColor,
+        title: Text('Logout', style: TextStyle(color: PBMCTheme.textPrimary)),
+        content: Text('Are you sure you want to logout?', style: TextStyle(color: PBMCTheme.textSecondary)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => DSignInScreen()),
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: PBMCTheme.accentColor))
-          : Stack(
+      body: Stack(
         children: [
-          // Animated background elements
-          _buildAnimatedBackground(),
-
-          // Main content
-          SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                children: [
-                  // Profile header with animations
-                  _buildProfileHeader(),
-
-                  // Animated form content
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Basic Info Section
-                              _buildSectionHeader('Basic Information'),
-                              _buildReadOnlyField('Name', _name),
-                              _buildReadOnlyField('Email', _email),
-                              _buildReadOnlyField('Speciality', _speciality),
-
-                              // Professional Details
-                              _buildSectionHeader('Professional Details'),
-                              _buildEditableField(
-                                'Education',
-                                _education,
-                                    (value) => _education = value ?? '',
-                              ),
-                              _buildEditableField(
-                                'Experience',
-                                _experience,
-                                    (value) => _experience = value ?? '',
-                              ),
-                              _buildEditableField(
-                                'Consultation Fee (PKR)',
-                                _fee.toStringAsFixed(0),
-                                    (value) => _fee = double.tryParse(value ?? '0') ?? 0,
-                                keyboardType: TextInputType.number,
-                              ),
-
-                              // Availability Section with animations
-                              _buildSectionHeader('Weekly Availability'),
-                              if (_isEditing) _buildAddDayButton(),
-                              ..._availability.asMap().entries.map((entry) {
-                                final index = entry.key;
-                                final day = entry.value;
-                                return SizeTransition(
-                                  sizeFactor: CurvedAnimation(
-                                    parent: _controller,
-                                    curve: Interval(
-                                      0.1 + (0.1 * index),
-                                      1.0,
-                                      curve: Curves.easeOut,
-                                    ),
-                                  ),
-                                  child: FadeTransition(
-                                    opacity: CurvedAnimation(
-                                      parent: _controller,
-                                      curve: Interval(
-                                        0.1 + (0.1 * index),
-                                        1.0,
-                                        curve: Curves.easeIn,
-                                      ),
-                                    ),
-                                    child: _buildDayAvailabilityCard(day, index),
-                                  ),
-                                );
-                              }).toList(),
-
-                              const SizedBox(height: 40),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+          // Background with proper contrast
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  PBMCTheme.primaryColor.withOpacity(0.05),
+                  PBMCTheme.cardColor.withOpacity(0.3),
                 ],
               ),
             ),
           ),
 
-          // Loading overlay
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator(color: PBMCTheme.accentColor))
+          else
+            SafeArea(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 100),
+                child: Column(
+                  children: [
+                    _buildProfileHeader(),
+                    FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: SlideTransition(
+                        position: _slideAnimation,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildSectionHeader('Basic Information'),
+                                const SizedBox(height: 8),
+                                _buildReadOnlyField('Name', _name),
+                                _buildReadOnlyField('Email', _email),
+                                _buildReadOnlyField('Speciality', _speciality),
+                                const SizedBox(height: 16),
+
+                                _buildSectionHeader('Professional Details'),
+                                const SizedBox(height: 8),
+                                _buildReadOnlyField('Experience', _experience),
+                                _buildEditableField(
+                                  'Education',
+                                  _education,
+                                      (v) => _education = v ?? '',
+                                  hintText: 'MD, PhD, etc.',
+                                ),
+                                _buildEditableField(
+                                  'Consultation Fee (PKR)',
+                                  _fee.toStringAsFixed(0),
+                                      (v) => _fee = double.tryParse(v ?? '0') ?? 0,
+                                  keyboardType: TextInputType.number,
+                                  prefixIcon: Icons.attach_money,
+                                ),
+                                const SizedBox(height: 16),
+
+                                _buildSectionHeader('Weekly Availability'),
+                                if (_isEditing) ...[
+                                  _buildAddDayButton(),
+                                  const SizedBox(height: 8),
+                                ],
+                                if (_availability.isEmpty && !_isEditing)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    child: Center(
+                                      child: Text(
+                                        'No availability set',
+                                        style: TextStyle(
+                                          color: PBMCTheme.textSecondary,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ..._availability.asMap().entries.map((entry) {
+                                  final index = entry.key;
+                                  final day = entry.value;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: SizeTransition(
+                                      sizeFactor: CurvedAnimation(
+                                        parent: _controller,
+                                        curve: Interval(0.1 + (0.1 * index), 1.0, curve: Curves.easeOut),
+                                      ),
+                                      child: FadeTransition(
+                                        opacity: CurvedAnimation(
+                                          parent: _controller,
+                                          curve: Interval(0.1 + (0.1 * index), 1.0, curve: Curves.easeIn),
+                                        ),
+                                        child: _buildDayAvailabilityCard(day, index),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                                const SizedBox(height: 24),
+
+                                _buildSectionHeader('Account Settings'),
+                                const SizedBox(height: 16),
+                                _buildSettingsCard(children: [
+                                  _settingsTile(icon: Icons.help_outline, title: 'Help & Support', onTap: _openHelp),
+                                  const Divider(height: 1, indent: 52),
+                                  _settingsTile(icon: Icons.privacy_tip_outlined, title: 'Privacy Policy', onTap: _openPrivacy),
+                                  const Divider(height: 1, indent: 52),
+                                  _settingsTile(icon: Icons.info_outline, title: 'About App', onTap: _openAbout),
+                                  const Divider(height: 1, indent: 52),
+                                  _settingsTile(
+                                    icon: Icons.logout,
+                                    title: 'Logout',
+                                    onTap: _logout,
+                                    iconColor: Colors.red[700],
+                                    chevron: false,
+                                  ),
+                                ]),
+                                const SizedBox(height: 40),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
           if (_isSaving) _buildLoadingOverlay(),
+          if (_uploadingPhoto)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withOpacity(0.25),
+                child: const Center(child: CircularProgressIndicator(color: Colors.white)),
+              ),
+            ),
         ],
       ),
       floatingActionButton: _isLoading
           ? null
-          : FloatingActionButton.extended(
-        onPressed: _isEditing ? _saveProfile : () => setState(() => _isEditing = true),
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: PBMCTheme.textPrimary,
-        icon: Icon(_isEditing ? Icons.save : Icons.edit),
-        label: Text(_isEditing ? 'SAVE PROFILE' : 'EDIT PROFILE'),
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50),
+          : Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: FloatingActionButton.extended(
+          onPressed: _isEditing ? _saveProfile : () => setState(() => _isEditing = true),
+          backgroundColor: PBMCTheme.primaryColor,
+          foregroundColor: Colors.white,
+          icon: Icon(_isEditing ? Icons.save : Icons.edit, size: 20),
+          label: Text(
+            _isEditing ? 'SAVE' : 'EDIT PROFILE',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
-    );
-  }
-
-  Widget _buildAnimatedBackground() {
-    return Stack(
-      children: [
-        // Gradient background
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                PBMCTheme.cardColor.withOpacity(0.9),
-                PBMCTheme.cardColor.withOpacity(0.7),
-              ],
-            ),
-          ),
-        ),
-
-        // Animated floating circles
-        Positioned(
-          top: -50,
-          right: -50,
-          child: AnimatedContainer(
-            duration: const Duration(seconds: 30),
-            curve: Curves.easeInOut,
-            width: 200,
-            height: 200,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: PBMCTheme.primaryColor.withOpacity(0.1),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: -100,
-          left: -100,
-          child: AnimatedContainer(
-            duration: const Duration(seconds: 40),
-            curve: Curves.easeInOut,
-            width: 300,
-            height: 300,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: PBMCTheme.secondaryColor.withOpacity(0.1),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -364,89 +588,87 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        // Animated header background
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 500),
-          height: 180,
+        // Background with proper contrast
+        Container(
+          height: 220,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                PBMCTheme.primaryColor.withOpacity(_isEditing ? 0.9 : 0.8),
-                PBMCTheme.cardColor.withOpacity(0.1),
+                PBMCTheme.primaryColor.withOpacity(0.9),
+                PBMCTheme.primaryColor.withOpacity(0.6),
               ],
+            ),
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.circular(24),
+              bottomRight: Radius.circular(24),
             ),
           ),
         ),
 
-        // Back button
+        // Back Button with good contrast
         Positioned(
           top: 16,
           left: 16,
-          child: IconButton(
-            icon: Icon(Icons.arrow_back, color: PBMCTheme.textPrimary),
-            onPressed: () => Navigator.pop(context),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.2),
+              shape: BoxShape.circle,
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
         ),
 
-        // Profile content
         Column(
           children: [
             const SizedBox(height: 40),
-
-            // Profile picture with edit animation
             ScaleTransition(
               scale: CurvedAnimation(
                 parent: _controller,
                 curve: const Interval(0.0, 0.3, curve: Curves.easeOutBack),
               ),
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: PBMCTheme.accentColor.withOpacity(0.3),
-                    width: 3,
+              child: GestureDetector(
+                onTap: _pickAndUploadPhoto,
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        spreadRadius: 2,
+                      ),
+                    ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      spreadRadius: 2,
+                  child: ClipOval(
+                    child: _photoUrl.isNotEmpty
+                        ? Image.network(
+                      _photoUrl,
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, lp) =>
+                      lp == null
+                          ? child
+                          : const Center(child: CircularProgressIndicator(color: Colors.white)),
+                    )
+                        : Icon(
+                      Icons.person,
+                      size: 60,
+                      color: Colors.white.withOpacity(0.8),
                     ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: _photoUrl.isNotEmpty
-                      ? Image.network(
-                    _photoUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Center(
-                        child: CircularProgressIndicator(
-                          value: loadingProgress.expectedTotalBytes != null
-                              ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
-                              : null,
-                        ),
-                      );
-                    },
-                  )
-                      : Icon(
-                    Icons.person,
-                    size: 60,
-                    color: PBMCTheme.textPrimary.withOpacity(0.6),
                   ),
                 ),
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Name with fade animation
+            // Name with good contrast against background
             FadeTransition(
               opacity: CurvedAnimation(
                 parent: _controller,
@@ -454,15 +676,22 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
               ),
               child: Text(
                 _name,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: PBMCTheme.textPrimary,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                      blurRadius: 4,
+                      color: Colors.black26,
+                      offset: Offset(1, 1),
+                    ),
+                  ],
                 ),
               ),
             ),
 
-            // Speciality with fade animation
+            // Speciality with good contrast
             FadeTransition(
               opacity: CurvedAnimation(
                 parent: _controller,
@@ -472,12 +701,11 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                 _speciality,
                 style: TextStyle(
                   fontSize: 16,
-                  color: PBMCTheme.textSecondary,
+                  color: Colors.white.withOpacity(0.9),
                 ),
               ),
             ),
-
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
           ],
         ),
       ],
@@ -486,130 +714,29 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
 
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Animated top border
-          SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(-1, 0),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(
-              parent: _controller,
-              curve: const Interval(0.6, 0.8, curve: Curves.easeOut),
-            )),
-            child: Container(
-              height: 2,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    PBMCTheme.primaryColor.withOpacity(0.3),
-                    PBMCTheme.primaryColor,
-                    PBMCTheme.primaryColor.withOpacity(0.3),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 0.2, 0.5, 0.8, 1.0],
-                ),
-              ),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: PBMCTheme.textPrimary, // Using theme color for consistency
+              letterSpacing: 0.5,
             ),
           ),
           const SizedBox(height: 8),
-
-          // Title with decorative elements
-          FadeTransition(
-            opacity: CurvedAnimation(
-              parent: _controller,
-              curve: const Interval(0.7, 0.9, curve: Curves.easeIn),
-            ),
-            child: Row(
-              children: [
-                // Left decorative element
-                Container(
-                  height: 8,
-                  width: 8,
-                  decoration: BoxDecoration(
-                    color: PBMCTheme.primaryColor,
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: PBMCTheme.primaryColor.withOpacity(0.5),
-                        blurRadius: 4,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Title text
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: PBMCTheme.textPrimary,
-                    letterSpacing: 0.5,
-                    shadows: [
-                      Shadow(
-                        color: PBMCTheme.primaryColor.withOpacity(0.2),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                // Right decorative element
-                Expanded(
-                  child: Container(
-                    height: 1,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          PBMCTheme.primaryColor,
-                          PBMCTheme.primaryColor.withOpacity(0.1),
-                        ],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: PBMCTheme.primaryColor.withOpacity(0.2),
-                          blurRadius: 2,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Animated bottom border
-          SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(1, 0),
-              end: Offset.zero,
-            ).animate(CurvedAnimation(
-              parent: _controller,
-              curve: const Interval(0.8, 1.0, curve: Curves.easeOut),
-            )),
-            child: Container(
-              height: 2,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.transparent,
-                    PBMCTheme.primaryColor.withOpacity(0.3),
-                    PBMCTheme.primaryColor,
-                    PBMCTheme.primaryColor.withOpacity(0.3),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 0.2, 0.5, 0.8, 1.0],
-                ),
+          Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  PBMCTheme.primaryColor.withOpacity(0.1),
+                  PBMCTheme.primaryColor,
+                  PBMCTheme.primaryColor.withOpacity(0.1),
+                ],
               ),
             ),
           ),
@@ -620,7 +747,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
 
   Widget _buildReadOnlyField(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -629,17 +756,30 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             style: TextStyle(
               color: PBMCTheme.textSecondary,
               fontSize: 14,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            value.isNotEmpty ? value : 'Not specified',
-            style: TextStyle(
-              color: PBMCTheme.textPrimary,
-              fontSize: 16,
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: PBMCTheme.cardColor.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    value.isNotEmpty ? value : 'Not specified',
+                    style: TextStyle(
+                      color: PBMCTheme.textPrimary,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const Divider(height: 16),
         ],
       ),
     );
@@ -649,10 +789,12 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
       String label,
       String value,
       void Function(String?) onSaved, {
+        String? hintText,
         TextInputType? keyboardType,
+        IconData? prefixIcon,
       }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -661,9 +803,10 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             style: TextStyle(
               color: PBMCTheme.textSecondary,
               fontSize: 14,
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           _isEditing
               ? TextFormField(
             initialValue: value,
@@ -671,69 +814,80 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             keyboardType: keyboardType,
             style: TextStyle(color: PBMCTheme.textPrimary),
             decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(color: PBMCTheme.textSecondary.withOpacity(0.6)),
               filled: true,
               fillColor: PBMCTheme.cardColor.withOpacity(0.5),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide.none,
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              prefixIcon: prefixIcon != null
+                  ? Icon(
+                prefixIcon,
+                size: 20,
+                color: PBMCTheme.textSecondary.withOpacity(0.6),
+              )
+                  : null,
             ),
           )
-              : Text(
-            value.isNotEmpty ? value : 'Not specified',
-            style: TextStyle(
-              color: PBMCTheme.textPrimary,
-              fontSize: 16,
+              : Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: BoxDecoration(
+              color: PBMCTheme.cardColor.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                if (prefixIcon != null) ...[
+                  Icon(
+                    prefixIcon,
+                    size: 20,
+                    color: PBMCTheme.textSecondary.withOpacity(0.6),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Text(
+                    value.isNotEmpty ? value : 'Not specified',
+                    style: TextStyle(
+                      color: PBMCTheme.textPrimary,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const Divider(height: 16),
         ],
       ),
     );
   }
 
   Widget _buildAddDayButton() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Material(
-        color: PBMCTheme.primaryColor.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => _showDaySelectionDialog(),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.add, color: PBMCTheme.primaryColor),
-                const SizedBox(width: 8),
-                Text(
-                  'Add Day',
-                  style: TextStyle(
-                    color: PBMCTheme.primaryColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: _showDaySelectionDialog,
+        icon: const Icon(Icons.add, size: 20),
+        label: const Text('Add Availability Day'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+          foregroundColor: PBMCTheme.primaryColor,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(vertical: 16),
         ),
       ),
     );
   }
 
   void _showDaySelectionDialog() {
-    final availableDays = _days.where((day) =>
-    !_availability.any((a) => a.day == day)).toList();
-
+    final availableDays = _days.where((d) => !_availability.any((a) => a.day == d)).toList();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (_) => AlertDialog(
         backgroundColor: PBMCTheme.cardColor,
         title: Text(
           'Select Day',
@@ -744,8 +898,8 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           child: ListView.builder(
             shrinkWrap: true,
             itemCount: availableDays.length,
-            itemBuilder: (context, index) {
-              final day = availableDays[index];
+            itemBuilder: (_, i) {
+              final day = availableDays[i];
               return ListTile(
                 title: Text(
                   day,
@@ -765,12 +919,10 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
 
   Widget _buildDayAvailabilityCard(DayAvailability day, int dayIndex) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.zero,
       color: PBMCTheme.cardColor.withOpacity(0.8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 2,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -782,91 +934,140 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                 Text(
                   day.day,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: PBMCTheme.textPrimary,
                   ),
                 ),
                 if (_isEditing)
                   IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
+                    icon: const Icon(Icons.delete, size: 20),
+                    color: Colors.red[700],
                     onPressed: () => _removeDayAvailability(dayIndex),
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+
             if (day.timeSlots.isEmpty)
-              Text(
-                'No time slots added',
-                style: TextStyle(color: PBMCTheme.textSecondary),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'No time slots added',
+                  style: TextStyle(
+                    color: PBMCTheme.accentColor,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
               )
             else
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: day.timeSlots
-                    .asMap()
-                    .entries
-                    .map((entry) => Chip(
-                  label: Text(entry.value),
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
-                  labelStyle: TextStyle(color: PBMCTheme.textPrimary),
-                  deleteIcon: _isEditing
-                      ? const Icon(Icons.close, size: 16)
-                      : null,
-                  onDeleted: _isEditing
-                      ? () => _removeTimeSlot(dayIndex, entry.key)
-                      : null,
-                ))
-                    .toList(),
+                children: day.timeSlots.asMap().entries.map((entry) {
+                  final i = entry.key;
+                  final slot = entry.value;
+                  return Chip(
+                    label: Text(
+                      '${_format12(slot.start)} – ${_format12(slot.end)}',
+                      style: TextStyle(
+                        color: PBMCTheme.cardColor,
+                        fontSize: 13,
+                      ),
+                    ),
+                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      side: BorderSide(color: PBMCTheme.primaryColor.withOpacity(0.2)),
+                    ),
+                    deleteIcon: _isEditing
+                        ? Icon(
+                      Icons.close,
+                      size: 16,
+                      color: Colors.red[700],
+                    )
+                        : null,
+                    onDeleted: _isEditing ? () => _removeTimeSlot(dayIndex, i) : null,
+                  );
+                }).toList(),
               ),
-            if (_isEditing) _buildAddTimeSlotField(dayIndex),
+
+            if (_isEditing) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.schedule),
+                  label: const Text('Add Time Slot (Start & End)'),
+                  onPressed: () => _pickTimesAndAddSlot(dayIndex),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: PBMCTheme.primaryColor,
+                    side: BorderSide(color: PBMCTheme.primaryColor.withOpacity(0.4)),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildAddTimeSlotField(int dayIndex) {
-    String newSlot = '';
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              onChanged: (value) => newSlot = value,
-              style: TextStyle(color: PBMCTheme.textPrimary),
-              decoration: InputDecoration(
-                hintText: 'HH:MM - HH:MM',
-                hintStyle: TextStyle(color: PBMCTheme.textSecondary),
-                filled: true,
-                fillColor: PBMCTheme.cardColor.withOpacity(0.5),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          FloatingActionButton(
-            mini: true,
-            backgroundColor: PBMCTheme.primaryColor,
-            child: const Icon(Icons.add, size: 20),
-            onPressed: () {
-              if (newSlot.trim().isNotEmpty) {
-                _addTimeSlot(dayIndex, newSlot.trim());
-              }
-            },
-          ),
-        ],
+  Widget _buildSettingsCard({required List<Widget> children}) {
+    return Card(
+      elevation: 2,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        children: children
+            .map((child) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: child,
+        ))
+            .toList(),
       ),
+    );
+  }
+
+  Widget _settingsTile({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    Color? iconColor,
+    bool chevron = true,
+  }) {
+    return ListTile(
+      onTap: onTap,
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: (iconColor ?? PBMCTheme.primaryColor).withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          icon,
+          size: 20,
+          color: iconColor ?? PBMCTheme.primaryColor,
+        ),
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: PBMCTheme.cardColor,
+          fontSize: 15,
+        ),
+      ),
+      trailing: chevron
+          ? Icon(
+        Icons.chevron_right,
+        color: PBMCTheme.textSecondary.withOpacity(0.5),
+      )
+          : null,
+      contentPadding: EdgeInsets.zero,
+      minLeadingWidth: 0,
+      dense: true,
+      visualDensity: const VisualDensity(vertical: -2),
     );
   }
 
@@ -898,28 +1099,135 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
       ),
     );
   }
+
+  String _firstNonEmpty(Map m, List<String> keys) {
+    for (final k in keys) {
+      final v = (m[k] ?? '').toString().trim();
+      if (v.isNotEmpty && v != 'null') return v;
+    }
+    return '';
+  }
 }
 
 class DayAvailability {
   final String day;
-  final List<String> timeSlots;
+  final List<TimeSlot> timeSlots;
 
-  DayAvailability({
-    required this.day,
-    required this.timeSlots,
-  });
+  DayAvailability({required this.day, required this.timeSlots});
 
   factory DayAvailability.fromMap(Map<String, dynamic> map) {
-    return DayAvailability(
-      day: map['day'] as String,
-      timeSlots: List<String>.from(map['timeSlots'] ?? []),
+    final slotsRaw = (map['timeSlots'] as List?) ?? const [];
+    final slots = <TimeSlot>[];
+    for (final x in slotsRaw) {
+      if (x is Map<String, dynamic>) {
+        slots.add(TimeSlot.fromMap(x));
+      } else if (x is String) {
+        final tmp = _legacyStringToSlot(x);
+        if (tmp != null) slots.add(tmp);
+      }
+    }
+    return DayAvailability(day: map['day'] as String, timeSlots: slots);
+  }
+
+  Map<String, dynamic> toMap() => {
+    'day': day,
+    'timeSlots': timeSlots.map((e) => e.toMap()).toList(),
+  };
+
+  static TimeSlot? _legacyStringToSlot(String raw) {
+    final s = raw.toLowerCase().replaceAll('–', '-');
+    final parts = s.split('-').map((e) => e.trim()).toList();
+    if (parts.length != 2) return null;
+
+    TimeOfDay? _parse(String p) {
+      final regex = RegExp(r'^(\d{1,2}):(\d{2})\s*([ap]m)?$');
+      final m = regex.firstMatch(p);
+      if (m == null) return null;
+      final h = int.tryParse(m.group(1)!);
+      final mm = int.tryParse(m.group(2)!);
+      final ap = m.group(3);
+      if (h == null || mm == null) return null;
+      var hour = h % 12;
+      if (ap == 'pm') hour += 12;
+      return TimeOfDay(hour: hour, minute: mm);
+    }
+
+    final st = _parse(parts[0]);
+    final en = _parse(parts[1]);
+    if (st == null || en == null) return null;
+    return TimeSlot(start: st, end: en);
+  }
+}
+
+class TimeSlot {
+  final TimeOfDay start;
+  final TimeOfDay end;
+
+  TimeSlot({required this.start, required this.end});
+
+  Map<String, dynamic> toMap() {
+    final s = _toPeriodMap(start);
+    final e = _toPeriodMap(end);
+    return {
+      'start': s,
+      'end': e,
+      'startMinutes': start.hour * 60 + start.minute,
+      'endMinutes': end.hour * 60 + end.minute,
+    };
+  }
+
+  factory TimeSlot.fromMap(Map<String, dynamic> map) {
+    if (map['start'] is Map && map['end'] is Map) {
+      final s = _fromPeriodMap(Map<String, dynamic>.from(map['start'] as Map));
+      final e = _fromPeriodMap(Map<String, dynamic>.from(map['end'] as Map));
+      return TimeSlot(start: s, end: e);
+    }
+    if (map['startMinutes'] is num && map['endMinutes'] is num) {
+      TimeOfDay fm(int mins) => TimeOfDay(hour: mins ~/ 60, minute: mins % 60);
+      return TimeSlot(
+        start: fm((map['startMinutes'] as num).toInt()),
+        end: fm((map['endMinutes'] as num).toInt()),
+      );
+    }
+    if (map['slot'] is String) {
+      final s = map['slot'] as String;
+      final parts = s.split('-').map((e) => e.trim()).toList();
+      if (parts.length == 2) {
+        final st = _parseSimple(parts[0]);
+        final en = _parseSimple(parts[1]);
+        if (st != null && en != null) return TimeSlot(start: st, end: en);
+      }
+    }
+    return TimeSlot(
+      start: const TimeOfDay(hour: 9, minute: 0),
+      end: const TimeOfDay(hour: 9, minute: 30),
     );
   }
 
-  Map<String, dynamic> toMap() {
-    return {
-      'day': day,
-      'timeSlots': timeSlots,
-    };
+  static Map<String, dynamic> _toPeriodMap(TimeOfDay t) {
+    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
+    final h12 = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    return {'h': h12, 'm': t.minute, 'period': period};
+  }
+
+  static TimeOfDay _fromPeriodMap(Map<String, dynamic> mp) {
+    final h12 = (mp['h'] as num?)?.toInt() ?? 12;
+    final m   = (mp['m'] as num?)?.toInt() ?? 0;
+    final ap  = (mp['period'] ?? 'AM').toString().toUpperCase();
+    int h24 = h12 % 12;
+    if (ap == 'PM') h24 += 12;
+    return TimeOfDay(hour: h24, minute: m);
+  }
+
+  static TimeOfDay? _parseSimple(String raw) {
+    final r = RegExp(r'^(\d{1,2}):(\d{2})\s*([AP]M)?$');
+    final m = r.firstMatch(raw);
+    if (m == null) return null;
+    final h = int.parse(m.group(1)!);
+    final mm = int.parse(m.group(2)!);
+    final ap = (m.group(3) ?? 'AM').toUpperCase();
+    int h24 = h % 12;
+    if (ap == 'PM') h24 += 12;
+    return TimeOfDay(hour: h24, minute: mm);
   }
 }

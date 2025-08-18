@@ -1,232 +1,104 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:pbmc/constants/pbmc_theme.dart';
-import 'package:intl/intl.dart';
+import '../../../constants/pbmc_theme.dart';
 
-class PatientProfileScreen extends StatelessWidget {
-  final String patientId;
-
-  const PatientProfileScreen({super.key, required this.patientId});
+class PatientScreen extends StatelessWidget {
+  const PatientScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Sample data - replace with actual data from your backend
-    final patientData = {
-      'name': 'Ayesha Khan',
-      'age': 32,
-      'contact': '+923001234567',
-      'email': 'ayesha.khan@example.com',
-      'address': 'House 123, Street 45, Islamabad',
-      'medicalHistory': 'Postpartum depression, Anxiety disorder',
-      'sessionsCompleted': 6,
-    };
-
-    final sessions = [
-      {
-        'date': DateTime.now().subtract(const Duration(days: 15)),
-        'duration': 45,
-        'mode': 'Video Call',
-        'method': 'CBT',
-      },
-      // More sample sessions...
-    ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Patient Profile', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.primaryColor,
-        elevation: 0,
-      ),
-        body: PBMCTheme.buildBackground(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPatientHeader(patientData),
-            const SizedBox(height: 24),
-            _buildSectionTitle('Personal Information'),
-            _buildInfoCard(patientData),
-            const SizedBox(height: 24),
-            _buildSectionTitle('Medical History'),
-            // _buildMedicalHistory(patientData['medicalHistory']),
-            const SizedBox(height: 24),
-            _buildSectionTitle('Previous Sessions'),
-            _buildSessionList(sessions),
-          ],
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Please sign in as doctor.', style: TextStyle(color: Colors.white)),
         ),
-      ),
-    )
-    );
-  }
-
-  Widget _buildPatientHeader(Map<String, dynamic> data) {
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 40,
-          backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
-          child: Text(
-            data['name'][0],
-            style: TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
-              color: PBMCTheme.primaryColor,
-            ),
-          ),
-        ),
-        const SizedBox(width: 16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              data['name'],
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: PBMCTheme.textPrimary,
-              ),
-            ),
-            Text(
-              '${data['age']} years old',
-              style: TextStyle(
-                color: PBMCTheme.textSecondary,
-              ),
-            ),
-            Text(
-              '${data['sessionsCompleted']} sessions completed',
-              style: TextStyle(
-                color: PBMCTheme.primaryColor,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: PBMCTheme.textPrimary,
-      ),
-    );
-  }
-
-  Widget _buildInfoCard(Map<String, dynamic> data) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      color: PBMCTheme.cardColor,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _buildInfoRow('Contact', data['contact']),
-            _buildInfoRow('Email', data['email']),
-            _buildInfoRow('Address', data['address']),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              '$label:',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: PBMCTheme.textPrimary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(color: PBMCTheme.textSecondary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMedicalHistory(String? history) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      color: PBMCTheme.cardColor,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          history ?? 'No medical history recorded',
-          style: TextStyle(color: PBMCTheme.textSecondary),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSessionList(List<Map<String, dynamic>> sessions) {
-    if (sessions.isEmpty) {
-      return Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        color: PBMCTheme.cardColor,
-        child: const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('No previous sessions found'),
-        ),
+        backgroundColor: Colors.black, // fallback if PBMCTheme not applied here
       );
     }
 
-    return Column(
-      children: sessions.map((session) {
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          color: PBMCTheme.cardColor,
-          child: ListTile(
-            leading: Icon(
-              session['mode'] == 'Video Call' ? Icons.videocam : Icons.person,
-              color: PBMCTheme.primaryColor,
-            ),
-            title: Text(
-              DateFormat.yMMMd().format(session['date']),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: PBMCTheme.textPrimary,
-              ),
-            ),
-            subtitle: Text(
-              '${session['duration']} mins • ${session['method']}',
-              style: TextStyle(color: PBMCTheme.textSecondary),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              // Show session details
+    final q = FirebaseFirestore.instance
+        .collection('appointments')
+        .where('doctorId', isEqualTo: uid)
+        .where('status', whereIn: ['scheduled', 'paid', 'completed', 'cancelled']);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Patients', style: TextStyle(color: Colors.white)),
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+      ),
+      body: PBMCTheme.buildBackground(
+        child: SafeArea(
+          child: StreamBuilder<QuerySnapshot>(
+            stream: q.snapshots(),
+            builder: (_, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                );
+              }
+              if (snap.hasError) {
+                return Center(
+                  child: Text(
+                    'Error: ${snap.error}',
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                );
+              }
+              final set = <String, Map<String, dynamic>>{};
+              for (final d in (snap.data?.docs ?? [])) {
+                final m = d.data() as Map<String, dynamic>;
+                final mid = (m['motherId'] ?? '').toString();
+                if (mid.isEmpty) continue;
+                set[mid] = {
+                  'motherId': mid,
+                  'motherName': (m['motherName'] ?? 'Mother').toString(),
+                };
+              }
+              final patients = set.values.toList()
+                ..sort((a, b) => (a['motherName'] as String)
+                    .toLowerCase()
+                    .compareTo((b['motherName'] as String).toLowerCase()));
+
+              if (patients.isEmpty) {
+                return const Center(
+                  child: Text('No patients yet.',
+                      style: TextStyle(color: Colors.white)),
+                );
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.all(12),
+                itemCount: patients.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (_, i) {
+                  final p = patients[i];
+                  return Card(
+                    elevation: 2,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ListTile(
+                      leading: const CircleAvatar(child: Icon(Icons.person)),
+                      title: Text(p['motherName'] ?? 'Mother'),
+                      subtitle: Text(p['motherId'] ?? ''),
+                      onTap: () {
+                        // TODO: navigate to patient details if needed
+                      },
+                    ),
+                  );
+                },
+              );
             },
           ),
-        );
-      }).toList(),
+        ),
+      ),
     );
   }
 }
