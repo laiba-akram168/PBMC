@@ -1,83 +1,152 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'ExploreScreen.dart';
+import 'Perscription.dart';
+import 'Rating.dart';
+import 'Request_List.dart';
+import 'upcomingSession.dart';
+import 'Notification.dart';
 
 class MotherTherapyHomeScreen extends StatelessWidget {
+  const MotherTherapyHomeScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
+    final String appointmentId = '...';
+    final String doctorName = '...';
+
+    final tiles = <_QuickTile>[
+      _QuickTile(
+        title: 'Explore Psychiatrists',
+        icon: Icons.search,
+        onTap: () => _push(context, const ExploreScreen()),
+      ),
+      _QuickTile(
+        title: 'Upcoming Sessions',
+        icon: Icons.video_call,
+        onTap: () => _push(context, const UpcomingSessionScreen()),
+      ),
+      _QuickTile(
+        title: 'Prescriptions',
+        icon: Icons.receipt_long,
+        onTap: () => _push(context,
+       PerscriptionScreen(appointmentId: appointmentId))
+        ),
+      _QuickTile(
+        title: 'Alerts',
+        icon: Icons.notifications,
+        onTap: () => _push(context, const NotificationsScreen()),
+      ),
+      _QuickTile(
+        title: 'Rate Sessions',
+        icon: Icons.star,
+        onTap: () => _push(context, RatingScreen(appointmentId: appointmentId, doctorName:doctorName)),
+      ),
+      _QuickTile(
+        title: 'Requests',
+        icon: Icons.list,
+        onTap: () => _push(context, const MyRequestsScreen()),
+      ),
+    ];
+
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Therapy Hub', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.primaryColor,
+        title: const Text('Therapy'),
+        backgroundColor: PBMCTheme.cardColor,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+      body: PBMCTheme.buildBackground(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            // Quick Stats
-            Row(
-              children: [
-                _buildStatCard('Upcoming', '2', Icons.calendar_today),
-                _buildStatCard('Pending', '1', Icons.pending),
-              ],
-            ),
-
-            // Quick Actions
-            GridView.count(
-              shrinkWrap: true,
-              crossAxisCount: 2,
-              children: [
-                _buildActionButton('Find Psychiatrist', Icons.search, () {
-                  Navigator.pushNamed(context, '/explore-psychiatrists');
-                }),
-                _buildActionButton('My Requests', Icons.request_page, () {
-                  Navigator.pushNamed(context, '/appointment-status');
-                }),
-              ],
-            ),
-
-            // Next Appointment Card
-            Card(
-              child: ListTile(
-                title: Text('Next Session'),
-                subtitle: Text('Dr. Sarah - Tomorrow 10:00 AM'),
-                trailing: Icon(Icons.arrow_forward),
-                onTap: () => Navigator.pushNamed(context, '/appointment-status'),
-              ),
-            )
+            _SectionHeader('Get Support'),
+            const SizedBox(height: 12),
+            _Grid(tiles: tiles),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Column(
-            children: [
-              Icon(icon, color: PBMCTheme.primaryColor),
-              Text(title, style: TextStyle(fontSize: 12)),
-              Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-            ],
-          ),
-        ),
+  void _push(BuildContext context, Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String text;
+  const _SectionHeader(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w700,
+        fontSize: 18,
       ),
     );
   }
+}
 
-  Widget _buildActionButton(String label, IconData icon, VoidCallback onPressed) {
+class _Grid extends StatelessWidget {
+  final List<_QuickTile> tiles;
+  const _Grid({required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      itemCount: tiles.length,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1.2,
+      ),
+      itemBuilder: (_, i) => _TileCard(tile: tiles[i]),
+    );
+  }
+}
+
+class _QuickTile {
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+  _QuickTile({required this.title, required this.icon, required this.onTap});
+}
+
+class _TileCard extends StatelessWidget {
+  final _QuickTile tile;
+  const _TileCard({required this.tile});
+
+  @override
+  Widget build(BuildContext context) {
     return Card(
+      color: Colors.white,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
-        onTap: onPressed,
+        borderRadius: BorderRadius.circular(14),
+        onTap: tile.onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(14),
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 30),
-              SizedBox(height: 8),
-              Text(label, textAlign: TextAlign.center),
+              Icon(tile.icon, color: PBMCTheme.primaryColor, size: 28),
+              const SizedBox(height: 8),
+              Text(
+                tile.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.black87,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
