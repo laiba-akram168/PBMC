@@ -1,18 +1,15 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../Mother side/Therapy/ExploreScreen.dart';
-import 'AppointmentScheduleScreen.dart';
 import 'Earning.dart';
 import 'PatientScreen.dart';
-import 'SessionHistoryScreen.dart';
 import 'TherapyScreen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
@@ -48,34 +45,25 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   Stream<int>? _sessionsThisMonthCount$;
   Stream<num>? _earningsThisMonth$;
 
+  // NEW: recent feedback for horizontal strip
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _recentRatings$;
+
   @override
   void initState() {
     super.initState();
 
-    // Initialize animations
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeInOut,
-    );
+    // Animations
+    _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+    _fadeAnimation = CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut);
 
-    _scaleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
+    _scaleController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
       CurvedAnimation(parent: _scaleController, curve: Curves.easeOutBack),
     );
 
-    _waveController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat();
+    _waveController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
 
-    // Start animations
+    // Start
     Future.delayed(const Duration(milliseconds: 300), () {
       _fadeController.forward();
       _scaleController.forward();
@@ -84,9 +72,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     _authSub = _auth.authStateChanges().listen((user) {
       final uid = user?.uid;
       if (uid == null) return;
-      setState(() {
-        _doctorId = uid;
-      });
+      setState(() => _doctorId = uid);
       _wireStreams(uid);
     });
   }
@@ -101,7 +87,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
       if (name != null && name.isNotEmpty) return name;
       final fallback = await _db.collection('Doctors').doc(uid).get();
       return (fallback.data()?['name'] as String?) ?? 'Doctor';
-    }).asBroadcastStream();
+    })
+        .asBroadcastStream();
 
     final now = DateTime.now();
     final startOfToday = DateTime(now.year, now.month, now.day);
@@ -138,7 +125,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         if (mid.isNotEmpty) set.add(mid);
       }
       return set.length;
-    }).asBroadcastStream();
+    })
+        .asBroadcastStream();
 
     final startOfMonth = DateTime(now.year, now.month, 1);
     final startOfNextMonth =
@@ -168,7 +156,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         num total = 0;
         for (final d in s.docs) {
           final amt = d.data()['amount'];
-          if (amt is int || amt is double || amt is num) total += (amt as num);
+          if (amt is num) total += amt;
         }
         return total;
       }
@@ -184,12 +172,22 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         final data = d.data();
         final status = (data['status'] ?? '').toString().toLowerCase();
         final fee = data['fee'];
-        if (status == 'completed' && (fee is int || fee is double || fee is num)) {
-          total += (fee as num);
-        }
+        if (status == 'completed' && fee is num) total += fee;
       }
       return total;
     }).asBroadcastStream();
+
+    // NEW: recent ratings
+    _recentRatings$ = _db
+        .collection('ratings')
+        .where('doctorId', isEqualTo: uid)
+        .orderBy('createdAt', descending: true)
+        .limit(10)
+        .withConverter<Map<String, dynamic>>(
+      fromFirestore: (snap, _) => snap.data() ?? <String, dynamic>{},
+      toFirestore: (data, _) => data,
+    )
+        .snapshots();
   }
 
   @override
@@ -204,169 +202,157 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
-    final theme = Theme.of(context);
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
       body: PBMCTheme.buildBackground(
-      child:CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: size.height * 0.05,
-            floating: false,
-            pinned: true,
-            snap: false,
-            stretch: true,
-            backgroundColor: PBMCTheme.cardColor,
-            flexibleSpace: FlexibleSpaceBar(
-              stretchModes: const [StretchMode.zoomBackground],
-              titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-              title: StreamBuilder<String>(
-                stream: _doctorName$,
-                builder: (context, snap) {
-                  final name = snap.data;
-                  return Text(
-                    name == null ? 'Dashboard' : 'Hi, ${_firstName(name)}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  );
-                },
-              ),
-              background: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      PBMCTheme.primaryColor,
-                      PBMCTheme.primaryColor.withOpacity(0.8),
-                    ],
-                  ),
-                ),
-                child: AnimatedBuilder(
-                  animation: _waveController,
-                  builder: (context, child) {
-                    return Stack(
-                      children: [
-                        Positioned(
-                          top: 100,
-                          left: -50,
-                          child: Transform.scale(
-                            scale: 1.5,
-                            child: Opacity(
-                              opacity: 0.2,
-                              child: LiquidCircularProgressIndicator(
-                                value: _waveController.value,
-                                direction: Axis.vertical,
-                                backgroundColor: Colors.transparent,
-                                valueColor: AlwaysStoppedAnimation(
-                                  Colors.white.withOpacity(0.5),
-                                ),
-                                center: const SizedBox(),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 50,
-                          right: -30,
-                          child: Transform.scale(
-                            scale: 1.2,
-                            child: Opacity(
-                              opacity: 0.15,
-                              child: LiquidCircularProgressIndicator(
-                                value: 1 - _waveController.value,
-                                direction: Axis.vertical,
-                                backgroundColor: Colors.transparent,
-                                valueColor: AlwaysStoppedAnimation(
-                                  Colors.white.withOpacity(0.5),
-                                ),
-                                center: const SizedBox(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: size.height * 0.05,
+              pinned: true,
+              backgroundColor: PBMCTheme.cardColor,
+              flexibleSpace: FlexibleSpaceBar(
+                stretchModes: const [StretchMode.zoomBackground],
+                titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
+                title: StreamBuilder<String>(
+                  stream: _doctorName$,
+                  builder: (context, snap) {
+                    final name = snap.data;
+                    return Text(
+                      name == null ? 'Dashboard' : 'Hi, ${_firstName(name)}',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
                     );
                   },
                 ),
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Iconsax.notification, color: Colors.white),
-                onPressed: () {},
-                tooltip: 'Notifications',
-              ),
-            ],
-          ),
-
-          SliverToBoxAdapter(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Welcome Header
-                      _buildWelcomeHeader(),
-                      const SizedBox(height: 24),
-
-                      // Stats Cards
-                      _buildStatsRow(),
-                      const SizedBox(height: 24),
-
-                      // Quick Access Section
-                      _buildSectionTitle('Quick Access'),
-                      const SizedBox(height: 16),
-
-                      // Quick Access Grid
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        childAspectRatio: 1.2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
+                background: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [PBMCTheme.primaryColor, PBMCTheme.primaryColor.withOpacity(0.8)],
+                    ),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _waveController,
+                    builder: (context, child) {
+                      return Stack(
                         children: [
-                          _buildAnimatedGridTile(
-                            context,
-                            title: 'Therapy Requests',
-                            icon: Iconsax.task,
-                            color: Colors.orangeAccent,
-                            trailingCountStream: _pendingRequestsCount$,
-                            onTap: () => _push(context, const TherapyScreen()),
+                          Positioned(
+                            top: 100,
+                            left: -50,
+                            child: Transform.scale(
+                              scale: 1.5,
+                              child: Opacity(
+                                opacity: 0.2,
+                                child: LiquidCircularProgressIndicator(
+                                  value: _waveController.value,
+                                  direction: Axis.vertical,
+                                  backgroundColor: Colors.transparent,
+                                  valueColor: AlwaysStoppedAnimation(Colors.white.withOpacity(0.5)),
+                                  center: const SizedBox(),
+                                ),
+                              ),
+                            ),
                           ),
-                          _buildAnimatedGridTile(
-                            context,
-                            title: 'Patients',
-                            icon: Iconsax.profile_2user,
-                            color: Colors.greenAccent,
-                            onTap: () => _push(context, const PatientScreen()),
-                          ),
-                          _buildAnimatedGridTile(
-                            context,
-                            title: 'Earnings',
-                            icon: Iconsax.wallet,
-                            color: Colors.tealAccent,
-                            onTap: () => _push(context, const EarningScreen()),
+                          Positioned(
+                            top: 50,
+                            right: -30,
+                            child: Transform.scale(
+                              scale: 1.2,
+                              child: Opacity(
+                                opacity: 0.15,
+                                child: LiquidCircularProgressIndicator(
+                                  value: 1 - _waveController.value,
+                                  direction: Axis.vertical,
+                                  backgroundColor: Colors.transparent,
+                                  valueColor: AlwaysStoppedAnimation(Colors.white.withOpacity(0.5)),
+                                  center: const SizedBox(),
+                                ),
+                              ),
+                            ),
                           ),
                         ],
-                      ),
-                    ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Iconsax.notification, color: Colors.white),
+                  onPressed: () {},
+                  tooltip: 'Notifications',
+                ),
+              ],
+            ),
+
+            SliverToBoxAdapter(
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildWelcomeHeader(),
+                        const SizedBox(height: 24),
+
+                        _buildStatsRow(),
+                        const SizedBox(height: 24),
+
+                        // NEW: Recent Feedback strip
+                        _buildSectionTitle('Recent Feedback'),
+                        const SizedBox(height: 12),
+                        _buildRecentFeedbackStrip(),
+                        const SizedBox(height: 24),
+
+                        // Quick Access
+                        _buildSectionTitle('Quick Access'),
+                        const SizedBox(height: 16),
+
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          childAspectRatio: 1,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          children: [
+                            _buildAnimatedGridTile(
+                              context,
+                              title: 'Therapy Requests',
+                              icon: Iconsax.task,
+                              color: Colors.orangeAccent,
+                              trailingCountStream: _pendingRequestsCount$,
+                              onTap: () => _push(context, const TherapyScreen()),
+                            ),
+                            _buildAnimatedGridTile(
+                              context,
+                              title: 'Patients',
+                              icon: Iconsax.profile_2user,
+                              color: Colors.greenAccent,
+                              onTap: () => _push(context, const PatientScreen()),
+                            ),
+                            _buildAnimatedGridTile(
+                              context,
+                              title: 'Earnings',
+                              icon: Iconsax.wallet,
+                              color: Colors.tealAccent,
+                              onTap: () => _push(context, const EarningScreen()),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
       floatingActionButton: ScaleTransition(
         scale: _scaleAnimation,
@@ -377,22 +363,93 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           child: const Icon(Iconsax.add, color: Colors.white),
         ),
       ),
-      );
+    );
   }
 
+  // ---------- Widgets ----------
+
+  Widget _buildRecentFeedbackStrip() {
+    if (_recentRatings$ == null) {
+      return _feedbackSkeleton();
+    }
+    return SizedBox(
+      height: 140,
+      child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _recentRatings$,
+        builder: (context, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return _feedbackSkeleton();
+          }
+          final docs = snap.data?.docs ?? const [];
+          if (docs.isEmpty) {
+            return Container(
+              height: 120,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'No feedback yet',
+                style: TextStyle(color: Colors.white.withOpacity(0.8)),
+              ),
+            );
+          }
+          return ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: docs.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, i) {
+              final m = docs[i].data();
+              final motherId = (m['userId'] ?? '').toString();
+              final rating = (m['rating'] is num) ? (m['rating'] as num).toDouble() : 0.0;
+              final feedback = (m['feedback'] ?? '').toString();
+              final createdAt = _asDateTime(m['createdAt']);
+
+              return _RatingCard(
+                motherId: motherId,
+                rating: rating,
+                feedback: feedback,
+                when: createdAt,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  DateTime? _asDateTime(dynamic v) {
+    if (v is Timestamp) return v.toDate();
+    if (v is DateTime) return v;
+    return null;
+  }
+
+  Widget _feedbackSkeleton() {
+    return SizedBox(
+      height: 140,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: 3,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (_, __) => Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Container(
+            width: 260,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildWelcomeHeader() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Welcome back,',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.white,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+        Text('Welcome back,',
+            style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         StreamBuilder<String>(
           stream: _doctorName$,
@@ -409,10 +466,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         const SizedBox(height: 8),
         Text(
           DateFormat('EEEE, MMMM d').format(DateTime.now()),
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.white,
-          ),
+          style: const TextStyle(fontSize: 14, color: Colors.white),
         ),
       ],
     );
@@ -454,14 +508,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 8.0),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
+      child: Text(title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
     );
   }
 
@@ -487,7 +535,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
               onTap: onTap,
               child: Ink(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Colors.white.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
@@ -513,13 +561,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                         child: Icon(icon, color: color, size: 24),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600,color: Colors.white)),
                       trailingCountStream == null
                           ? const SizedBox(height: 8)
                           : StreamBuilder<int>(
@@ -542,19 +584,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                           final count = snapshot.data ?? 0;
                           return Container(
                             margin: const EdgeInsets.only(top: 8),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: color.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               count.toString(),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: color,
-                              ),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                           );
                         },
@@ -583,10 +620,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
           return SlideTransition(
             position: animation.drive(tween),
-            child: FadeTransition(
-              opacity: animation,
-              child: child,
-            ),
+            child: FadeTransition(opacity: animation, child: child),
           );
         },
       ),
@@ -634,7 +668,7 @@ class _StatCard extends StatelessWidget {
     Widget buildInner(String text) => Container(
       width: 150,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -647,41 +681,18 @@ class _StatCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(icon, size: 16, color: color),
-                ),
-              ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(title, style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500)),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+              child: Icon(icon, size: 16, color: color),
             ),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ],
-        ),
+          ]),
+          const SizedBox(height: 12),
+          Text(text, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+        ]),
       ),
     );
 
@@ -696,15 +707,133 @@ class _StatCard extends StatelessWidget {
             highlightColor: Colors.grey[100]!,
             child: Container(
               width: 150,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
               child: const SizedBox(height: 84),
             ),
           );
         }
         return buildInner(snap.data ?? '0');
+      },
+    );
+  }
+}
+
+// ---------- Rating card ----------
+
+class _RatingCard extends StatelessWidget {
+  final String motherId;
+  final double rating;
+  final String feedback;
+  final DateTime? when;
+
+  const _RatingCard({
+    required this.motherId,
+    required this.rating,
+    required this.feedback,
+    required this.when,
+  });
+
+  Future<String> _resolveMotherName(BuildContext context) async {
+    final db = FirebaseFirestore.instance;
+    // Try mother-profiles/{uid}
+    try {
+      final p = await db.collection('mother-profiles').doc(motherId).get();
+      final name = (p.data()?['name'] ?? p.data()?['fullName'] ?? '').toString().trim();
+      if (name.isNotEmpty) return name;
+    } catch (_) {}
+    // Fallback: users/{uid}
+    try {
+      final u = await db.collection('users').doc(motherId).get();
+      final name = (u.data()?['name'] ?? u.data()?['displayName'] ?? '').toString().trim();
+      if (name.isNotEmpty) return name;
+    } catch (_) {}
+    return 'Mother';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dateText = when == null ? '' : DateFormat('d MMM').format(when!);
+
+    return FutureBuilder<String>(
+      future: _resolveMotherName(context),
+      builder: (context, snap) {
+        final motherName = snap.data ?? '';
+        return Container(
+          width: 260,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 10,
+                spreadRadius: 2,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header: avatar + name + date
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.12),
+                    child: Text(
+                      (motherName.isNotEmpty ? motherName[0] : 'M').toUpperCase(),
+                      style: TextStyle(
+                        color: PBMCTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      motherName.isNotEmpty ? motherName : 'Mother',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(dateText, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Stars
+              Row(
+                children: [
+                  ...List.generate(5, (i) {
+                    final filled = rating >= (i + 1) - 0.25;
+                    final half = !filled && rating >= (i + 0.5);
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 2),
+                      child: Icon(
+                        half ? Icons.star_half_rounded : (filled ? Icons.star_rounded : Icons.star_border_rounded),
+                        size: 18,
+                        color: Colors.amber[700],
+                      ),
+                    );
+                  }),
+                  const SizedBox(width: 6),
+                  Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.grey[700])),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // Feedback text
+              Text(
+                feedback.isEmpty ? '—' : feedback,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.grey[800], height: 1.3),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

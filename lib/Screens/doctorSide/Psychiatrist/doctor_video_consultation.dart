@@ -1,8 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
-import '../../../utils/video_calling.dart'; // contains VideoCallingScreen
+import '../../../utils/video_calling.dart';
 
 class DoctorVideoConsultationScreen extends StatefulWidget {
   final String appointmentId;
@@ -85,25 +86,42 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
       _snack('Room is not ready yet. Please try again later.', isErr: true);
       return;
     }
-
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       _snack('You must be logged in.', isErr: true);
       return;
     }
-
     final name = user.displayName ?? 'Mother';
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => VideoCallingScreen(
-          roomId: _roomId!,
-          userId: user.uid,
-          userName: name,
+    if (kIsWeb) {
+      // On web, Zego will prompt for camera/mic permissions automatically.
+      // If the browser blocks camera, show a helpful message.
+      try {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VideoCallingScreen(
+              roomId: _roomId!,
+              userId: user.uid,
+              userName: name,
+            ),
+          ),
+        );
+      } catch (e) {
+        _snack('Camera access failed on web. Please allow camera permission in your browser and use HTTPS.', isErr: true);
+      }
+    } else {
+      // On mobile, join as usual
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VideoCallingScreen(
+            roomId: _roomId!,
+            userId: user.uid,
+            userName: name,
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   @override

@@ -1,10 +1,23 @@
+import 'dart:convert';
+import 'dart:math' show min;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../../../constants/pbmc_theme.dart';
+import 'package:http/http.dart' as http;
+import 'package:animations/animations.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:intl/intl.dart';
 
-class TherapyScreen extends StatelessWidget {
+class TherapyScreen extends StatefulWidget {
   const TherapyScreen({super.key});
+
+  @override
+  State<TherapyScreen> createState() => _TherapyScreenState();
+}
+
+class _TherapyScreenState extends State<TherapyScreen> {
+  final Map<String, bool> _animatedItems = {};
+  final Map<String, String> _nameCache = {};
 
   @override
   Widget build(BuildContext context) {
@@ -24,9 +37,10 @@ class TherapyScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Therapy Requests',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         backgroundColor: PBMCTheme.cardColor,
+        elevation: 4,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
@@ -38,109 +52,123 @@ class TherapyScreen extends StatelessWidget {
             stream: q.snapshots(),
             builder: (_, snap) {
               if (snap.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return const Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 3,
+                  ),
+                );
               }
               final docs = snap.data?.docs ?? [];
               if (docs.isEmpty) {
                 return const Center(
                   child: Text(
                     'No requests yet.',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: Colors.white, fontSize: 18),
                   ),
                 );
               }
 
-              return ListView.separated(
-                padding: const EdgeInsets.all(12),
-                itemCount: docs.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (_, i) {
-                  final m = docs[i].data() as Map<String, dynamic>;
-                  final requestId = (m['id'] ?? docs[i].id).toString();
-                  final motherId = (m['motherId'] ?? '').toString();
-                  final patient = (m['motherName'] ?? 'Mother').toString();
-                  final slot = (m['slotLabel'] ?? '').toString();
-                  final method = (m['method'] ?? 'video').toString();
-                  final fee = ((m['fee'] ?? 0) as num).toDouble();
-                  final status = (m['status'] ?? 'pending').toString();
-                  final msg = (m['message'] ?? '').toString();
+              // Collect unique motherIds to lookup names in one go
+              final motherIds = <String>{
+                for (final d in docs)
+                  ((d.data() as Map<String, dynamic>)['motherId'] ?? '').toString()
+              }..removeWhere((id) => id.isEmpty);
 
-                  return Card(
-                    elevation: 3,
-                    color: Colors.white.withOpacity(0.10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(
-                        color: PBMCTheme.primaryColor.withOpacity(0.25),
-                      ),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      title: Text(
-                        patient,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Slot: $slot • $method • Rs ${fee.toStringAsFixed(0)}',
-                              style: const TextStyle(color: Colors.white70),
+              return FutureBuilder<Map<String, String>>(
+                // Batch-load names for all motherIds with caching
+                future: _fetchMotherNamesWithCache(motherIds.toList()),
+                builder: (_, nameSnap) {
+                  final names = nameSnap.data ?? const <String, String>{};
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: docs.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 16),
+                    itemBuilder: (_, i) {
+                      final doc = docs[i];
+                      final m = doc.data() as Map<String, dynamic>;
+                      final requestId = (m['id'] ?? doc.id).toString();
+                      final motherId = (m['motherId'] ?? '').toString();
+
+                      // Reveal animation: cascade effect
+                      _animatedItems.putIfAbsent(requestId, () => false);
+                      if (!_animatedItems[requestId]!) {
+                        Future.delayed(Duration(milliseconds: 90 * i), () {
+                          if (mounted) {
+                            setState(() => _animatedItems[requestId] = true);
+                          }
+                        });
+                      }
+
+                      // Prefer resolved names, fallback to values present on request, else "Mother"
+                      final patient = _firstNonEmpty([
+                        names[motherId],
+                        (m['motherName'] ?? '').toString(),
+                        (m['name'] ?? '').toString(),
+                        'Mother',
+                      ]);
+
+                      final slot = (m['slotLabel'] ?? '').toString();
+                      final method = (m['method'] ?? 'video').toString();
+                      final fee = ((m['fee'] ?? 0) as num).toDouble();
+                      final status = (m['status'] ?? 'pending').toString();
+                      final msg = (m['message'] ?? '').toString();
+                      final createdAt = (m['createdAt'] as Timestamp?)?.toDate();
+
+                      final visible = _animatedItems[requestId] == true;
+
+                      return AnimatedOpacity(
+                        opacity: visible ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeOut,
+                        child: AnimatedPadding(
+                          duration: const Duration(milliseconds: 350),
+                          padding: visible ? EdgeInsets.zero : const EdgeInsets.only(top: 50),
+                          child: OpenContainer(
+                            // Make the closed card background translucent (10% opacity)
+                            closedColor: Colors.white.withOpacity(0.1),
+                            openColor: Colors.white,
+                            closedElevation: 0, // looks better with translucent background
+                            closedShape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            if (msg.isNotEmpty)
-                              Text(
-                                'Note: $msg',
-                                style: const TextStyle(color: Colors.white70),
-                              ),
-                            Text(
-                              'Status: $status',
-                              style: const TextStyle(color: Colors.white70),
-                            ),
-                          ],
-                        ),
-                      ),
-                      trailing: (status == 'pending')
-                          ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Reject',
-                            onPressed: () async {
-                              await _setStatus(requestId, 'rejected');
-                              await _notify(
-                                motherId,
-                                'Request Rejected',
-                                'Your therapy request was rejected.',
+                            transitionDuration: const Duration(milliseconds: 550),
+
+                            closedBuilder: (_, openContainer) {
+                              return _buildRequestCard(
+                                patient: patient,
+                                slot: slot,
+                                method: method,
+                                fee: fee,
+                                status: status,
+                                msg: msg,
+                                createdAt: createdAt,
+                                isPending: status == 'pending',
+                                openContainer: openContainer,
+                                requestId: requestId,
+                                motherId: motherId,
                               );
                             },
-                            icon: const Icon(Icons.close,
-                                color: Colors.redAccent),
-                          ),
-                          IconButton(
-                            tooltip: 'Accept',
-                            onPressed: () async {
-                              await _setStatus(requestId, 'accepted');
-                              await _notify(
-                                motherId,
-                                'Request Accepted',
-                                'Doctor accepted your request. Please pay to confirm.',
+
+                            openBuilder: (_, closeContainer) {
+                              return _buildRequestDetails(
+                                patient: patient,
+                                slot: slot,
+                                method: method,
+                                fee: fee,
+                                status: status,
+                                msg: msg,
+                                createdAt: createdAt,
+                                requestId: requestId,
+                                motherId: motherId,
+                                closeContainer: closeContainer,
                               );
                             },
-                            icon: const Icon(Icons.check,
-                                color: Colors.greenAccent),
                           ),
-                        ],
-                      )
-                          : null,
-                    ),
+                        ),
+                      );
+                    },
                   );
                 },
               );
@@ -149,6 +177,581 @@ class TherapyScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // ---------- UI Components ----------
+
+  Widget _buildRequestCard({
+    required String patient,
+    required String slot,
+    required String method,
+    required double fee,
+    required String status,
+    required String msg,
+    required DateTime? createdAt,
+    required bool isPending,
+    required VoidCallback openContainer,
+    required String requestId,
+    required String motherId,
+  }) {
+    final statusColor = _getStatusColor(status);
+
+    return Card(
+      elevation: 4,
+      color: Colors.white.withOpacity(0.1), // Match detail card transparency
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
+        onTap: openContainer,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      patient,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white, // Match detail card text color
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: statusColor.withOpacity(0.3)),
+                    ),
+                    child: Text(
+                      status.toUpperCase(),
+                      style: TextStyle(
+                        color: statusColor, // Use status color for text
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // Slot/time
+              Row(
+                children: [
+                  Icon(Icons.access_time, size: 16, color: Colors.white70),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      slot,
+                      style: TextStyle(
+                        color: Colors.white70, // Lighter text color
+                        fontSize: 14,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              // Method + Fee
+              Row(
+                children: [
+                  Icon(
+                    method == 'video' ? Icons.videocam : Icons.phone,
+                    size: 16,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    method == 'video' ? 'Video Consultation' : 'Phone Consultation',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Rs ${fee.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: Colors.white, // White text for fee
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+
+              // Patient's note
+              if (msg.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Note: $msg',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+
+              // Actions
+              if (isPending) ...[
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _buildActionButton(
+                      icon: Icons.close,
+                      color: Colors.red,
+                      tooltip: 'Reject',
+                      onPressed: () async {
+                        await _setStatus(requestId, 'rejected');
+                        await _notify(
+                          toUserId: motherId,
+                          title: 'Request Rejected',
+                          body: 'Your therapy request was rejected.',
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 12),
+                    _buildActionButton(
+                      icon: Icons.check,
+                      color: Colors.green,
+                      tooltip: 'Accept',
+                      onPressed: () async {
+                        await _setStatus(requestId, 'accepted');
+                        await _notify(
+                          toUserId: motherId,
+                          title: 'Request Accepted',
+                          body: 'Doctor accepted your request. Please pay to confirm.',
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required Color color,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            shape: BoxShape.circle,
+            border: Border.all(color: color.withOpacity(0.3)),
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRequestDetails({
+    required String patient,
+    required String slot,
+    required String method,
+    required double fee,
+    required String status,
+    required String msg,
+    required DateTime? createdAt,
+    required String requestId,
+    required String motherId,
+    required VoidCallback closeContainer,
+  }) {
+    final statusColor = _getStatusColor(status);
+    final dateFormat = DateFormat('MMM dd, yyyy');
+    final timeFormat = DateFormat('hh:mm a');
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Request Details',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: closeContainer,
+        ),
+      ),
+      body: PBMCTheme.buildBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Card(
+                elevation: 4,
+                color: Colors.white.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              patient,
+                              style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: statusColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: statusColor.withOpacity(0.3)),
+                            ),
+                            child: Text(
+                              status.toUpperCase(),
+                              style: TextStyle(
+                                color: statusColor,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Request Information
+                      _buildDetailItem(
+                        icon: Icons.calendar_today,
+                        title: 'Appointment Date',
+                        value: createdAt != null ? dateFormat.format(createdAt) : 'Not specified',
+                      ),
+
+                      _buildDetailItem(
+                        icon: Icons.access_time,
+                        title: 'Time Slot',
+                        value: slot,
+                      ),
+
+                      _buildDetailItem(
+                        icon: method == 'video' ? Icons.videocam : Icons.phone,
+                        title: 'Consultation Method',
+                        value: method == 'video' ? 'Video Call' : 'Phone Call',
+                      ),
+
+                      _buildDetailItem(
+                        icon: Icons.attach_money,
+                        title: 'Consultation Fee',
+                        value: 'Rs ${fee.toStringAsFixed(0)}',
+                      ),
+
+                      if (msg.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Patient Message:',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white.withOpacity(0.2)),
+                          ),
+                          child: Text(
+                            msg,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 15,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Additional Information Card
+              Card(
+                elevation: 4,
+                color: Colors.white.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Additional Information',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildInfoRow('Request ID', requestId),
+                      _buildInfoRow('Mother ID', motherId),
+                      _buildInfoRow(
+                          'Request Date',
+                          createdAt != null
+                              ? '${dateFormat.format(createdAt)} at ${timeFormat.format(createdAt)}'
+                              : 'Not available'
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              if (status == 'pending') ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await _setStatus(requestId, 'rejected');
+                          await _notify(
+                            toUserId: motherId,
+                            title: 'Request Rejected',
+                            body: 'Your therapy request was rejected.',
+                          );
+                          closeContainer();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.close, size: 20),
+                            SizedBox(width: 8),
+                            Text('REJECT REQUEST', style: TextStyle(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await _setStatus(requestId, 'accepted');
+                          await _notify(
+                            toUserId: motherId,
+                            title: 'Request Accepted',
+                            body: 'Doctor accepted your request. Please pay to confirm.',
+                          );
+                          closeContainer();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.check, size: 20),
+                            SizedBox(width: 8),
+                            Text('ACCEPT REQUEST', style: TextStyle(fontWeight: FontWeight.w600)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              // Status-specific information
+              if (status != 'pending') ...[
+                const SizedBox(height: 20),
+                Card(
+                  elevation: 4,
+                  color: statusColor.withOpacity(0.1),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: statusColor.withOpacity(0.3)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          status == 'accepted'
+                              ? Icons.check_circle
+                              : status == 'rejected'
+                              ? Icons.cancel
+                              : Icons.info,
+                          color: statusColor,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            status == 'accepted'
+                                ? 'This request has been accepted. Waiting for patient confirmation.'
+                                : status == 'rejected'
+                                ? 'This request has been rejected.'
+                                : 'This request is being processed.',
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailItem({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: Colors.white),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Text(
+              '$label:',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'pending':
+        return Colors.orange;
+      case 'accepted':
+        return Colors.green;
+      case 'rejected':
+        return Colors.red;
+      case 'completed':
+        return Colors.blue;
+      default:
+        return Colors.grey;
+    }
   }
 
   Future<void> _setStatus(String requestId, String status) async {
@@ -161,13 +764,102 @@ class TherapyScreen extends StatelessWidget {
     });
   }
 
-  Future<void> _notify(String motherId, String title, String body) async {
+  Future<void> _notify({
+    required String toUserId,
+    required String title,
+    required String body,
+    bool alsoCallBackend = false,
+  }) async {
     await FirebaseFirestore.instance.collection('notifications').add({
-      'toUser': motherId,
+      'toUser': toUserId,
       'title': title,
       'body': body,
       'createdAt': FieldValue.serverTimestamp(),
       'read': false,
     });
+
+    if (alsoCallBackend) {
+      final userDoc =
+      await FirebaseFirestore.instance.collection('users').doc(toUserId).get();
+      final fcmToken = userDoc.data()?['fcmToken'] as String?;
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        const backendBaseUrl = String.fromEnvironment(
+          'https://asia-south1-pbmc-fd391.cloudfunctions.net/',
+          defaultValue: 'http://10.0.2.2:8080',
+        );
+        final url = Uri.parse('$backendBaseUrl/sendNotification');
+        await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'fcmToken': fcmToken, 'title': title, 'body': body}),
+        );
+      }
+    }
+  }
+
+  Future<Map<String, String>> _fetchMotherNamesWithCache(List<String> ids) async {
+    final need = ids.where((id) => !_nameCache.containsKey(id)).toList();
+    if (need.isEmpty) return Map<String, String>.from(_nameCache);
+
+    final usersFound = await _fetchNamesFromCollection('users', need);
+    _nameCache.addAll(usersFound);
+
+    final missing = need.where((id) => !_nameCache.containsKey(id)).toList();
+    if (missing.isNotEmpty) {
+      final mothersFound = await _fetchNamesFromCollection('Mothers', missing);
+      _nameCache.addAll(mothersFound);
+    }
+
+    for (final id in need) {
+      _nameCache.putIfAbsent(id, () => 'Mother');
+    }
+
+    return Map<String, String>.from(_nameCache);
+  }
+
+  Future<Map<String, String>> _fetchNamesFromCollection(
+      String collection, List<String> ids) async {
+    final result = <String, String>{};
+
+    for (int i = 0; i < ids.length; i += 10) {
+      final chunk = ids.sublist(i, min(i + 10, ids.length));
+      final snap = await FirebaseFirestore.instance
+          .collection(collection)
+          .where(FieldPath.documentId, whereIn: chunk)
+          .get();
+
+      for (final d in snap.docs) {
+        final data = d.data();
+        result[d.id] = _pickReadableName(data);
+      }
+    }
+    return result;
+  }
+
+  String _pickReadableName(Map<String, dynamic> data) {
+    final candidates = <String>[
+      (data['displayName'] ?? '').toString(),
+      (data['name'] ?? '').toString(),
+      (data['fullName'] ?? '').toString(),
+      (data['firstName'] != null || data['lastName'] != null)
+          ? '${(data['firstName'] ?? '').toString()} ${(data['lastName'] ?? '').toString()}'.trim()
+          : '',
+      (data['profile'] is Map && (data['profile']['name'] ?? '') is String)
+          ? data['profile']['name'] as String
+          : '',
+      (data['motherName'] ?? '').toString(),
+    ];
+
+    for (final s in candidates) {
+      if (s.trim().isNotEmpty) return s.trim();
+    }
+    return 'Mother';
+  }
+
+  String _firstNonEmpty(List<String?> options) {
+    for (final s in options) {
+      if (s != null && s.trim().isNotEmpty) return s.trim();
+    }
+    return '';
   }
 }

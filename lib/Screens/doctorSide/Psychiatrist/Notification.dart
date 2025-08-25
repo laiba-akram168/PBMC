@@ -12,7 +12,7 @@ class NotificationScreen extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final stream = FirebaseFirestore.instance
         .collection('notifications')
-        .where('userId', isEqualTo: uid)
+        .where('toUser', isEqualTo: uid)
         .orderBy('createdAt', descending: true)
         .snapshots();
 
