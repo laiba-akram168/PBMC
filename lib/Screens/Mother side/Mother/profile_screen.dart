@@ -25,11 +25,12 @@ class MotherProfileScreen extends StatefulWidget {
   _MotherProfileScreenState createState() => _MotherProfileScreenState();
 }
 
-class _MotherProfileScreenState extends State<MotherProfileScreen>
-    with SingleTickerProviderStateMixin {
-  // TODO: move these into secure config / dart-define or flutter_dotenv
+class _MotherProfileScreenState extends State<MotherProfileScreen> with SingleTickerProviderStateMixin {
+
   static const String _cloudName = 'dnxnnhrag';
   static const String _uploadPreset = 'pbmc_unsigned';
+  static const String _apisecret = '*********************************';
+  static const String _apikey = '191555846732346'; //they both are not used in our code
 
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
@@ -175,7 +176,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
 
   Future<String> _uploadImageToCloudinary(Uint8List bytes, String fileName) async {
     final uri = Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
-
+// this cloud names from above cloud name
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
       ..fields['public_id'] = fileName.split('.').first

@@ -37,6 +37,7 @@ class SessionHistoryScreen extends StatelessWidget {
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         centerTitle: true,
+        automaticallyImplyLeading: false,
       ),
       body: PBMCTheme.buildBackground(
         child: StreamBuilder<QuerySnapshot>(

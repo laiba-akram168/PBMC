@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/utils/fcm_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../Navigation/Mothernavbar.dart';
@@ -54,6 +55,9 @@ class _LoginScreenState extends State<LoginScreen> {
       //   _showErrorSnackbar("Email not verified. Please verify your email.");
       //   return;
       // }
+
+      // Save FCM token for mother after login
+      await FcmUtils.saveToken(roleCollection: 'users');
 
       final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
       final userData = doc.data();

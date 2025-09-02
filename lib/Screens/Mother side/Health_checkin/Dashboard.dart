@@ -24,23 +24,18 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
   late Animation<Offset> _slideAnimation;
-
-  // ---- Firestore state ----
   final _db = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
   String? _uid;
   String get _dayId => DateFormat('yyyyMMdd').format(DateTime.now());
   String get _docId => '${_uid}_$_dayId';
 
-  // ---- Local UI state ----
   Map<String, bool> todaysChecklist = {
     'Walked': false,
     'Slept well': false,
     'Took meds': false,
   };
   String? selectedMood;
-
-  // Vitals summary
   int? _bpSys;
   int? _bpDia;
   double? _tempC;
@@ -154,8 +149,6 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       (n == null) ? null : (n is int ? n : int.tryParse(n.toString()));
   double? _toDouble(dynamic n) =>
       (n == null) ? null : (n is num ? n.toDouble() : double.tryParse(n.toString()));
-
-  /// Safe writer: creates today's doc if missing, then merges the provided field.
   Future<void> _saveField(String field, dynamic value) async {
     if (_uid == null) return;
     setState(() => _saving = true);
@@ -200,7 +193,6 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   Future<void> _saveChecklist() => _saveField('checklist', todaysChecklist);
   Future<void> _saveMood(String? mood) => _saveField('mood', mood);
 
-  // Called after returning from VitalsInputScreen
   Future<void> _refreshVitalsFromFirestore() async {
     try {
       await _loadToday();
@@ -267,7 +259,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
               child: Transform.scale(
                 scale: _scaleAnimation.value,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -337,7 +329,6 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
                       const SizedBox(height: 24),
 
-                      // Trackers
                       _buildSectionTitle('Health Trackers', animation: _controller),
                       GridView.count(
                         shrinkWrap: true,
@@ -435,16 +426,54 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       ),
     );
   }
+  Future<String> _ensureTodayCheckin() async {
+    if (_uid == null) {
+      final user = _auth.currentUser;
+      if (user == null) throw Exception('Please sign in first.');
+      _uid = user.uid;
+    }
 
-  void _navigateToPainTracker(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => PainBleedingTracker(),
-        settings: const RouteSettings(name: '/pain'),
-      ),
-    );
+    final docRef = _db.collection('healthCheckins').doc(_docId);
+    final snap = await docRef.get();
+
+    if (!snap.exists) {
+      await docRef.set({
+        'userId': _uid,
+        'dateId': _dayId,
+        'mood': selectedMood,
+        'checklist': todaysChecklist,
+        'vitals': {
+          'bpSys': _bpSys,
+          'bpDia': _bpDia,
+          'tempC': _tempC,
+          'heartRate': _heartRate,
+          'respRate': _respRate,
+        },
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+
+    return _docId;
   }
+
+
+  void _navigateToPainTracker(BuildContext context) async {
+    try {
+      final checkinId = await _ensureTodayCheckin();
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => PainBleedingScreen(checkinId: checkinId),
+          settings: const RouteSettings(name: '/pain'),
+        ),
+      );
+    } catch (e) {
+      _snack('Unable to open Pain & Bleeding: $e', error: true);
+    }
+  }
+
 
   void _navigateToWellness(BuildContext context) {
     Navigator.push(

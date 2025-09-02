@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart' hide Card;
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
-import 'package:pbmc/Screens/Mother%20side/Therapy/upcomingSession.dart';
+import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:uuid/uuid.dart';
 
@@ -34,10 +34,6 @@ class PaymentSelectionScreen extends StatefulWidget {
 
 class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     with SingleTickerProviderStateMixin {
-  // ⚠️ For production move this to your backend.
-  final String _secretKey =
-      'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
-
   static const double _minChargePkr = 150.0;
 
   bool _paying = false;
@@ -51,8 +47,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     _animationController =
     AnimationController(vsync: this, duration: const Duration(milliseconds: 500))
       ..forward();
-    _fadeAnimation =
-        CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
+    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
   }
 
   @override
@@ -61,35 +56,22 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     super.dispose();
   }
 
-  // ---------- Slot parsing helpers ----------
   static const _weekdayToInt = {
-    'monday': 1,
-    'tuesday': 2,
-    'wednesday': 3,
-    'thursday': 4,
-    'friday': 5,
-    'saturday': 6,
-    'sunday': 7,
+    'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4,
+    'friday': 5, 'saturday': 6, 'sunday': 7,
   };
 
-  /// "Thursday 09:00 AM – 09:30 AM" -> next local start/end
   (DateTime, DateTime) _parseSlotLabelLocal(String label) {
     final parts = label.trim().split(RegExp(r'\s+'));
     if (parts.isEmpty) {
       final now = DateTime.now();
       return (now, now.add(const Duration(minutes: 30)));
     }
-
     final dayStr = parts.first.toLowerCase();
     final weekday = _weekdayToInt[dayStr];
-
     final timeRange = label.substring(parts.first.length).trim();
     final splitter = RegExp(r'(–|-|to)');
-    final range = timeRange
-        .split(splitter)
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final range = timeRange.split(splitter).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
     String startStr, endStr;
     if (range.length >= 2) {
@@ -105,13 +87,13 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     final daysAhead = ((weekday ?? now.weekday) - now.weekday) % 7;
     var base = today.add(Duration(days: daysAhead));
 
-    DateTime _combine(DateTime d, String timeStr) {
+    DateTime combine(DateTime d, String timeStr) {
       final t = DateFormat('h:mm a').parse(timeStr);
       return DateTime(d.year, d.month, d.day, t.hour, t.minute);
     }
 
-    var start = _combine(base, startStr);
-    var end = _combine(base, endStr);
+    var start = combine(base, startStr);
+    var end = combine(base, endStr);
 
     if (daysAhead == 0 && start.isBefore(now)) {
       start = start.add(const Duration(days: 7));
@@ -126,7 +108,100 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     return DateFormat('h:mm a').format(dt.add(Duration(minutes: minutes)));
   }
 
-  // ---------- Payment flow ----------
+  Future<void> sendSessionConfirmationEmail({
+    required String sendGridApiKey,
+    required String doctorEmail,
+    required String motherEmail,
+    required String doctorName,
+    required String motherName,
+    required String slotLabel,
+    required String method,
+    required double fee,
+  }) async {
+    final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
+    final sessionDetails = '''\nSession Confirmed!\nDoctor: $doctorName\nMother: $motherName\nDate/Slot: $slotLabel\nMethod: $method\nFee: Rs $fee\n''';
+    final emailBody = {
+      "personalizations": [
+        {
+          "to": [
+            {"email": doctorEmail},
+            {"email": motherEmail}
+          ],
+          "subject": "Upcoming Appointment Confirmed"
+        }
+      ],
+      "from": {"email": "your_verified_sendgrid_email@example.com"},
+      "content": [
+        {
+          "type": "text/plain",
+          "value": "Your upcoming appointment is confirmed.\n$sessionDetails"
+        }
+      ]
+    };
+    final response = await http.post(
+      url,
+      headers: {
+        'Authorization': 'Bearer $sendGridApiKey',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(emailBody),
+    );
+    if (response.statusCode == 202) {
+      print('Emails sent successfully');
+    } else {
+      print('Failed to send emails: \\n${response.body}');
+    }
+  }
+
+  Future<void> sendSessionConfirmationEmailJs({
+    required String serviceId,
+    required String templateId,
+    required String publicKey,
+    required String doctorEmail,
+    required String motherEmail,
+    required String doctorName,
+    required String motherName,
+    required String slotLabel,
+    required String method,
+    required double fee,
+  }) async {
+    if (doctorEmail.isEmpty || motherEmail.isEmpty) {
+      print('Warning: Doctor or Mother email is empty. Email will not be sent.');
+      return;
+    }
+    final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+    final templateParams = {
+      'doctor_email': doctorEmail,
+      'mother_email': motherEmail,
+      'doctor_name': doctorName,
+      'mother_name': motherName,
+      'slot_label': slotLabel,
+      'method': method,
+      'fee': fee.toString(),
+      'time': DateFormat('yyyy-MM-dd HH:mm').format(DateTime.now()),
+    };
+    final body = jsonEncode({
+      'service_id': serviceId,
+      'template_id': templateId,
+      'user_id': publicKey,
+      'template_params': templateParams,
+    });
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: body,
+    );
+    print('EmailJS response status: \\${response.statusCode}');
+    print('EmailJS response body: \\${response.body}');
+    if (response.statusCode == 200) {
+      print('Emails sent successfully via EmailJS');
+    } else {
+      print('Failed to send emails via EmailJS: \\${response.body}');
+    }
+  }
+
   Future<void> _makePayment() async {
     if (_paying) return;
     setState(() => _paying = true);
@@ -139,23 +214,20 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         return;
       }
       if (widget.amount < _minChargePkr) {
-        _showErrorSnackbar(
-            'Minimum charge is Rs ${_minChargePkr.toStringAsFixed(0)}.');
+        _showErrorSnackbar('Minimum charge is Rs ${_minChargePkr.toStringAsFixed(0)}.');
         return;
       }
 
-      // Parse slot and convert to UTC for storage
+      // ✅ Fetch mother name from mother-profile collection
+      final profileSnap = await db.collection('mother-profile').doc(user.uid).get();
+      final motherName = profileSnap.data()?['name'] ?? 'Mother';
+
       final (startLocal, endLocal) = _parseSlotLabelLocal(widget.slotLabel);
       final startUtc = startLocal.toUtc();
       final endUtc = endLocal.toUtc();
 
-      // ✅ Always create/update the parent appointment FIRST.
-      // Use requestId as the document id to keep it idempotent.
       final apptRef = db.collection('appointments').doc(widget.requestId);
-
-      // Fetch request (doctor image etc.) — may not exist in some flows
-      final reqSnap =
-      await db.collection('therapy_requests').doc(widget.requestId).get();
+      final reqSnap = await db.collection('therapy_requests').doc(widget.requestId).get();
       final req = (reqSnap.data() ?? <String, dynamic>{});
       final doctorImage = (req['doctorImage'] ?? '').toString();
 
@@ -166,7 +238,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         'doctorName': widget.doctorName,
         'doctorImage': doctorImage,
         'motherId': user.uid,
-        'motherName': (user.displayName ?? '').toString(),
+        'motherName': motherName,
         'slotLabel': widget.slotLabel,
         'method': widget.method,
         'fee': widget.amount,
@@ -178,13 +250,11 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      // Create PaymentIntent (test: client side; prod: your server)
       final minor = (widget.amount * 100).round();
       final pi = await _createPaymentIntent(
         amountMinor: minor.toString(),
         currency: 'pkr',
-        description:
-        'PBMC appointment with ${widget.doctorName} • ${widget.slotLabel}',
+        description: 'PBMC appointment with ${widget.doctorName} • ${widget.slotLabel}',
         metadata: {'requestId': widget.requestId, 'doctorId': widget.doctorId},
       );
 
@@ -209,7 +279,6 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
 
       await Stripe.instance.presentPaymentSheet();
 
-      // ✅ Record payment under the appointment + mark appointment scheduled
       final roomId = const Uuid().v4();
       final payRef = apptRef.collection('payments').doc();
 
@@ -237,16 +306,37 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         SetOptions(merge: true),
       );
 
-      // Update therapy_requests **only if it exists** to avoid not-found
       if (reqSnap.exists) {
-        batch.set(
-          reqSnap.reference,
-          {'status': 'paid', 'updatedAt': FieldValue.serverTimestamp()},
-          SetOptions(merge: true),
-        );
+        batch.set(reqSnap.reference, {'status': 'paid', 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       }
 
       await batch.commit();
+      // --- EmailJS Email Logic ---
+      final doctorSnap = await db.collection('Doctors').doc(widget.doctorId).get();
+      final doctorEmail = doctorSnap.data()?['email'] ?? '';
+      final doctorName = doctorSnap.data()?['name'] ?? widget.doctorName;
+      final motherSnap = await db.collection('users').doc(user.uid).get();
+      final motherEmail = motherSnap.data()?['email'] ?? '';
+      await sendSessionConfirmationEmailJs(
+        serviceId: 'service_dzwa39t',
+        templateId: 'template_4ewo8lq',
+        publicKey: 'POXlKVTTICiHchmzz',
+        doctorEmail: doctorEmail,
+        motherEmail: motherEmail,
+        doctorName: doctorName,
+        motherName: motherName,
+        slotLabel: widget.slotLabel,
+        method: widget.method,
+        fee: widget.amount,
+      );
+
+      await FirebaseFirestore.instance.collection('notifications').add({
+        'toUser': widget.doctorId,
+        'title': 'Payment Received',
+        'body': 'Payment for the appointment with ${widget.doctorName} is confirmed.',
+        'createdAt': FieldValue.serverTimestamp(),
+        'read': false,
+      });
 
       if (!mounted) return;
       _showSuccessSnackbar('Payment succeeded');
@@ -268,40 +358,32 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     String? description,
     Map<String, String>? metadata,
   }) async {
+    const secretKey = 'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
     final body = {
       'amount': amountMinor,
       'currency': currency,
       'automatic_payment_methods[enabled]': 'true',
       if (description != null) 'description': description,
-      if (metadata != null)
-        for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
+      if (metadata != null) for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
     };
 
     final resp = await http.post(
       Uri.parse('https://api.stripe.com/v1/payment_intents'),
-      headers: {
-        'Authorization': 'Bearer $_secretKey',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
+      headers: {'Authorization': 'Bearer $secretKey', 'Content-Type': 'application/x-www-form-urlencoded'},
       body: body,
     );
-
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      log('Stripe create PI failed: ${resp.statusCode} ${resp.body}');
-      throw Exception('Failed to create PaymentIntent: ${resp.body}');
+      throw Exception('Stripe PI failed: ${resp.body}');
     }
-
     return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 
-  // ---------- UI helpers ----------
   void _navigateToUpcomingSessions() {
     Navigator.pushAndRemoveUntil(
       context,
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => const UpcomingSessionScreen(),
-        transitionsBuilder: (_, a, __, child) =>
-            FadeTransition(opacity: a, child: child),
+        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ),
           (_) => false,
     );
@@ -329,7 +411,30 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     );
   }
 
-  // ---------- UI ----------
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Flexible(child: Text(value, textAlign: TextAlign.right)),
+        ],
+      ),
+    );
+  }
+
+  Widget _payRow(String label, String value, {bool isTotal = false}) {
+    final style = TextStyle(fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: style),
+        Text(value, style: style),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final amountStr = widget.amount.toStringAsFixed(0);
@@ -352,17 +457,13 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
               children: [
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Appointment Details',
-                            style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold)),
+                        Text('Appointment Details', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 12),
                         _detailRow('Doctor', widget.doctorName),
                         _detailRow('Session Type', widget.method),
@@ -372,15 +473,11 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text('Payment Summary',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold)),
+                Text('Payment Summary', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -390,10 +487,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
                         _payRow('Total Amount', 'Rs $amountStr', isTotal: true),
                         if (showMinNote) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Note: Stripe requires a minimum charge of about Rs 150 in PKR.',
-                            style: TextStyle(color: Colors.red),
-                          ),
+                          const Text('Note: Stripe minimum is ~Rs 150 in PKR.', style: TextStyle(color: Colors.red)),
                         ],
                       ],
                     ),
@@ -402,34 +496,10 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
                 const Spacer(),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.lock),
                     onPressed: _paying ? null : _makePayment,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PBMCTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      elevation: 2,
-                    ),
-                    child: _paying
-                        ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                        AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                        : const Text(
-                      'PAY NOW',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    label: Text(_paying ? 'Processing...' : 'Pay Securely'),
                   ),
                 ),
               ],
@@ -437,58 +507,6 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
           ),
         ),
       ),
-    );
-  }
-
-  Widget _detailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 110,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.grey,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w500),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _payRow(String label, String value, {bool isTotal = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: isTotal ? 16 : 14,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
-            color: isTotal ? Colors.black87 : Colors.grey[700],
-          ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: isTotal ? 18 : 16,
-            fontWeight: isTotal ? FontWeight.bold : FontWeight.w600,
-            color: isTotal ? PBMCTheme.primaryColor : Colors.black87,
-          ),
-        ),
-      ],
     );
   }
 }

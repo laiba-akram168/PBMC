@@ -425,7 +425,6 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
       backgroundColor: PBMCTheme.cardColor,
       body: Stack(
         children: [
-          // Background with proper contrast
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -588,7 +587,6 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        // Background with proper contrast
         Container(
           height: 220,
           decoration: BoxDecoration(
@@ -607,7 +605,6 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           ),
         ),
 
-        // Back Button with good contrast
         Positioned(
           top: 16,
           left: 16,
@@ -668,7 +665,6 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             ),
             const SizedBox(height: 16),
 
-            // Name with good contrast against background
             FadeTransition(
               opacity: CurvedAnimation(
                 parent: _controller,
@@ -691,7 +687,6 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
               ),
             ),
 
-            // Speciality with good contrast
             FadeTransition(
               opacity: CurvedAnimation(
                 parent: _controller,
@@ -723,7 +718,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: PBMCTheme.textPrimary, // Using theme color for consistency
+              color: PBMCTheme.textPrimary,
               letterSpacing: 0.5,
             ),
           ),

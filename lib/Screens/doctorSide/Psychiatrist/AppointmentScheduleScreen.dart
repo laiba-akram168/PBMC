@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+
 import 'package:pbmc/Screens/doctorSide/Psychiatrist/prescreptionUploadScreen.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import '../../../utils/audio_calling.dart';
@@ -25,6 +26,7 @@ class AppointmentScheduleScreen extends StatefulWidget {
 }
 
 class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
+  // ------------ helpers ------------
   DateTime? _toLocal(dynamic v) {
     if (v == null) return null;
     if (v is Timestamp) return v.toDate().toLocal();
@@ -36,10 +38,10 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
   }
 
   String _fmtJoinTime(DateTime dt) {
-    final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final m = dt.minute.toString().padLeft(2, '0');
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '${dt.day}/${dt.month}/${dt.year} • ${h.toString().padLeft(2, '0')}:$m $ampm';
+    return '${dt.day}/${dt.month}/${dt.year} • ${h12.toString().padLeft(2, '0')}:$m $ampm';
   }
 
   int? _readDurationMin(Map<String, dynamic> m) {
@@ -77,7 +79,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
   };
 
   /// Parse a slot label like "Friday 03:00 PM – 03:10 PM"
-  /// If [rollIfPastToday] is false, a 'today but already passed' time WON'T be rolled to next week.
+  /// rollIfPastToday=false → do not roll same-day past time to next week (used for filtering).
   ({DateTime? start, DateTime? end}) _fromSlotLabel(String label, {bool rollIfPastToday = true}) {
     label = label.trim();
     if (label.isEmpty) return (start: null, end: null);
@@ -117,11 +119,17 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
         ? _combine(base, endStr)
         : start.add(const Duration(minutes: AppointmentScheduleScreen._defaultDurationMin));
 
-    // Only roll one week when explicitly requested (for UI). For filtering we can use real past time.
+    // UI-friendly roll to next week if "today" but in the past
     if (rollIfPastToday && daysAhead == 0 && start.isBefore(now)) {
       start = start.add(const Duration(days: 7));
       end = end.add(const Duration(days: 7));
     }
+
+    // Defensive repair: if label produced an invalid range, fix with default duration
+    if (!end.isAfter(start)) {
+      end = start.add(const Duration(minutes: AppointmentScheduleScreen._defaultDurationMin));
+    }
+
     return (start: start, end: end);
   }
 
@@ -150,12 +158,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    // no housekeeping; we only filter in UI
-  }
-
+  // ------------ widget ------------
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -178,10 +181,11 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
       );
     }
 
+    // NOTE: Requires composite index (doctorId + status) if Firestore prompts once.
     final q = FirebaseFirestore.instance
         .collection(AppointmentScheduleScreen.kAppointmentsColl)
         .where('doctorId', isEqualTo: uid)
-        .where('status', whereIn: ['scheduled', 'paid']); // only active
+        .where('status', whereIn: ['scheduled', 'paid']);
 
     return Scaffold(
       appBar: AppBar(
@@ -191,6 +195,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
         ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
+        automaticallyImplyLeading: false,
         centerTitle: true,
         flexibleSpace: Container(
           decoration: BoxDecoration(
@@ -223,27 +228,33 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                 );
               }
 
-              // All docs from Firestore
               final all = (snap.data?.docs ?? []).toList();
 
-              // Filter out ended sessions (UI-only)
+              // Filter out ended sessions (use REAL scheduled time; do NOT roll)
               final now = DateTime.now();
               final activeDocs = all.where((doc) {
                 final m = doc.data() as Map<String, dynamic>;
                 final slot = (m['slotLabel'] ?? '').toString();
-                final parsedReal = _fromSlotLabel(slot, rollIfPastToday: false); // real scheduled time
+
+                // 1) Use stored times if present; else parse label (no roll)
+                final parsedReal = _fromSlotLabel(slot, rollIfPastToday: false);
                 DateTime? startAt = _toLocal(m['startAt']) ?? _toLocal(m['scheduledAt']) ?? parsedReal.start;
-                DateTime? endAt = parsedReal.end;
-                if (endAt == null && startAt != null) {
-                  final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
+                DateTime? endAt = _toLocal(m['endAt']) ?? parsedReal.end;
+
+                // 2) Defensive repair: if endAt missing/bad, infer from duration from startAt
+                final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
+                if (startAt != null && (endAt == null || !endAt.isAfter(startAt))) {
                   endAt = startAt.add(Duration(minutes: duration));
                 }
-                if (endAt == null) return true; // keep if time unknown
+
+                // If still unknown, keep it (don’t hide)
+                if (endAt == null) return true;
+
                 final ended = now.isAfter(endAt.add(AppointmentScheduleScreen.kHistoryGrace));
-                return !ended; // hide ended
+                return !ended;
               }).toList();
 
-              // Sort the remaining by upcoming start (UI-friendly roll)
+              // Sort by upcoming start (UI-friendly roll for display)
               activeDocs.sort((a, b) {
                 final am = a.data() as Map<String, dynamic>;
                 final bm = b.data() as Map<String, dynamic>;
@@ -283,6 +294,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                 itemBuilder: (context, i) {
                   final doc = activeDocs[i];
                   final m = doc.data() as Map<String, dynamic>;
+
                   final apptId = (m['id'] ?? doc.id).toString();
                   final storedMotherName = (m['motherName'] ?? '').toString();
                   final motherId = (m['motherId'] ?? '').toString();
@@ -292,12 +304,14 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                   final isVideo = method.contains('video');
                   final roomId = (m['roomId'] ?? '').toString();
 
-                  // For UI dates we can roll to next occurrence
+                  // For UI display we can safely roll the parsed label
                   final parsed = _fromSlotLabel(slot);
                   DateTime? startAt = _toLocal(m['startAt']) ?? _toLocal(m['scheduledAt']) ?? parsed.start;
-                  DateTime? endAt = parsed.end;
-                  if (endAt == null && startAt != null) {
-                    final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
+                  DateTime? endAt = _toLocal(m['endAt']) ?? parsed.end;
+
+                  // Defensive repair for UI as well
+                  final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
+                  if (startAt != null && (endAt == null || !endAt.isAfter(startAt))) {
                     endAt = startAt.add(Duration(minutes: duration));
                   }
 
@@ -327,10 +341,14 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                         ? user.displayName!.trim() : 'Doctor';
 
                     if (isVideo) {
+                      // Navigate to video call
+                      // ignore: use_build_context_synchronously
                       Navigator.push(context, MaterialPageRoute(
                         builder: (_) => VideoCallingScreen(roomId: roomId, userId: user.uid, userName: displayName),
                       ));
                     } else {
+                      // Navigate to audio call
+                      // ignore: use_build_context_synchronously
                       Navigator.push(context, MaterialPageRoute(
                         builder: (_) => AudioCallingScreen(roomId: roomId, userId: user.uid, userName: displayName),
                       ));
@@ -345,10 +363,10 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                           : 'Patient';
 
                       return Animate(
-                        effects: [
-                          FadeEffect(duration: 500.ms),
-                          ScaleEffect(begin: const Offset(0, 0.1), end: const Offset(1, 1), curve: Curves.easeOut),
-                          SlideEffect(begin: const Offset(0, 0.1), end: const Offset(0, 0)),
+                        effects: const [
+                          FadeEffect(duration: Duration(milliseconds: 500)),
+                          ScaleEffect(begin: Offset(0, 0.1), end: Offset(1, 1), curve: Curves.easeOut),
+                          SlideEffect(begin: Offset(0, 0.1), end: Offset(0, 0)),
                         ],
                         child: Container(
                           decoration: BoxDecoration(
@@ -410,9 +428,9 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                             color: Colors.orange.withOpacity(0.1),
                                             borderRadius: BorderRadius.circular(4),
                                           ),
-                                          child: Row(
+                                          child: const Row(
                                             mainAxisSize: MainAxisSize.min,
-                                            children: const [
+                                            children: [
                                               Icon(Icons.access_time, size: 14, color: Colors.orange),
                                               SizedBox(width: 4),
                                             ],
@@ -448,7 +466,6 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        // Upload prescription -> mark completed (no delete)
                                         Expanded(
                                           child: OutlinedButton.icon(
                                             icon: const Icon(Icons.upload_file, size: 18, color: Colors.white),
@@ -489,7 +506,6 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                           ),
                                         ),
                                         const SizedBox(width: 8),
-                                        // Manual complete -> mark completed (no delete)
                                         Expanded(
                                           child: OutlinedButton(
                                             onPressed: () async {

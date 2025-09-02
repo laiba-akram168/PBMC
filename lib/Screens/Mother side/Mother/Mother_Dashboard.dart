@@ -18,7 +18,8 @@ class Dashboard extends StatefulWidget {
   State<Dashboard> createState() => _DashboardState();
 }
 
-class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMixin {
+class _DashboardState extends State<Dashboard>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
@@ -42,6 +43,8 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
   int? _postpartumDays;
   double _recoveryProgress = 0;
 
+  Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>>? _upcomingAppts$;
+
   @override
   void initState() {
     super.initState();
@@ -50,14 +53,12 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
       duration: const Duration(milliseconds: 1500),
     );
 
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(
-          parent: _animationController,
-          curve: const Interval(0, 0.5, curve: Curves.easeInOut),
-        )
-    );
+    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0, 0.5, curve: Curves.easeInOut),
+    ));
 
-        _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
       CurvedAnimation(
         parent: _animationController,
         curve: const Interval(0.3, 1, curve: Curves.elasticOut),
@@ -76,6 +77,51 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
 
     _animationController.forward();
     _loadMotherProfile();
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      _upcomingAppts$ = FirebaseFirestore.instance
+          .collection('appointments')
+          .where('motherId', isEqualTo: uid)
+          .limit(50)
+          .withConverter<Map<String, dynamic>>(
+        fromFirestore: (snap, _) => snap.data() ?? <String, dynamic>{},
+        toFirestore: (data, _) => data,
+      )
+          .snapshots()
+          .map((snap) {
+        final now = DateTime.now();
+        final docs = snap.docs.where((d) {
+          final m = d.data();
+          final status = (m['status'] ?? '').toString().toLowerCase();
+          final v = m['scheduledAt'];
+          DateTime? when;
+          if (v is Timestamp) when = v.toDate();
+          if (v is DateTime) when = v;
+          return when != null && when.isAfter(now) && status != 'cancelled';
+        }).toList();
+
+        docs.sort((a, b) {
+          DateTime at = DateTime.fromMillisecondsSinceEpoch(0);
+          DateTime bt = DateTime.fromMillisecondsSinceEpoch(0);
+          final av = a.data()['scheduledAt'];
+          final bv = b.data()['scheduledAt'];
+          if (av is Timestamp) {
+            at = av.toDate();
+          } else if (av is DateTime) {
+            at = av;
+          }
+          if (bv is Timestamp) {
+            bt = bv.toDate();
+          } else if (bv is DateTime) {
+            bt = bv;
+          }
+          return at.compareTo(bt);
+        });
+
+        return docs;
+      });
+    }
   }
 
   @override
@@ -108,7 +154,7 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
         progress = (days / 42).clamp(0, 1).toDouble();
       }
 
-      await Future.delayed(const Duration(milliseconds: 500)); // Simulate loading
+      await Future.delayed(const Duration(milliseconds: 500));
 
       if (!mounted) return;
       setState(() {
@@ -128,7 +174,9 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
     if (v is Timestamp) return v.toDate();
     if (v is int) return DateTime.fromMillisecondsSinceEpoch(v);
     if (v is String && v.isNotEmpty) {
-      try { return DateTime.parse(v); } catch (_) {}
+      try {
+        return DateTime.parse(v);
+      } catch (_) {}
     }
     return null;
   }
@@ -141,25 +189,13 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
     return d < 1 ? 1 : d;
   }
 
-  void _toggleDarkMode() {
-    setState(() => _isDarkMode = !_isDarkMode);
-  }
-
-  void _incrementWater() {
-    if (_waterIntake < _waterGoal) {
-      setState(() => _waterIntake++);
-    }
-  }
-
-  void _decrementWater() {
-    if (_waterIntake > 0) {
-      setState(() => _waterIntake--);
-    }
-  }
+  void _toggleDarkMode() => setState(() => _isDarkMode = !_isDarkMode);
+  void _incrementWater() { if (_waterIntake < _waterGoal) setState(() => _waterIntake++); }
+  void _decrementWater() { if (_waterIntake > 0) setState(() => _waterIntake--); }
 
   Color _getBackgroundColor() => _isDarkMode ? darkPrimary : PBMCTheme.cardColor;
-  Color _getCardColor() => _isDarkMode ? darkSecondary : Colors.white;
-  Color _getTextColor() => _isDarkMode ? Colors.white : Colors.black;
+  Color _getCardColor() => _isDarkMode ? darkSecondary : Colors.white.withOpacity(0.1);
+  Color _getTextColor() => _isDarkMode ? Colors.white : Colors.white;
 
   TextStyle _titleStyle() => TextStyle(
     fontSize: 22.sp,
@@ -186,88 +222,72 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
                   ? Shimmer.fromColors(
                 baseColor: Colors.white.withOpacity(0.3),
                 highlightColor: Colors.white,
-                child: Container(
-                  width: 120.w,
-                  height: 24.h,
-                  color: Colors.white,
-                ),
+                child: Container(width: 120.w, height: 24.h, color: Colors.white),
               )
                   : Text(
                 "${_motherName ?? 'Laiba'} 👩‍🍼",
-                style: TextStyle(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white
-                ),
+                style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ],
           ),
         ),
         actions: [
-        ScaleTransition(
-        scale: _scaleAnimation,
-        child: IconButton(
-          icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: Icon(
-              _isDarkMode ? Icons.light_mode : Icons.dark_mode,
-              key: ValueKey<bool>(_isDarkMode),
+          ScaleTransition(
+            scale: _scaleAnimation,
+            child: IconButton(
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode, key: ValueKey<bool>(_isDarkMode)),
+              ),
+              onPressed: _toggleDarkMode,
+              color: Colors.white,
             ),
           ),
-          onPressed: _toggleDarkMode,
-          color: Colors.white,
+          // SlideTransition(
+          //   position: _slideAnimation,
+          //   child: IconButton(
+          //     icon: const Icon(Icons.smart_toy),
+          //     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatbotScreen())),
+          //   ),
+          // ),
+        ],
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
         ),
       ),
-      SlideTransition(
-          position: _slideAnimation,
-          child: IconButton(
-            icon: const Icon(Icons.smart_toy),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ChatbotScreen()),
+      body: PBMCTheme.buildBackground(
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: 70.h),
+                    child: Column(
+                      children: [
+                        _healthStatusCard(),
+                        SizedBox(height: 16.h),
+                        _hydrationTracker(),
+                        SizedBox(height: 16.h),
+                        Text("Quick Actions", style: _titleStyle()),
+                        SizedBox(height: 12.h),
+                        _quickActionsGrid(),
+                        SizedBox(height: 16.h),
+                        _appointmentsSection(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-      )
-        ],
-      backgroundColor: PBMCTheme.cardColor,
-      elevation: 0,
-      shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(20),
-    ),
-    ),
-    ),
-    body: PBMCTheme.buildBackground(
-    child: FadeTransition(
-    opacity: _fadeAnimation,
-    child: Padding(
-    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-    child: Column(
-    children: [
-    Expanded(
-    child: SingleChildScrollView(
-    physics: const BouncingScrollPhysics(),
-    padding: EdgeInsets.only(bottom: 70.h),
-    child: Column(
-    children: [
-    _healthStatusCard(),
-    SizedBox(height: 16.h),
-    _hydrationTracker(),
-    SizedBox(height: 16.h),
-    Text("Quick Actions", style: _titleStyle()),
-    SizedBox(height: 12.h),
-    _quickActionsGrid(),
-    SizedBox(height: 16.h),
-    _appointmentsSection(),
-    ],
-    ),
-    ),
-    ),
-    ],
-    ),
-    ),
-    ),
-    ),
+        ),
+      ),
     );
   }
 
@@ -276,111 +296,66 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
       duration: const Duration(milliseconds: 500),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [secondaryColor, primaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: LinearGradient(colors: [secondaryColor, primaryColor], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.2),
-              blurRadius: 10,
-              offset: const Offset(0, 4)
-          )
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Your Recovery Status",
-                  style: TextStyle(
-                      fontSize: 16.sp,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold
-                  ),
-                ),
-                SizedBox(height: 8.h),
-                _isLoading
-                    ? Shimmer.fromColors(
-                  baseColor: Colors.white.withOpacity(0.3),
-                  highlightColor: Colors.white,
-                  child: Container(
-                    width: 150.w,
-                    height: 16.h,
-                    color: Colors.white,
-                  ),
-                )
-                    : Text(
-                  _postpartumDays == null
-                      ? "Day – Postpartum"
-                      : "Day $_postpartumDays Postpartum",
-                  style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Colors.white.withOpacity(0.9)
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                _isLoading
-                    ? LinearProgressIndicator(
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
-                  minHeight: 8.h,
-                  borderRadius: BorderRadius.circular(4.r),
-                )
-                    : AnimatedBuilder(
-                  animation: _animationController,
-                  builder: (context, child) {
-                    return LinearProgressIndicator(
-                      value: _recoveryProgress * _animationController.value,
-                      backgroundColor: Colors.white.withOpacity(0.2),
-                      valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
-                      minHeight: 8.h,
-                      borderRadius: BorderRadius.circular(4.r),
-                    );
-                  },
-                ),
-                SizedBox(height: 8.h),
-                _isLoading
-                    ? Shimmer.fromColors(
-                  baseColor: Colors.white.withOpacity(0.3),
-                  highlightColor: Colors.white,
-                  child: Container(
-                    width: 120.w,
-                    height: 12.h,
-                    color: Colors.white,
-                  ),
-                )
-                    : Text(
-                  _postpartumDays == null
-                      ? "Loading recovery progress…"
-                      : "${(_recoveryProgress * 100).round()}% recovery progress",
-                  style: TextStyle(
-                      fontSize: 12.sp,
-                      color: Colors.white.withOpacity(0.8)
-                  ),
-                ),
-              ],
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text("Your Recovery Status", style: TextStyle(fontSize: 16.sp, color: Colors.white, fontWeight: FontWeight.bold)),
+              SizedBox(height: 8.h),
+              _isLoading
+                  ? Shimmer.fromColors(
+                baseColor: Colors.white.withOpacity(0.3),
+                highlightColor: Colors.white,
+                child: Container(width: 150.w, height: 16.h, color: Colors.white),
+              )
+                  : Text(
+                _postpartumDays == null ? "Day – Postpartum" : "Day $_postpartumDays Postpartum",
+                style: TextStyle(fontSize: 14.sp, color: Colors.white.withOpacity(0.9)),
+              ),
+              SizedBox(height: 16.h),
+              _isLoading
+                  ? LinearProgressIndicator(
+                backgroundColor: Colors.white.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
+                minHeight: 8.h,
+                borderRadius: BorderRadius.circular(4.r),
+              )
+                  : AnimatedBuilder(
+                animation: _animationController,
+                builder: (context, child) {
+                  return LinearProgressIndicator(
+                    value: _recoveryProgress * _animationController.value,
+                    backgroundColor: Colors.white.withOpacity(0.2),
+                    valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
+                    minHeight: 8.h,
+                    borderRadius: BorderRadius.circular(4.r),
+                  );
+                },
+              ),
+              SizedBox(height: 8.h),
+              _isLoading
+                  ? Shimmer.fromColors(
+                baseColor: Colors.white.withOpacity(0.3),
+                highlightColor: Colors.white,
+                child: Container(width: 120.w, height: 12.h, color: Colors.white),
+              )
+                  : Text(
+                _postpartumDays == null ? "Loading recovery progress…" : "${(_recoveryProgress * 100).round()}% recovery progress",
+                style: TextStyle(fontSize: 12.sp, color: Colors.white.withOpacity(0.8)),
+              ),
+            ]),
           ),
           SizedBox(width: 16.w),
           ScaleTransition(
             scale: _scaleAnimation,
             child: Container(
               padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle
-              ),
-              child: Icon(
-                  Icons.favorite,
-                  color: Colors.white,
-                  size: 32.sp
-              ),
+              decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
+              child: Icon(Icons.favorite, color: Colors.white, size: 32.sp),
             ),
           ),
         ],
@@ -395,108 +370,52 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
       decoration: BoxDecoration(
         color: _getCardColor(),
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-              color: Colors.black12,
-              blurRadius: 8.r,
-              offset: const Offset(0, 4)
-          )
-        ],
+        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8.r, offset: const Offset(0, 4))],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Hydration Tracker",
-            style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                color: _getTextColor()
-            ),
-          ),
-          SizedBox(height: 16.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              GestureDetector(
-                onTap: _decrementWater,
-                child: Icon(
-                    Icons.remove_circle_outline,
-                    color: secondaryColor,
-                    size: 32.sp
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text("Hydration Tracker", style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
+        SizedBox(height: 16.h),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            GestureDetector(onTap: _decrementWater, child: Icon(Icons.remove_circle_outline, color: secondaryColor, size: 32.sp)),
+            Stack(alignment: Alignment.center, children: [
+              SizedBox(
+                width: 150.w,
+                height: 150.w,
+                child: AnimatedBuilder(
+                  animation: _animationController,
+                  builder: (context, child) => CircularProgressIndicator(
+                    value: (_waterIntake / _waterGoal) * _animationController.value,
+                    backgroundColor: _isDarkMode ? darkAccent : accentColor,
+                    valueColor: const AlwaysStoppedAnimation(Color(0xFF64B5F6)),
+                    strokeWidth: 12,
+                  ),
                 ),
               ),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: 150.w,
-                    height: 150.w,
-                    child: AnimatedBuilder(
-                      animation: _animationController,
-                      builder: (context, child) {
-                        return CircularProgressIndicator(
-                          value: (_waterIntake / _waterGoal) * _animationController.value,
-                          backgroundColor: _isDarkMode ? darkAccent : accentColor,
-                          valueColor: AlwaysStoppedAnimation(const Color(0xFF64B5F6)),
-                          strokeWidth: 12,
-                        );
-                      },
-                    ),
-                  ),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedCountup(
-                        begin: 0,
-                        end: _waterIntake.toDouble(),
-                        duration: const Duration(milliseconds: 800),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, value) => Text(
-                          "${value.toInt()}",
-                          style: TextStyle(
-                              fontSize: 36.sp,
-                              fontWeight: FontWeight.bold,
-                              color: _getTextColor()
-                          ),
-                        ),
-                      ),
-                      Text(
-                        "glasses",
-                        style: TextStyle(
-                            fontSize: 14.sp,
-                            color: _getTextColor()
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: _incrementWater,
-                child: Icon(
-                    Icons.add_circle_outline,
-                    color: secondaryColor,
-                    size: 32.sp
+              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                AnimatedCountup(
+                  begin: 0,
+                  end: _waterIntake.toDouble(),
+                  duration: const Duration(milliseconds: 800),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value) => Text("${value.toInt()}",
+                      style: TextStyle(fontSize: 36.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Center(
-            child: Text(
-              "Goal: $_waterGoal glasses",
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  color: _getTextColor().withOpacity(0.7)
-              ),
-            ),
-          ),
-        ],
-      ),
+                Text("glasses", style: TextStyle(fontSize: 14.sp, color: _getTextColor())),
+              ]),
+            ]),
+            GestureDetector(onTap: _incrementWater, child: Icon(Icons.add_circle_outline, color: secondaryColor, size: 32.sp)),
+          ],
+        ),
+        SizedBox(height: 8.h),
+        Center(
+          child: Text("Goal: $_waterGoal glasses",
+              style: TextStyle(fontSize: 14.sp, color: _getTextColor().withOpacity(0.7))),
+        ),
+      ]),
     );
   }
-
 
   Widget _quickActionsGrid() {
     return GridView.count(
@@ -508,66 +427,20 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
       mainAxisSpacing: 16.h,
       children: [
         _actionCard(Icons.favorite, "Recovery Plan", const Color(0xFFDD4F8A), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => NutritionistListScreen(),
-              transitionsBuilder: (_, animation, __, child) {
-                return FadeTransition(
-                  opacity: animation,
-                  child: child,
-                );
-              },
-            ),
-          );
+          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => NutritionistListScreen(), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
         }),
         _actionCard(Icons.medical_services, "Health Check-in", const Color(0xFF425E9A), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => DailyHealthDashboard(),
-              transitionsBuilder: (_, animation, __, child) {
-                return SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 1),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
-            ),
-          );
+          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => DailyHealthDashboard(), transitionsBuilder: (_, a, __, c) {
+            return SlideTransition(position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(a), child: c);
+          }));
         }),
         _actionCard(Icons.people, "Caretaker", const Color(0xFF4BA869), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const FindCaretakerScreen(),
-              transitionsBuilder: (_, animation, __, child) {
-                return ScaleTransition(
-                  scale: animation,
-                  child: child,
-                );
-              },
-            ),
-          );
+          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => const FindCaretakerScreen(), transitionsBuilder: (_, a, __, c) => ScaleTransition(scale: a, child: c)));
         }),
         _actionCard(Icons.note_add, "Blogs", const Color(0xFFB39564), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => BlogApp(),
-              transitionsBuilder: (_, animation, __, child) {
-                return RotationTransition(
-                  turns: Tween<double>(
-                    begin: 0.5,
-                    end: 1,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
-            ),
-          );
+          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => BlogApp(), transitionsBuilder: (_, a, __, c) {
+            return RotationTransition(turns: Tween<double>(begin: 0.5, end: 1).animate(a), child: c);
+          }));
         }),
       ],
     );
@@ -577,184 +450,178 @@ class _DashboardState extends State<Dashboard> with SingleTickerProviderStateMix
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        decoration: BoxDecoration(
-          color: _getCardColor(),
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black12,
-                blurRadius: 8.r,
-                offset: const Offset(0, 4)
-            )
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                  color: color.withOpacity(0.2),
-                  shape: BoxShape.circle
-              ),
-              child: Icon(
-                  icon,
-                  color: color.withOpacity(0.8),
-                  size: 28.sp
-              ),
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              title,
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                  color: _getTextColor()
-              ),
-            ),
-          ],
-        ),
+        decoration: BoxDecoration(color: _getCardColor(), borderRadius: BorderRadius.circular(16.r), boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8.r, offset: const Offset(0, 4))]),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(color: color.withOpacity(0.2), shape: BoxShape.circle),
+            child: Icon(icon, color: color.withOpacity(0.8), size: 28.sp),
+          ),
+          SizedBox(height: 12.h),
+          Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
+        ]),
       ),
     );
   }
+
 
   Widget _appointmentsSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-      Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text("Upcoming Appointments", style: _titleStyle()),
-        AnimatedSwitcher(
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text("Upcoming Appointments", style: _titleStyle()),
+          AnimatedSwitcher(
             duration: const Duration(milliseconds: 300),
             child: _isLoading
                 ? Shimmer.fromColors(
               baseColor: Colors.white.withOpacity(0.3),
               highlightColor: Colors.white,
-              child: Container(
-                width: 60.w,
-                height: 16.h,
-                color: Colors.white,
-              ),
+              child: Container(width: 60.w, height: 16.h, color: Colors.white),
             )
                 : TextButton(
-              onPressed: () {},
-              child: Text(
-                "View All",
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                ),
-              ),
+              onPressed: () {}, // TODO: navigate to full list
+              child: Text("View All", style: TextStyle(color: Colors.white.withOpacity(0.8))),
             ),
-        )
-      ]
-        ),
+          ),
+        ]),
         SizedBox(height: 12.h),
-        _appointmentCard(
-          "Dr. Emily Carter",
-          "Obstetrician",
-          "Mon, 10:00 AM",
-          Icons.female,
-          isFirst: true,
-        ),
-        SizedBox(height: 12.h),
-        _appointmentCard(
-          "Dr. Sarah Johnson",
-          "Pediatrician",
-          "Wed, 2:00 PM",
-          Icons.medical_services,
-        ),
+
+        if (_upcomingAppts$ == null)
+          _appointmentSkeletonList()
+        else
+          StreamBuilder<List<QueryDocumentSnapshot<Map<String, dynamic>>>>(
+            stream: _upcomingAppts$,
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return _appointmentSkeletonList();
+              }
+
+              final docs = snap.data ?? const [];
+              if (docs.isEmpty) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24.h),
+                  child: Text("No upcoming appointments.", style: TextStyle(color: Colors.white.withOpacity(0.8))),
+                );
+              }
+
+              return Column(
+                children: [
+                  for (int i = 0; i < docs.length; i++)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: i == docs.length - 1 ? 0 : 12.h),
+                      child: _buildAppointmentCard(docs[i], isFirst: i == 0),
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }
 
-  Widget _appointmentCard(String name, String specialty, String time, IconData icon, {bool isFirst = false}) {
+  Widget _appointmentSkeletonList() {
+    return Column(
+      children: List.generate(
+        2,
+            (_) => Padding(
+          padding: EdgeInsets.only(bottom: 12.h),
+          child: Shimmer.fromColors(
+            baseColor: Colors.white.withOpacity(0.2),
+            highlightColor: Colors.white.withOpacity(0.4),
+            child: Container(
+              height: 78.h,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppointmentCard(QueryDocumentSnapshot<Map<String, dynamic>> doc, {bool isFirst = false}) {
+    final m = doc.data();
+    final doctorName = (m['doctorName'] ?? 'Doctor').toString();
+    final specialization = (m['doctorSpecialization'] ?? m['category'] ?? '').toString();
+    final status = (m['status'] ?? '').toString();
+
+    DateTime? when;
+    final ts = m['scheduledAt'];
+    if (ts is Timestamp) when = ts.toDate();
+    if (ts is DateTime) when = ts;
+
+    final timeText = when == null
+        ? '—'
+        : "${_weekday(when.weekday)}, ${_two(when.hour)}:${_two(when.minute)}";
+
     return SlideTransition(
-      position: Tween<Offset>(
-        begin: Offset(isFirst ? -1 : 1, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: _animationController,
-        curve: Interval(isFirst ? 0.6 : 0.7, 1, curve: Curves.easeOutBack),
-      )),
+      position: Tween<Offset>(begin: Offset(isFirst ? -1 : 1, 0), end: Offset.zero).animate(
+        CurvedAnimation(parent: _animationController, curve: Interval(isFirst ? 0.6 : 0.7, 1, curve: Curves.easeOutBack)),
+      ),
       child: Container(
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: _getCardColor(),
           borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-                color: Colors.black12,
-                blurRadius: 6.r,
-                offset: const Offset(0, 3)
-            )
-          ],
+          boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 6.r, offset: const Offset(0, 3))],
         ),
         child: Row(
           children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 500),
               padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                  color: pinkAccent.withOpacity(0.3),
-                  shape: BoxShape.circle
-              ),
-              child: Icon(
-                  icon,
-                  color: primaryColor,
-                  size: 24.sp
-              ),
+              decoration: BoxDecoration(color: pinkAccent.withOpacity(0.3), shape: BoxShape.circle),
+              child: Icon(Icons.medical_services, color: primaryColor, size: 24.sp),
             ),
             SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                        color: _getTextColor()
+                  Text(doctorName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
+                  if (specialization.isNotEmpty)
+                    Text(
+                      specialization,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12.sp, color: _isDarkMode ? Colors.white.withOpacity(0.7) : Colors.grey[600]),
                     ),
-                  ),
-                  Text(
-                    specialty,
-                    style: TextStyle(
-                        fontSize: 12.sp,
-                        color: _isDarkMode
-                            ? Colors.white.withOpacity(0.7)
-                            : Colors.grey[600]
-                    ),
-                  ),
                 ],
               ),
             ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 500),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20.r)
-              ),
-              child: Text(
-                time,
-                style: TextStyle(
-                    fontSize: 12.sp,
-                    color: primaryColor,
-                    fontWeight: FontWeight.bold
+            SizedBox(width: 12.w),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 500),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  decoration: BoxDecoration(color: primaryColor.withOpacity(0.1), borderRadius: BorderRadius.circular(20.r)),
+                  child: Text(timeText, style: TextStyle(fontSize: 12.sp, color: primaryColor, fontWeight: FontWeight.bold)),
                 ),
-              ),
+                SizedBox(height: 6.h),
+                Text(status, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+
+  String _weekday(int w) {
+    const names = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    return names[(w - 1).clamp(0, 6)];
+  }
+
+  String _two(int n) => n.toString().padLeft(2, '0');
 }
 
+// ---------- AnimatedCountup (unchanged) ----------
 class AnimatedCountup extends ImplicitlyAnimatedWidget {
   final double begin;
   final double end;
@@ -771,7 +638,8 @@ class AnimatedCountup extends ImplicitlyAnimatedWidget {
   });
 
   @override
-  ImplicitlyAnimatedWidgetState<AnimatedCountup> createState() => _AnimatedCountupState();
+  ImplicitlyAnimatedWidgetState<AnimatedCountup> createState() =>
+      _AnimatedCountupState();
 }
 
 class _AnimatedCountupState extends AnimatedWidgetBaseState<AnimatedCountup> {
@@ -785,7 +653,8 @@ class _AnimatedCountupState extends AnimatedWidgetBaseState<AnimatedCountup> {
 
   @override
   void forEachTween(TweenVisitor<dynamic> visitor) {
-    _value = visitor(_value, widget.end, (dynamic value) => Tween<double>(begin: value as double)) as Tween<double>;
+    _value = visitor(_value, widget.end, (dynamic value) => Tween<double>(begin: value as double))
+    as Tween<double>;
   }
 
   @override

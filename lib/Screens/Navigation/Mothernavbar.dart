@@ -3,9 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import '../Mother side/Marketplace/Marketplace.dart';
+import '../Mother side/Mother/ChatbotScreen.dart';
 import '../Mother side/Mother/Mother_Dashboard.dart';
 import '../Mother side/Mother/profile_screen.dart';
-import '../Mother side/Notification/notification.dart';
 import '../../../constants/pbmc_theme.dart';
 import '../Mother side/Therapy/Dashboard.dart';
 
@@ -33,11 +33,11 @@ class _MotherDashboardState extends State<MotherDashboard> {
   @override
   void initState() {
     super.initState();
-    _screens = [
+    _screens = <Widget>[
       Dashboard(),
       MotherTherapyHomeScreen(),
       PostpartumMarketplace(),
-      NotificationScreen(),
+      ChatbotScreen(),
       MotherProfileScreen(
         userId: widget.userId,
         email: widget.email,
@@ -189,10 +189,10 @@ class _MotherDashboardState extends State<MotherDashboard> {
                       : null,
                 ),
                 GButton(
-                  icon: Iconsax.notification,
+                  icon: Iconsax.message,
                   iconSize: 24.w,
                   iconActiveColor: Colors.white,
-                  text: 'Alerts',
+                  text: 'ChatBot',
                   textStyle: TextStyle(
                     color: Colors.white,
                     fontSize: 12.sp,

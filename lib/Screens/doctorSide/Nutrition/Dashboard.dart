@@ -265,7 +265,7 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       color: PBMCTheme.primaryColor,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon, color: color, size: 28),
           const SizedBox(height: 8),
@@ -278,7 +278,6 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     );
   }
 
-  // ---------- FEEDBACK (HORIZONTAL CARDS) ----------
   Widget _buildFeedbackCarousel() {
     if (feedbacks.isEmpty) {
       return Text("No recent feedback found", style: TextStyle(color: PBMCTheme.textSecondary));

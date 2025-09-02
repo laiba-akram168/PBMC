@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../../utils/video_calling.dart';
-
 
 class MotherVideoConsultationScreen extends StatefulWidget {
   final String appointmentId;
@@ -24,7 +24,7 @@ class _MotherVideoConsultationScreenState extends State<MotherVideoConsultationS
   String? _roomId;
   String? _doctorName;
   String? _slotLabel;
-  String? _method; // "Video" | "Audio"
+  String? _method;
   String? _status;
   String? _doctorImage;
 
@@ -87,20 +87,22 @@ class _MotherVideoConsultationScreenState extends State<MotherVideoConsultationS
     );
   }
 
-  void _join() {
+  Future<void> _openVideoCallWithPermission() async {
     if ((_roomId ?? '').isEmpty) {
       _snack('Room is not ready yet. Please try again later.', isErr: true);
       return;
     }
-
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       _snack('You must be logged in.', isErr: true);
       return;
     }
-
+    final status = await Permission.camera.request();
+    if (!status.isGranted) {
+      _snack('Camera permission is required to join the video call.', isErr: true);
+      return;
+    }
     final name = user.displayName ?? 'Mother';
-
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -186,7 +188,7 @@ class _MotherVideoConsultationScreenState extends State<MotherVideoConsultationS
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       icon: const Icon(Icons.play_arrow),
-                      onPressed: _join,
+                      onPressed: _openVideoCallWithPermission,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PBMCTheme.primaryColor,
                         foregroundColor: Colors.white,

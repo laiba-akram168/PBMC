@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
 import '../../../constants/pbmc_theme.dart';
 import '../../Mother side/auth/signup.dart';
-import '../../careTakerSide/Authentications/caretakerRegistration.dart';
 import '../../doctorSide/Nutrition/Authentications/doctorRegistration.dart';
 
 class RoleSelection extends StatefulWidget {
@@ -46,7 +45,7 @@ class _RoleSelectionState extends State<RoleSelection>
   final List<Widget> _buttonDestinations = [
     const SignUpScreen(),
     const SpecialistRegistrationScreen(),
-    const CaretakerSignUpScreen(),
+    // const CaretakerSignUpScreen(),
   ];
 
   @override

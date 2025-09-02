@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lottie/lottie.dart';
-import 'package:pbmc/Screens/Mother%20side/Notification/notification.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class PostpartumMarketplace extends StatefulWidget {
   @override
@@ -17,12 +17,114 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
   List<Map<String, dynamic>> _cartItems = [];
   double _cartTotal = 0.0;
 
+  @override
+  void initState() {
+    super.initState();
+    // Load cart from local storage or Firestore
+    _loadCart();
+  }
+  
+  // Load cart from Firestore
+  Future<void> _loadCart() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('user_carts')
+          .doc(user.uid)
+          .get();
+          
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        setState(() {
+          _cartItems = List<Map<String, dynamic>>.from(data['items'] ?? []);
+          _updateCartTotal();
+        });
+      }
+    } catch (e) {
+      print('Error loading cart: $e');
+    }
+  }
+  
+  // Save cart to Firestore
+  Future<void> _saveCart() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    
+    try {
+      await FirebaseFirestore.instance
+          .collection('user_carts')
+          .doc(user.uid)
+          .set({
+            'items': _cartItems,
+            'lastUpdated': FieldValue.serverTimestamp(),
+          });
+    } catch (e) {
+      print('Error saving cart: $e');
+    }
+  }
+  
+  // Update cart total
+  void _updateCartTotal() {
+    double total = 0;
+    for (var item in _cartItems) {
+      // Extract numeric value from price string (e.g., 'PKR 1,234' -> 1234)
+      final priceStr = item['price'].replaceAll(RegExp(r'[^0-9]'), '');
+      final price = double.tryParse(priceStr) ?? 0;
+      final quantity = item['quantity'] ?? 1;
+      total += price * quantity;
+    }
+    setState(() => _cartTotal = total);
+  }
+  
+  // Add item to cart
+  void _addToCart(Map<String, dynamic> product) {
+    final index = _cartItems.indexWhere((item) => item['id'] == product['id']);
+    
+    setState(() {
+      if (index != -1) {
+        // Item exists, update quantity
+        _cartItems[index]['quantity'] = (_cartItems[index]['quantity'] ?? 1) + 1;
+      } else {
+        // Add new item
+        _cartItems.add({
+          ...product,
+          'quantity': 1,
+        });
+      }
+      _updateCartTotal();
+    });
+    
+    // Save to Firestore
+    _saveCart();
+    
+    // Show success message
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${product['name']} added to cart'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+  
+  // Remove item from cart
+  void _removeFromCart(int index) {
+    if (index >= 0 && index < _cartItems.length) {
+      setState(() {
+        _cartItems.removeAt(index);
+        _updateCartTotal();
+      });
+      _saveCart();
+    }
+  }
+  
   final List<Map<String, dynamic>> _products = [
     {
       'id': 'as1',
       'name': 'Panjiri Mix',
       'category': 'Traditional',
-      'price': 12.99,
+      'price': 'PKR 3,699',
       'image':
           'https://th.bing.com/th/id/OIP.TrzeVrdXbQ-dATEbjUMoxAHaHa?r=0&rs=1&pid=ImgDetMain&cb=idpwebp2&o=7&rm=3',
       'rating': 4.9,
@@ -37,7 +139,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as2',
       'name': 'Organic Desi Ghee',
       'category': 'Traditional',
-      'price': 24.99,
+      'price': 'PKR 6,997',
       'image':
           'https://th.bing.com/th/id/OIP.aGdNA7N6i6P__86P4mi7pAHaHa?w=188&h=188&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.8,
@@ -50,7 +152,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as3',
       'name': 'Dry Ginger Powder (Saunth)',
       'category': 'Traditional',
-      'price': 8.99,
+      'price': 'PKR 2,517',
       'image':
           'https://th.bing.com/th/id/OIP.-qe6NZR675pUVSx8uZVdMQHaHa?w=163&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.7,
@@ -63,7 +165,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as4',
       'name': 'Ajwain (Carom Seeds)',
       'category': 'Traditional',
-      'price': 5.99,
+      'price': 'PKR 1,677',
       'image':
           'https://th.bing.com/th/id/OIP.gfgenfBnA32xahdNlg7s5wHaFj?w=255&h=191&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.6,
@@ -77,7 +179,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as5',
       'name': 'Shatavari Powder',
       'category': 'Traditional',
-      'price': 18.99,
+      'price': 'PKR 5,317', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.ENX_9D3IcSvJABjaGgv9ZQHaK2?w=128&h=188&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.8,
@@ -90,7 +192,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as6',
       'name': 'Methi Ladoo',
       'category': 'Traditional',
-      'price': 14.99,
+      'price': 'PKR 4,197', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.h941kkkKmDCXANiwLAzoSQHaHa?w=201&h=201&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.7,
@@ -103,7 +205,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as7',
       'name': 'Coconut Oil (Cold Pressed)',
       'category': 'Traditional',
-      'price': 15.99,
+      'price': 'PKR 4,477', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.TTuq8UmwZ97vdetzt1RxZAHaFj?w=246&h=184&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.9,
@@ -116,7 +218,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as8',
       'name': 'Gond Katira',
       'category': 'Traditional',
-      'price': 9.99,
+      'price': 'PKR 2,797', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.ml0ygx6GvPOmfEBNr7jsiQHaHa?r=0&rs=1&pid=ImgDetMain&cb=idpwebp2&o=7&rm=3',
       'rating': 4.5,
@@ -129,7 +231,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as9',
       'name': 'Badam Pak',
       'category': 'Traditional',
-      'price': 16.99,
+      'price': 'PKR 4,757', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.HBi_NFdp6WXOcJixm3TYUgHaLX?w=133&h=186&c=7&r=0&o=5&dpr=1.3&pid=1.7',
       'rating': 4.8,
@@ -142,7 +244,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'as10',
       'name': 'Jaggery (Gur)',
       'category': 'Traditional',
-      'price': 7.99,
+      'price': 'PKR 2,237', // Formatted PKR
       'image':
           'https://th.bing.com/th/id/OIP.iSsew-0DSgt1uq1HxNRiCwHaFJ?w=258&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.7,
@@ -182,7 +284,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'nt1',
       'name': 'Iron & Calcium Capsules',
       'category': 'Nutrition',
-      'price': 19.99,
+      'price': 'PKR 5,597', // Converted from $19.99 to PKR (280*19.99)
       'image':
           'https://5.imimg.com/data5/SELLER/Default/2022/8/ZD/LY/DC/116728969/calcium-iron-1000x1000.jpg',
       'rating': 4.8,
@@ -195,7 +297,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'nt2',
       'name': 'Lactation Support Granules',
       'category': 'Nutrition',
-      'price': 14.50,
+      'price': 'PKR 4,060', // Converted from $14.50 to PKR (280*14.50)
       'image':
           'https://th.bing.com/th/id/OIP.SybcE4DfV_v99EvzBpcXeAHaNw?w=115&h=191&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.6,
@@ -210,7 +312,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'hb1',
       'name': 'Fenugreek Capsules',
       'category': 'Herbal',
-      'price': 11.75,
+      'price': 'PKR 3,290', // Converted from $11.75 to PKR (280*11.75)
       'image':
           'https://th.bing.com/th/id/OIP.OszHPoiI3nr8jhBc1rgWkgHaHa?w=185&h=185&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.7,
@@ -223,7 +325,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'hb2',
       'name': 'Chamomile Relaxing Tea',
       'category': 'Herbal',
-      'price': 7.99,
+      'price': 'PKR 2,237', 
       'image':
           'https://th.bing.com/th/id/OIP.egpX1J3CzoWoiL8nufAUKgHaHa?w=185&h=185&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.6,
@@ -238,7 +340,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'rc1',
       'name': 'Perineal Cold Packs',
       'category': 'Recovery',
-      'price': 13.99,
+      'price': 'PKR 3,917', // Converted from $13.99 to PKR (280*13.99)
       'image':
           'https://th.bing.com/th/id/OIP.whIahXt3fNkFL121MGbn-AHaHa?w=194&h=194&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.8,
@@ -251,7 +353,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'rc2',
       'name': 'Postpartum Belly Wrap',
       'category': 'Recovery',
-      'price': 29.95,
+      'price': 'PKR 8,386', // Converted from $29.95 to PKR (280*29.95)
       'image':
           'https://th.bing.com/th/id/OIP.4chPtuwNulLmcYtmjye7kgHaHa?w=180&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.9,
@@ -266,7 +368,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'wl1',
       'name': 'Aromatherapy Diffuser',
       'category': 'Wellness',
-      'price': 21.99,
+      'price': 'PKR 6,157',
       'image':
           'https://th.bing.com/th/id/OIP.6WUGfvYT1XvDakR16bZOWgHaGR?w=173&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3',
       'rating': 4.7,
@@ -279,7 +381,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
       'id': 'wl2',
       'name': 'Postpartum Self-Care Journal',
       'category': 'Wellness',
-      'price': 12.50,
+      'price': 'PKR 3,500',
       'image':
           'https://www.bing.com/th/id/OIP.FAWUE75du55BwaqML1Cs2gHaLH?w=125&h=188&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3&r=0',
       'rating': 4.6,
@@ -371,7 +473,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
             child: Container(
               height: 30.h,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(30.r),
               ),
               child: TextField(
@@ -415,11 +517,11 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
                       });
                     },
                     selectedColor: Colors.white,
-                    backgroundColor: Colors.white.withOpacity(0.1),
+                    backgroundColor: const Color.fromRGBO(255, 255, 255, 0.1),
                     checkmarkColor: PBMCTheme.cardColor,
                     shape: StadiumBorder(
                       side: BorderSide(
-                        color: Colors.white.withOpacity(0.3),
+                        color: const Color.fromRGBO(255, 255, 255, 0.3),
                         width: 1.w,
                       ),
                     ),
@@ -462,7 +564,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
           borderRadius: BorderRadius.circular(16.r),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: const Color.fromRGBO(0, 0, 0, 0.1),
               blurRadius: 10.r,
               offset: Offset(0, 4.h),
             ),
@@ -528,7 +630,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '\$${product['price'].toStringAsFixed(2)}',
+                        'Rs ${product['price'].toString()}', // Changed to Rs for PKR
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16.sp,
@@ -655,7 +757,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
                               padding: EdgeInsets.symmetric(
                                   horizontal: 8.w, vertical: 4.h),
                               decoration: BoxDecoration(
-                                color: Colors.green.withOpacity(0.2),
+                                color: const Color.fromRGBO(0, 255, 0, 0.2),
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: Text(
@@ -670,7 +772,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
 
                       // Price
                       Text(
-                        '\$${product['price'].toStringAsFixed(2)}',
+                        'Rs ${product['price'].toString()}', // Changed to Rs for PKR
                         style: TextStyle(
                           fontSize: 24.sp,
                           fontWeight: FontWeight.bold,
@@ -735,22 +837,6 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
     );
   }
 
-  void _addToCart(Map<String, dynamic> product) {
-    setState(() {
-      _cartItems.add(product);
-      _cartTotal += product['price'];
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${product['name']} added to cart'),
-        action: SnackBarAction(
-          label: 'View Cart',
-          onPressed: () => _showCart(context),
-        ),
-      ),
-    );
-  }
 
   void _showCart(BuildContext context) {
     showModalBottomSheet(
@@ -815,7 +901,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
               // Total and checkout
               Column(
                 children: [
-                  Divider(color: Colors.white.withOpacity(0.2)),
+                  Divider(color: const Color.fromRGBO(255, 255, 255, 0.2)),
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 16.h),
                     child: Row(
@@ -830,7 +916,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
                           ),
                         ),
                         Text(
-                          '\$${_cartTotal.toStringAsFixed(2)}',
+                          'Rs ${_cartTotal.toString()}',
                           style: TextStyle(
                             fontSize: 18.sp,
                             fontWeight: FontWeight.bold,
@@ -882,7 +968,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
         alignment: Alignment.centerRight,
         padding: EdgeInsets.only(right: 20.w),
         decoration: BoxDecoration(
-          color: Colors.red.withOpacity(0.2),
+          color: const Color.fromRGBO(255, 0, 0, 0.2),
           borderRadius: BorderRadius.circular(12.r),
         ),
         child: Icon(Icons.delete, color: Colors.red),
@@ -914,7 +1000,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
             ),
           ),
           subtitle: Text(
-            '\$${item['price'].toStringAsFixed(2)}',
+            'Rs ${item['price'].toString()}', // Changed to Rs for PKR
             style: TextStyle(
               color: Colors.white70,
               fontSize: 14.sp,
@@ -929,37 +1015,12 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
     );
   }
 
-  void _removeFromCart(int index) {
-    setState(() {
-      final removedItem = _cartItems.removeAt(index);
-      _cartTotal -= removedItem['price'];
-      _cartListKey.currentState!.removeItem(
-        index,
-            (context, animation) => SizeTransition(
-          sizeFactor: animation,
-          child: _buildCartItem(removedItem, index),
-        ),
-        duration: Duration(milliseconds: 300),
-      );
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Removed from cart'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        margin: EdgeInsets.all(16.w),
-      ),
-    );
-  }
   void _showCheckoutDialog() {
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
       barrierLabel: '',
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: const Color.fromRGBO(0, 0, 0, 0.5),
       transitionDuration: Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) {
         return ScaleTransition(
@@ -990,7 +1051,7 @@ class _PostpartumMarketplaceState extends State<PostpartumMarketplace> {
 
                 // Message
                 Text(
-                  'Your order of \$${_cartTotal.toStringAsFixed(2)} has been placed successfully!',
+                  'Your order of Rs ${_cartTotal.toString()} has been placed successfully!', // Changed to Rs for PKR
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 16.sp,

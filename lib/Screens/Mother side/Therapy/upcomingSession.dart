@@ -25,33 +25,36 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
   static const Duration kEarlyJoin = Duration(minutes: 10);
   static const Duration kLateJoin = Duration(hours: 2);
 
-  /// When a session is considered “over”, we allow a tiny grace period before moving it to history
-  static const Duration kHistoryGrace = Duration(minutes: 5);
-
   /// Collections
   static const String kAppointmentsColl = 'appointments';
-  static const String kHistoryColl = 'session_history';
   static const String kMotherProfilesColl = 'mother-profiles';
 
-  bool _housekeepingRunning = false;
 
-  // ✅ Mother display name fetched from mother profile
   String _motherDisplayName = 'Mother';
   Future<void> _loadMotherDisplayName() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
     try {
-      final snap = await FirebaseFirestore.instance
-          .collection(kMotherProfilesColl)
-          .doc(uid)
-          .get();
+      // try doc(uid)
+      DocumentSnapshot<Map<String, dynamic>> snap =
+      await FirebaseFirestore.instance.collection(kMotherProfilesColl).doc(uid).get();
+
+      if (!snap.exists) {
+        final q = await FirebaseFirestore.instance
+            .collection(kMotherProfilesColl)
+            .where('userId', isEqualTo: uid)
+            .get();
+        if (q.docs.isNotEmpty) {
+          snap = q.docs.first;
+        }
+      }
 
       final data = (snap.data() ?? <String, dynamic>{});
       final candidates = <String?>[
-        data['name']?.toString(),
-        data['fullName']?.toString(),
-        data['motherName']?.toString(),
         data['displayName']?.toString(),
+        data['fullName']?.toString(),
+        data['name']?.toString(),
+        data['motherName']?.toString(),
         FirebaseAuth.instance.currentUser?.displayName,
       ].where((s) => s != null && s!.trim().isNotEmpty).toList();
 
@@ -71,18 +74,11 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
       duration: const Duration(milliseconds: 800),
     );
 
-    _fadeAnimation = CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    );
+    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.2),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeOutQuart,
-    ));
+    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutQuart),
+    );
 
     _animationController.forward();
 
@@ -106,7 +102,9 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
     'sunday': 7,
   };
 
-  ({DateTime? start, DateTime? end}) _fromSlotLabel(String label) {
+  /// Parse a slot label like "Friday 03:00 PM – 03:10 PM"
+  /// If [rollIfPastToday] is true, a “today but already passed” slot rolls to next week (good for UI).
+  ({DateTime? start, DateTime? end}) _fromSlotLabel(String label, {bool rollIfPastToday = true}) {
     label = label.trim();
     if (label.isEmpty) return (start: null, end: null);
 
@@ -117,17 +115,12 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
     final weekday = _weekdayToInt[dayStr];
     if (weekday == null) return (start: null, end: null);
 
-    final timeRange = label.substring(parts.first.length).trim(); // "09:00 AM – 09:30 AM"
+    final range = label.substring(parts.first.length).trim(); // "09:00 AM – 09:30 AM"
     final sep = RegExp(r'(–|-|to)'); // en-dash, hyphen, or "to"
-    final chunks = timeRange
-        .split(sep)
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final chunks = range.split(sep).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
     final startStr = chunks.isNotEmpty ? chunks[0] : '';
     final endStr = chunks.length > 1 ? chunks[1] : '';
-
     if (startStr.isEmpty) return (start: null, end: null);
 
     DateTime _combine(DateTime d, String timeStr) {
@@ -141,76 +134,17 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
     var base = baseToday.add(Duration(days: daysAhead));
 
     var start = _combine(base, startStr);
-    var end =
-    endStr.isNotEmpty ? _combine(base, endStr) : start.add(const Duration(minutes: 30));
+    var end = endStr.isNotEmpty ? _combine(base, endStr) : start.add(const Duration(minutes: 30));
 
-    // If it's today but start already passed, schedule for next week.
-    if (daysAhead == 0 && start.isBefore(now)) {
+    // UI roll: only if requested
+    if (rollIfPastToday && daysAhead == 0 && start.isBefore(now)) {
       start = start.add(const Duration(days: 7));
       end = end.add(const Duration(days: 7));
     }
-
     return (start: start, end: end);
   }
 
   String _fmt(DateTime dt) => DateFormat('d MMM, h:mm a').format(dt);
-
-  /// Moves any expired sessions to history and removes them from appointments.
-  /// Runs per snapshot; guarded against re-entry.
-  Future<void> _housekeepToHistory(List<QueryDocumentSnapshot> docs) async {
-    if (_housekeepingRunning) return;
-    _housekeepingRunning = true;
-
-    try {
-      final now = DateTime.now();
-      final batch = FirebaseFirestore.instance.batch();
-      int moves = 0;
-
-      for (final d in docs) {
-        final m = d.data() as Map<String, dynamic>? ?? {};
-
-        // Only consider live scheduled/paid items (stream is already filtered, but be defensive).
-        final status = (m['status'] ?? '').toString().toLowerCase();
-        if (status != 'scheduled' && status != 'paid') continue;
-
-        // Skip if already migrated (guard field)
-        if (m['migratedAt'] != null) continue;
-
-        final slotLabel = (m['slotLabel'] ?? '').toString();
-        final parsed = _fromSlotLabel(slotLabel);
-        final startAt = parsed.start;
-        final endAt = parsed.end ?? parsed.start?.add(const Duration(minutes: 30));
-        if (startAt == null || endAt == null) continue;
-
-        // A session is considered "over" once end time + grace has passed
-        final overAt = endAt.add(kHistoryGrace);
-        if (now.isAfter(overAt)) {
-          final histRef = FirebaseFirestore.instance.collection(kHistoryColl).doc();
-
-          // Build history payload
-          final historyData = <String, dynamic>{
-            ...m, // copy existing appointment fields
-            'sourceAppointmentId': d.id,
-            'endedAt': Timestamp.fromDate(endAt),
-            'migratedAt': FieldValue.serverTimestamp(),
-            'finalStatus': (m['finalStatus'] ?? 'completed_auto').toString(),
-          };
-
-          batch.set(histRef, historyData);
-          batch.delete(d.reference);
-          moves++;
-        }
-      }
-
-      if (moves > 0) {
-        await batch.commit();
-      }
-    } catch (_) {
-      // Optional: log or surface a non-blocking message
-    } finally {
-      _housekeepingRunning = false;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -220,16 +154,13 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
         backgroundColor: PBMCTheme.cardColor,
         body: PBMCTheme.buildBackground(
           child: const Center(
-            child: Text(
-              'Please sign in to view your sessions',
-              style: TextStyle(color: Colors.white, fontSize: 16),
-            ),
+            child: Text('Please sign in to view your sessions',
+                style: TextStyle(color: Colors.white, fontSize: 16)),
           ),
         ),
       );
     }
 
-    // Stream upcoming for this mother
     final q = FirebaseFirestore.instance
         .collection(kAppointmentsColl)
         .where('motherId', isEqualTo: uid)
@@ -242,13 +173,17 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (_) => const MotherTherapyHomeScreen()),
-                (_) => false,
-          ),
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (
+                      _) => const MotherTherapyHomeScreen(), // 👈 your mother dashboard widget
+                ),
+              );
+            }
+            ),
         ),
-      ),
       body: PBMCTheme.buildBackground(
         child: FadeTransition(
           opacity: _fadeAnimation,
@@ -264,12 +199,6 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
               }
 
               final docs = (snap.data?.docs ?? []).toList();
-
-              // 🔁 Housekeep to history (non-blocking UI)
-              // Run after a microtask so it doesn't conflict with the build.
-              scheduleMicrotask(() => _housekeepToHistory(docs));
-
-              // Sort by parsed start date (next occurrence).
               docs.sort((a, b) {
                 final am = a.data() as Map<String, dynamic>;
                 final bm = b.data() as Map<String, dynamic>;
@@ -285,17 +214,12 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.calendar_today,
-                          size: 60, color: Colors.white.withOpacity(0.5)),
+                      Icon(Icons.calendar_today, size: 60, color: Colors.white.withOpacity(0.5)),
                       const SizedBox(height: 20),
-                      const Text('No upcoming sessions',
-                          style: TextStyle(color: Colors.white, fontSize: 18)),
+                      const Text('No upcoming sessions', style: TextStyle(color: Colors.white, fontSize: 18)),
                       const SizedBox(height: 10),
-                      Text(
-                        'Book a session with a psychiatrist to get started',
-                        style:
-                        TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14),
-                      ),
+                      Text('Book a session with a psychiatrist to get started',
+                          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14)),
                     ],
                   ),
                 );
@@ -313,13 +237,12 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                     final doctorName = (m['doctorName'] ?? '').toString();
                     final doctorImg = (m['doctorImage'] ?? '').toString();
                     final slotLabel = (m['slotLabel'] ?? '').toString();
-                    final methodRaw =
-                    (m['method'] ?? 'video').toString().toLowerCase();
+                    final methodRaw = (m['method'] ?? 'video').toString().toLowerCase();
                     final isVideo = methodRaw.contains('video');
                     final fee = ((m['fee'] ?? 0) as num).toDouble();
                     final roomId = (m['roomId'] ?? '').toString();
 
-                    // Derive next session time from slotLabel
+                    // Derive next session time (UI roll)
                     final parsed = _fromSlotLabel(slotLabel);
                     final DateTime? startAt = parsed.start;
                     final DateTime? endAt = parsed.end;
@@ -351,15 +274,15 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                       canJoin: canJoin,
                       timeUntilJoin: timeUntilJoin,
                       roomId: roomId,
-                      motherDisplayName: _motherDisplayName, // ✅ pass profile name
+                      motherDisplayName: _motherDisplayName,
                     );
                   },
                 ),
               );
             },
           ),
-        ),
-      ),
+        )
+      )
     );
   }
 }
@@ -368,7 +291,7 @@ class _SessionCard extends StatefulWidget {
   final String apptId;
   final String doctorName;
   final String doctorImg;
-  final DateTime? startAt; // derived from slotLabel (local)
+  final DateTime? startAt;
   final DateTime? endAt;
   final String slotLabel;
   final String method;
@@ -377,8 +300,6 @@ class _SessionCard extends StatefulWidget {
   final bool canJoin;
   final Duration? timeUntilJoin;
   final String roomId;
-
-  // ✅ New
   final String motherDisplayName;
 
   const _SessionCard({
@@ -446,16 +367,13 @@ class _SessionCardState extends State<_SessionCard> {
       return;
     }
 
-    final earliest =
-    widget.startAt!.subtract(_UpcomingSessionScreenState.kEarlyJoin);
-    final latest =
-    (widget.endAt ?? widget.startAt!).add(_UpcomingSessionScreenState.kLateJoin);
+    final earliest = widget.startAt!.subtract(_UpcomingSessionScreenState.kEarlyJoin);
+    final latest = (widget.endAt ?? widget.startAt!).add(_UpcomingSessionScreenState.kLateJoin);
     final now = DateTime.now();
 
     if (now.isBefore(earliest)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            'Too early. You can join starting at ${DateFormat('h:mm a').format(earliest)}'),
+        content: Text('Too early. You can join starting at ${DateFormat('h:mm a').format(earliest)}'),
         backgroundColor: Colors.orange[700],
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -465,8 +383,7 @@ class _SessionCardState extends State<_SessionCard> {
 
     if (now.isAfter(latest)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(
-            'This session window has ended. Scheduled at ${DateFormat('d MMM, h:mm a').format(widget.startAt!)}'),
+        content: Text('This session window has ended. Scheduled at ${DateFormat('d MMM, h:mm a').format(widget.startAt!)}'),
         backgroundColor: Colors.orange[700],
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -490,9 +407,7 @@ class _SessionCardState extends State<_SessionCard> {
     // ✅ Prefer profile name over auth displayName
     final displayName = widget.motherDisplayName.isNotEmpty
         ? widget.motherDisplayName
-        : (user.displayName?.trim().isNotEmpty == true
-        ? user.displayName!.trim()
-        : 'Mother');
+        : (user.displayName?.trim().isNotEmpty == true ? user.displayName!.trim() : 'Mother');
 
     if (widget.isVideo) {
       Navigator.push(
@@ -532,10 +447,7 @@ class _SessionCardState extends State<_SessionCard> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withOpacity(0.2)),
         boxShadow: [
-          BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4))
+          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))
         ],
       ),
       child: Material(
@@ -585,20 +497,18 @@ class _SessionCardState extends State<_SessionCard> {
                   ]),
                 ),
                 Text('Rs ${widget.fee.toStringAsFixed(0)}',
-                    style:
-                    const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
               ]),
               const SizedBox(height: 16),
               const Divider(color: Colors.white24),
               const SizedBox(height: 12),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Session Time',
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  const Text('Session Time', style: TextStyle(color: Colors.white70, fontSize: 12)),
                   const SizedBox(height: 4),
                   Text(formattedDate,
-                      style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w500)),
+                      style:
+                      const TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
                 ]),
                 if (_remainingTime.inSeconds > 0)
                   Container(
@@ -627,24 +537,18 @@ class _SessionCardState extends State<_SessionCard> {
                       icon: Icon(widget.isVideo ? Icons.videocam : Icons.call, size: 20),
                       label: Text(widget.isVideo ? 'Join Video' : 'Join Audio'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                        canJoinNow ? PBMCTheme.primaryColor : Colors.grey,
+                        backgroundColor: canJoinNow ? PBMCTheme.primaryColor : Colors.grey,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     ),
                   ),
               ]),
               const SizedBox(height: 8),
               if (widget.startAt != null)
-                Text(
-                  'You can join 10 minutes before the session starts',
-                  style:
-                  TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12),
-                ),
+                Text('You can join 10 minutes before the session starts',
+                    style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 12)),
             ]),
           ),
         ),

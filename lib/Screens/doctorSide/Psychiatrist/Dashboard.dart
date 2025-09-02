@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart';
+import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart' show LiquidCircularProgressIndicator;
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:shimmer/shimmer.dart';
@@ -45,7 +45,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   Stream<int>? _sessionsThisMonthCount$;
   Stream<num>? _earningsThisMonth$;
 
-  // NEW: recent feedback for horizontal strip
+  // Recent feedback strip
   Stream<QuerySnapshot<Map<String, dynamic>>>? _recentRatings$;
 
   @override
@@ -63,7 +63,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
 
     _waveController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
 
-    // Start
     Future.delayed(const Duration(milliseconds: 300), () {
       _fadeController.forward();
       _scaleController.forward();
@@ -78,6 +77,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   }
 
   void _wireStreams(String uid) {
+    // Header name (psychiatrist -> Doctors fallback)
     _doctorName$ = _db
         .collection('psychiatrist')
         .doc(uid)
@@ -160,6 +160,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         }
         return total;
       }
+      // Fallback: sum fees from completed appointments this month
       final appts = await _db
           .collection('appointments')
           .where('doctorId', isEqualTo: uid)
@@ -177,7 +178,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
       return total;
     }).asBroadcastStream();
 
-    // NEW: recent ratings
+    // Recent feedback for the doctor (latest 10)
     _recentRatings$ = _db
         .collection('ratings')
         .where('doctorId', isEqualTo: uid)
@@ -285,6 +286,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                   tooltip: 'Notifications',
                 ),
               ],
+              automaticallyImplyLeading: false,
             ),
 
             SliverToBoxAdapter(
@@ -303,7 +305,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                         _buildStatsRow(),
                         const SizedBox(height: 24),
 
-                        // NEW: Recent Feedback strip
+                        // Recent Feedback strip
                         _buildSectionTitle('Recent Feedback'),
                         const SizedBox(height: 12),
                         _buildRecentFeedbackStrip(),
@@ -366,7 +368,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     );
   }
 
-  // ---------- Widgets ----------
 
   Widget _buildRecentFeedbackStrip() {
     if (_recentRatings$ == null) {
@@ -383,11 +384,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           final docs = snap.data?.docs ?? const [];
           if (docs.isEmpty) {
             return Container(
+              color: Colors.white.withOpacity(0.1),
               height: 120,
               alignment: Alignment.centerLeft,
               child: Text(
                 'No feedback yet',
-                style: TextStyle(color: Colors.white.withOpacity(0.8)),
+                style: TextStyle(color: Colors.white.withOpacity(0.1)),
               ),
             );
           }
@@ -398,14 +400,20 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (_, i) {
               final m = docs[i].data();
-              final motherId = (m['userId'] ?? '').toString();
-              final rating = (m['rating'] is num) ? (m['rating'] as num).toDouble() : 0.0;
+
+              // Use motherId written by RatingScreen
+              final motherId = (m['motherId'] ?? '').toString().trim();
+
+              final rating = (m['rating'] is num)
+                  ? (m['rating'] as num).toDouble()
+                  : double.tryParse('${m['rating']}') ?? 0.0;
+
               final feedback = (m['feedback'] ?? '').toString();
               final createdAt = _asDateTime(m['createdAt']);
 
               return _RatingCard(
-                motherId: motherId,
-                rating: rating,
+                motherId: motherId.isNotEmpty ? motherId : 'unknown',
+                rating: rating.clamp(0.0, 5.0),
                 feedback: feedback,
                 when: createdAt,
               );
@@ -435,7 +443,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           child: Container(
             width: 260,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withOpacity(0.1),
               borderRadius: BorderRadius.circular(16),
             ),
           ),
@@ -448,8 +456,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Welcome back,',
-            style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
+        const Text('Welcome back,',
+            style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
         StreamBuilder<String>(
           stream: _doctorName$,
@@ -561,7 +569,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                         child: Icon(icon, color: color, size: 24),
                       ),
                       const SizedBox(height: 8),
-                      Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600,color: Colors.white)),
+                      Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
                       trailingCountStream == null
                           ? const SizedBox(height: 8)
                           : StreamBuilder<int>(
@@ -591,7 +599,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                             ),
                             child: Text(
                               count.toString(),
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                           );
                         },
@@ -641,6 +649,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     return 'Rs ${v.toStringAsFixed(0)}';
   }
 }
+
 
 class _StatCard extends StatelessWidget {
   final String title;
@@ -718,7 +727,7 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// ---------- Rating card ----------
+
 
 class _RatingCard extends StatelessWidget {
   final String motherId;
@@ -761,7 +770,7 @@ class _RatingCard extends StatelessWidget {
         return Container(
           width: 260,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Colors.white.withOpacity(0.1),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -785,7 +794,7 @@ class _RatingCard extends StatelessWidget {
                     child: Text(
                       (motherName.isNotEmpty ? motherName[0] : 'M').toUpperCase(),
                       style: TextStyle(
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.accentColor,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -796,11 +805,11 @@ class _RatingCard extends StatelessWidget {
                       motherName.isNotEmpty ? motherName : 'Mother',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w700,color:Colors.white),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(dateText, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  Text(dateText, style: TextStyle(color: Colors.white, fontSize: 12)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -820,7 +829,7 @@ class _RatingCard extends StatelessWidget {
                     );
                   }),
                   const SizedBox(width: 6),
-                  Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.grey[700])),
+                  Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.white)),
                 ],
               ),
               const SizedBox(height: 8),
@@ -829,7 +838,7 @@ class _RatingCard extends StatelessWidget {
                 feedback.isEmpty ? '—' : feedback,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.grey[800], height: 1.3),
+                style: TextStyle(color: Colors.white, height: 1.3),
               ),
             ],
           ),

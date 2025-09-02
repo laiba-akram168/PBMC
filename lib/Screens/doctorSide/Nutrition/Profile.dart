@@ -561,8 +561,6 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     );
   }
 
-  // Add this in your _NutritionistProfileScreenState class
-
   Widget _buildEditProfileButton() {
     return Positioned(
       top: 20,

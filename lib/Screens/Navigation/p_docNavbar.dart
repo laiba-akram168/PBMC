@@ -5,22 +5,46 @@ import '../doctorSide/Psychiatrist/AppointmentScheduleScreen.dart';
 import '../doctorSide/Psychiatrist/Dashboard.dart';
 import '../doctorSide/Psychiatrist/Profile.dart';
 import '../doctorSide/Psychiatrist/SessionHistoryScreen.dart';
-
+import '../../../constants/pbmc_theme.dart';
 
 class pDoctorNavBar extends StatefulWidget {
   @override
   _pDoctorNavBarState createState() => _pDoctorNavBarState();
 }
 
-class _pDoctorNavBarState extends State<pDoctorNavBar> {
+class _pDoctorNavBarState extends State<pDoctorNavBar>
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
+  int _previousIndex = 0;
   String _doctorId = '';
   bool _isLoading = true;
+
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Curves.easeInOut,
+      ),
+    );
+
     _loadDoctorId();
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDoctorId() async {
@@ -34,70 +58,168 @@ class _pDoctorNavBarState extends State<pDoctorNavBar> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return Scaffold(
+        backgroundColor: PBMCTheme.cardColor,
+        body: const Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation(Colors.white),
+          ),
+        ),
       );
     }
 
     final List<Widget> _screens = [
-      PsychiatristDashboardScreen(),
+      DoctorDashboardScreen(),
       AppointmentScheduleScreen(),
       SessionHistoryScreen(),
       PsychiatristProfileScreen(),
     ];
 
-    double screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
-      body: _screens[_selectedIndex],
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 20,
-                color: Colors.grey.withOpacity(0.1),
+      extendBody: true,
+      body: FadeTransition(
+        opacity: _fadeAnimation,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 400),
+          child: _screens[_selectedIndex],
+          transitionBuilder: (child, animation) {
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: _selectedIndex > _previousIndex
+                    ? const Offset(1, 0)
+                    : const Offset(-1, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: FadeTransition(
+                opacity: animation,
+                child: child,
+              ),
+            );
+          },
+        ),
+      ),
+      bottomNavigationBar: _buildAnimatedNavBar(),
+    );
+  }
+
+  Widget _buildAnimatedNavBar() {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            PBMCTheme.cardColor.withOpacity(0.9),
+            PBMCTheme.primaryColor.withOpacity(0.9),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            blurRadius: 16,
+            color: Colors.black.withOpacity(0.2),
+            offset: const Offset(0, -4),
+          ),
+        ],
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 8,
+          ),
+          child: GNav(
+            rippleColor: Colors.white.withOpacity(0.2),
+            hoverColor: Colors.white.withOpacity(0.1),
+            gap: 8,
+            activeColor: Colors.white,
+            iconSize: 24,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            duration: const Duration(milliseconds: 400),
+            tabBackgroundColor: Colors.white.withOpacity(0.2),
+            color: Colors.white.withOpacity(0.7),
+            selectedIndex: _selectedIndex,
+            onTabChange: (index) {
+              setState(() {
+                _previousIndex = _selectedIndex;
+                _selectedIndex = index;
+                _animationController.reset();
+                _animationController.forward();
+              });
+            },
+            curve: Curves.easeOutExpo,
+            tabs: [
+              _buildNavButton(
+                index: 0,
+                icon: Icons.home_filled,
+                label: 'Home',
+              ),
+              _buildNavButton(
+                index: 1,
+                icon: Icons.book_online,
+                label: 'Appointments',
+              ),
+              _buildNavButton(
+                index: 2,
+                icon: Icons.history,
+                label: 'History',
+              ),
+              _buildNavButton(
+                index: 3,
+                icon: Icons.person,
+                label: 'Profile',
               ),
             ],
           ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: screenWidth * 0.03,
-              vertical: 10,
-            ),
-            child: GNav(
-              gap: 6,
-              selectedIndex: _selectedIndex,
-              onTabChange: (index) {
-                setState(() {
-                  _selectedIndex = index;
-                });
-              },
-              padding: EdgeInsets.symmetric(
-                horizontal: screenWidth < 350 ? 8 : 16,
-                vertical: screenWidth < 350 ? 8 : 12,
-              ),
-              backgroundColor: Colors.white,
-              color: const Color(0xFF6F5792),
-              activeColor: Colors.white,
-              tabBackgroundColor: const Color(0xFF6F5792),
-              iconSize: screenWidth < 350 ? 20 : 22,
-              textStyle: TextStyle(
-                fontSize: screenWidth < 350 ? 12 : 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
-              tabs: const [
-                GButton(icon: Icons.home_filled, text: 'Home'),
-                GButton(icon: Icons.book_online, text: 'Appointment'),
-                GButton(icon: Icons.history, text: 'History'),
-                GButton(icon: Icons.person_2, text: 'Profile'),
+        ),
+      ),
+    );
+  }
+
+  GButton _buildNavButton({
+    required int index,
+    required IconData icon,
+    required String label,
+  }) {
+    return GButton(
+      icon: icon,
+      iconSize: 24,
+      iconActiveColor: Colors.white,
+      text: label,
+      textStyle: const TextStyle(
+        color: Colors.white,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+      ),
+      textColor: Colors.white,
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      leading: _selectedIndex == index
+          ? ScaleTransition(
+        scale: Tween<double>(begin: 0.8, end: 1.0).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Curves.elasticOut,
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(0.4),
+                Colors.white.withOpacity(0.1),
               ],
             ),
           ),
         ),
-      ),
+      )
+          : null,
     );
   }
 }

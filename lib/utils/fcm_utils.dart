@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import '../core/notification_service.dart';
+import '../service/notification_service.dart';
 
 class FcmUtils {
   /// Save or refresh current device token under the correct collection

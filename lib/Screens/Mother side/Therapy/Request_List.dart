@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'Dashboard.dart';
 import 'PaymentSelection.dart';
 import 'RequestStatus.dart';
 
@@ -78,10 +79,25 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Therapy Requests', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'My Therapy Requests',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         centerTitle: true,
+        automaticallyImplyLeading: false, // disable default back arrow
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white), // white back arrow
+          onPressed: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MotherTherapyHomeScreen(), // 👈 your mother dashboard widget
+              ),
+            );
+          },
+        ),
       ),
       body: FadeTransition(
         opacity: _fadeAnimation,

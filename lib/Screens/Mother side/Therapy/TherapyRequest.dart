@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +10,8 @@ import 'package:mime/mime.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:pbmc/Screens/Mother%20side/Therapy/RequestStatus.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:intl/intl.dart';
+import 'package:pbmc/core/local_notify.dart';
 
 class TherapyRequestScreen extends StatefulWidget {
   final String doctorId;
@@ -278,21 +281,156 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
     );
   }
 
+  // ---------- Slot parsing helpers ----------
+  static const _weekdayToInt = {
+    'monday': 1,
+    'tuesday': 2,
+    'wednesday': 3,
+    'thursday': 4,
+    'friday': 5,
+    'saturday': 6,
+    'sunday': 7,
+  };
+
+  (DateTime, DateTime) _parseSlotLabelLocal(String label) {
+    final parts = label.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty) {
+      final now = DateTime.now();
+      return (now, now.add(const Duration(minutes: 30)));
+    }
+    final dayStr = parts.first.toLowerCase();
+    final weekday = _weekdayToInt[dayStr];
+    final timeRange = label.substring(parts.first.length).trim();
+    final splitter = RegExp(r'(–|-|to)');
+    final range = timeRange
+        .split(splitter)
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    String startStr, endStr;
+    if (range.length >= 2) {
+      startStr = range[0];
+      endStr = range[1];
+    } else {
+      startStr = timeRange;
+      endStr = _addMinutesToTimeString(timeRange, 30);
+    }
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final daysAhead = ((weekday ?? now.weekday) - now.weekday) % 7;
+    var base = today.add(Duration(days: daysAhead));
+    DateTime _combine(DateTime d, String timeStr) {
+      final t = DateFormat('h:mm a').parse(timeStr);
+      return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+    }
+    var start = _combine(base, startStr);
+    var end = _combine(base, endStr);
+    if (daysAhead == 0 && start.isBefore(now)) {
+      start = start.add(const Duration(days: 7));
+      end = end.add(const Duration(days: 7));
+    }
+    return (start, end);
+  }
+
+  static String _addMinutesToTimeString(String time, int minutes) {
+    final dt = DateFormat('h:mm a').parse(time);
+    return DateFormat('h:mm a').format(dt.add(Duration(minutes: minutes)));
+  }
+
+  Future<void> _notifyDoctorOnRequest() async {
+    setState(() {
+      _uploading = true;
+    });
+    try {
+      // 1. Create Firestore notification for doctor
+      await FirebaseFirestore.instance.collection('notifications').add({
+        'toUser': widget.doctorId,
+        'title': 'New Therapy Request',
+        'body': 'You have received a new therapy request from a mother.',
+        'createdAt': FieldValue.serverTimestamp(),
+        'read': false,
+      });
+
+      print('Firestore notification created successfully');
+
+      // 2. Fetch doctor's token from Firestore (for local debug/logging)
+      final doctorDoc = await FirebaseFirestore.instance
+          .collection('Doctors')
+          .doc(widget.doctorId)
+          .get();
+      final fcmToken = doctorDoc.data()?['fcmToken'] as String?;
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        print('Doctor FCM token found: $fcmToken');
+
+        // 3. Call Firebase Function endpoint to send push
+        final url = Uri.parse(
+            'https://asia-south1-pbmc-fd391.cloudfunctions.net/sendFcmMessage');
+
+        final response = await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'token': fcmToken,
+            'title': 'New Therapy Request',
+            'body': 'You have a new therapy request from a mother.',
+            'data': {
+              'type': 'therapy_request',
+              'doctorId': widget.doctorId,
+              'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+            },
+          }),
+        );
+
+        if (response.statusCode == 200) {
+          print('Push notification sent successfully via Cloud Function');
+        } else {
+          print('Push notification failed: ${response.statusCode}');
+          print('Response: ${response.body}');
+        }
+      } else {
+        print('⚠️ WARNING: Doctor FCM token is missing or empty');
+      }
+    } catch (e, st) {
+      print('ERROR in _notifyDoctorOnRequest: $e');
+      print('Stack trace: $st');
+    } finally {
+      setState(() {
+        _uploading = false;
+      });
+    }
+  }
+
+  // Send local notification to mother for confirmation
+  Future<void> _notifyMotherConfirmation() async {
+    try {
+      // Initialize local notifications
+      await LocalNotify.init();
+      
+      // Show confirmation notification to mother
+      await LocalNotify.showInstant(
+        title: 'Request Sent Successfully',
+        body: 'Your therapy request has been sent to Dr. ${widget.doctorName}',
+      );
+      
+      print('Local confirmation notification shown to mother');
+    } catch (e) {
+      print('ERROR showing local notification to mother: $e');
+    }
+  }
+
   Future<void> _submit() async {
     if (_submitting || _isWaiting) return;
-
     setState(() {
       _submitting = true;
       _submitButtonController.stop();
     });
-
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) {
         _showErrorSnackbar('You must be logged in');
         return;
       }
-
       final ref = FirebaseFirestore.instance.collection('therapy_requests').doc();
       await ref.set({
         'id': ref.id,
@@ -309,7 +447,29 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
         'prescriptionNotes': _prescNotes.text.trim(),
         'createdAt': FieldValue.serverTimestamp(),
       });
-
+      // Show notification: Therapy request submitted
+print('Attempting to notify doctor on request...');
+await _notifyDoctorOnRequest();
+print('Notification process completed.');
+      // Show local notification: Therapy request submitted
+      await LocalNotify.showInstant(
+        title: 'Therapy Request Sent',
+        body: 'Your therapy request has been sent to the doctor.',
+      );
+      // Show confirmation dialog
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Request Sent'),
+          content: const Text('Your therapy request has been sent to the doctor.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
       _setupRequestListener();
     } catch (e) {
       _showErrorSnackbar('Submission failed: $e');
@@ -326,7 +486,6 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-        automaticallyImplyLeading: !_isWaiting,
       ),
       body: FadeTransition(
         opacity: _fadeAnimation,
@@ -338,8 +497,15 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ScaleTransition(
-                      scale: _cardScaleAnimation,
+                    AnimatedBuilder(
+                      animation: _cardScaleAnimation,
+                      builder: (context, child) {
+                        final safeScale = _cardScaleAnimation.value.clamp(0.0, 1.0);
+                        return Transform.scale(
+                          scale: safeScale,
+                          child: child,
+                        );
+                      },
                       child: _buildDoctorInfoCard(),
                     ),
                     const SizedBox(height: 24),

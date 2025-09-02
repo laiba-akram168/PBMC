@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,9 +43,20 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
+  Future<void> saveUserToken() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+          'fcmToken': token,
+        }, SetOptions(merge: true));
+      }
+    }
+  }
+
   Future<void> _boot() async {
     await Future.delayed(const Duration(seconds: 3));
-
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -237,7 +249,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                     height: 8,
                     width: _index == i ? 22 : 8,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(_index == i ? 0.95 : 0.55),
+                      color: Color.fromRGBO(255, 255, 255, _index == i ? 0.95 : 0.55),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),

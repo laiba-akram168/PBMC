@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/animation.dart';
-import '../../../constants/pbmc_theme.dart';
 
 class SplashScreen1 extends StatefulWidget {
   @override
