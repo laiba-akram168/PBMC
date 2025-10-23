@@ -33,31 +33,37 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final padding = size.width * 0.06;
+    final titleFontSize = size.width * 0.07;
+    final fieldSpacing = size.height * 0.02;
+    final buttonFontSize = size.width * 0.045;
+    final buttonPadding = size.height * 0.02;
     return Scaffold(
       body: PBMCTheme.buildBackground(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: EdgeInsets.all(padding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
-              const Text(
+              SizedBox(height: size.height * 0.05),
+              Text(
                 'Caretaker Sign Up',
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: titleFontSize,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 40),
+              SizedBox(height: size.height * 0.05),
               Card(
                 elevation: 8,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(size.width * 0.04),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(24.0),
+                  padding: EdgeInsets.all(padding),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -75,7 +81,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: fieldSpacing),
                         TextFormField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -93,7 +99,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: fieldSpacing),
                         TextFormField(
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
@@ -108,7 +114,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: fieldSpacing),
                         TextFormField(
                           controller: _passwordController,
                           obscureText: true,
@@ -126,24 +132,27 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 32),
+                        SizedBox(height: fieldSpacing * 2),
                         ElevatedButton(
                           onPressed: _submitForm,
                           style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            padding: EdgeInsets.symmetric(vertical: buttonPadding),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(size.width * 0.03),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Sign Up',
-                            style: TextStyle(fontSize: 16),
+                            style: TextStyle(fontSize: buttonFontSize),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: fieldSpacing),
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Already have an account? Sign In'),
+                          child: Text(
+                            'Already have an account? Sign In',
+                            style: TextStyle(fontSize: buttonFontSize * 0.9),
+                          ),
                         ),
                       ],
                     ),

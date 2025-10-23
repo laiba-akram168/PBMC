@@ -1,6 +1,7 @@
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const nodemailer = require('nodemailer');
+const stripe = require('stripe')(functions.config().stripe.secret);
 
 // Initialize Admin SDK once
 try {
@@ -266,5 +267,37 @@ exports.sendSessionConfirmationEmail = functions
     } catch (e) {
       console.error('Error sending session confirmation emails:', e);
       return res.status(500).send('Internal error');
+    }
+  });
+
+// ============================================================
+// 6. Create Stripe Payment Intent for Marketplace
+// ============================================================
+exports.createPaymentIntent = functions
+  .region('asia-south1')
+  .https.onRequest(async (req, res) => {
+    if (req.method !== 'POST') {
+      return res.status(405).send('Method Not Allowed');
+    }
+
+    const { amount, currency = 'pkr', userId } = req.body;
+
+    if (!amount || !userId) {
+      return res.status(400).send('Missing amount or userId');
+    }
+
+    try {
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(amount * 100), // Convert to cents (or paisa for PKR)
+        currency: currency.toLowerCase(),
+        metadata: { userId },
+      });
+
+      res.status(200).send({
+        clientSecret: paymentIntent.client_secret,
+      });
+    } catch (error) {
+      console.error('Error creating payment intent:', error);
+      res.status(500).send({ error: error.message });
     }
   });

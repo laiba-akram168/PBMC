@@ -9,7 +9,6 @@ import '../Blogs/Blogs.dart';
 import '../Health_checkin/Dashboard.dart';
 import '../caretaker/hire_caretaker.dart';
 import '../recovery/NutritionList.dart';
-import 'ChatbotScreen.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -83,7 +82,7 @@ class _DashboardState extends State<Dashboard>
       _upcomingAppts$ = FirebaseFirestore.instance
           .collection('appointments')
           .where('motherId', isEqualTo: uid)
-          .limit(50)
+          .limit(2)
           .withConverter<Map<String, dynamic>>(
         fromFirestore: (snap, _) => snap.data() ?? <String, dynamic>{},
         toFirestore: (data, _) => data,
@@ -254,7 +253,7 @@ class _DashboardState extends State<Dashboard>
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(1)),
         ),
       ),
       body: PBMCTheme.buildBackground(

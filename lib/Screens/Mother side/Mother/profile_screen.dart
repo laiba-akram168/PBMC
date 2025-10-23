@@ -176,7 +176,6 @@ class _MotherProfileScreenState extends State<MotherProfileScreen> with SingleTi
 
   Future<String> _uploadImageToCloudinary(Uint8List bytes, String fileName) async {
     final uri = Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
-// this cloud names from above cloud name
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
       ..fields['public_id'] = fileName.split('.').first
@@ -527,7 +526,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen> with SingleTi
                 ),
                 suffixIcon: isDateField
                     ? IconButton(
-                  icon: Icon(Icons.calendar_today, size: 20),
+                  icon: Icon(Icons.calendar_today, size: 20,color: Colors.white,),
                   onPressed: () => _selectDate(context, controller),
                 )
                     : null,

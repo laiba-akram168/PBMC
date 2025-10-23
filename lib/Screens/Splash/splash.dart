@@ -143,22 +143,31 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final verticalPadding = size.height * 0.08;
+    final logoSize = size.width * 0.35;
+    final titleFontSize = size.width * 0.08;
     return Scaffold(
       body: PBMCTheme.buildBackground(
         child: FadeTransition(
           opacity: _fade,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              SizedBox(
-                height: 56,
-                width: 56,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
+            children: [
+              SizedBox(height: verticalPadding),
+              // Example logo, replace with your asset if needed
+              Icon(Icons.local_hospital, size: logoSize, color: Colors.white),
+              SizedBox(height: verticalPadding * 0.5),
+              Text(
+                'PBMC',
+                style: TextStyle(
+                  fontSize: titleFontSize,
+                  fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
               ),
-              SizedBox(height: 16),
+              SizedBox(height: verticalPadding),
+              // ...add any other splash content here, using responsive sizing...
             ],
           ),
         ),
