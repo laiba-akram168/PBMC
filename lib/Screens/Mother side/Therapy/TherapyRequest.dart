@@ -36,7 +36,7 @@ class TherapyRequestScreen extends StatefulWidget {
 }
 
 class _TherapyRequestScreenState extends State<TherapyRequestScreen>
-    with  TickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _message = TextEditingController();
   bool _attachPrescription = false;
   final _prescNotes = TextEditingController();
@@ -50,7 +50,6 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
   bool _isWaiting = false;
   String? _requestId;
   StreamSubscription<DocumentSnapshot>? _requestSubscription;
-
 
   late AnimationController _fadeController;
   late AnimationController _cardScaleController;
@@ -80,6 +79,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
 
     _initAnimations();
   }
+
   void _selectMethod(String method) {
     setState(() {
       _method = method;
@@ -102,15 +102,16 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-    _cardScaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.95, end: 1.05), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 1),
-    ]).animate(
-      CurvedAnimation(
-        parent: _cardScaleController,
-        curve: Curves.elasticOut,
-      ),
-    );
+    _cardScaleAnimation =
+        TweenSequence<double>([
+          TweenSequenceItem(tween: Tween(begin: 0.95, end: 1.05), weight: 1),
+          TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 1),
+        ]).animate(
+          CurvedAnimation(
+            parent: _cardScaleController,
+            curve: Curves.elasticOut,
+          ),
+        );
 
     // Submit button animation
     _submitButtonController = AnimationController(
@@ -118,10 +119,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       duration: const Duration(milliseconds: 1500),
     );
     _submitButtonAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _submitButtonController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _submitButtonController, curve: Curves.easeInOut),
     );
     _submitButtonColorAnimation = ColorTween(
       begin: PBMCTheme.primaryColor.withOpacity(0.5),
@@ -134,10 +132,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       duration: const Duration(milliseconds: 2000),
     )..repeat(reverse: true);
     _waitingAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _waitingController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _waitingController, curve: Curves.easeInOut),
     );
 
     // Pulse animation for waiting screen
@@ -146,10 +141,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       duration: const Duration(milliseconds: 1500),
     )..repeat(reverse: true);
     _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(
-        parent: _pulseController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
     // Breathing animation for form elements
@@ -158,10 +150,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       duration: const Duration(milliseconds: 3000),
     )..repeat(reverse: true);
     _breathingAnimation = Tween<double>(begin: 0.998, end: 1.002).animate(
-      CurvedAnimation(
-        parent: _breathingController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOut),
     );
 
     // Start animations
@@ -182,35 +171,36 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
         .doc(_requestId)
         .snapshots()
         .listen((snapshot) {
-      if (snapshot.exists) {
-        final status = snapshot.data()?['status'] as String?;
-        if (status != 'pending') {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.pushReplacement(
-              context,
-              PageRouteBuilder(
-                pageBuilder: (_, __, ___) => RequestStatusScreen(requestId: _requestId!),
-                transitionsBuilder: (_, animation, __, child) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.9, end: 1.0).animate(
-                        CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOutQuart,
+          if (snapshot.exists) {
+            final status = snapshot.data()?['status'] as String?;
+            if (status != 'pending') {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                Navigator.pushReplacement(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (_, __, ___) =>
+                        RequestStatusScreen(requestId: _requestId!),
+                    transitionsBuilder: (_, animation, __, child) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween<double>(begin: 0.9, end: 1.0).animate(
+                            CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutQuart,
+                            ),
+                          ),
+                          child: child,
                         ),
-                      ),
-                      child: child,
-                    ),
-                  );
-                },
-                transitionDuration: const Duration(milliseconds: 800),
-              ),
-            );
-          });
-        }
-      }
-    });
+                      );
+                    },
+                    transitionDuration: const Duration(milliseconds: 800),
+                  ),
+                );
+              });
+            }
+          }
+        });
   }
 
   @override
@@ -246,19 +236,28 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
     if (_pickedBytes == null) return;
     setState(() => _uploading = true);
     try {
-      final uri = Uri.parse('https://api.cloudinary.com/v1_1/ddanhevqe/auto/upload');
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/ddanhevqe/auto/upload',
+      );
       final req = http.MultipartRequest('POST', uri);
       req.fields['upload_preset'] = 'pbmc_unsigned';
       req.fields['folder'] = 'therapy/prescriptions';
-      req.files.add(http.MultipartFile.fromBytes(
-        'file',
-        _pickedBytes!,
-        filename: _pickedName ?? 'file.bin',
-        contentType: MediaType.parse(lookupMimeType(_pickedName ?? 'file.bin') ?? 'application/octet-stream'),
-      ));
+      req.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          _pickedBytes!,
+          filename: _pickedName ?? 'file.bin',
+          contentType: MediaType.parse(
+            lookupMimeType(_pickedName ?? 'file.bin') ??
+                'application/octet-stream',
+          ),
+        ),
+      );
       final resp = await http.Response.fromStream(await req.send());
       if (resp.statusCode == 200) {
-        final url = RegExp(r'"secure_url":"([^"]+)"').firstMatch(resp.body)?.group(1)?.replaceAll(r'\/', '/');
+        final url = RegExp(
+          r'"secure_url":"([^"]+)"',
+        ).firstMatch(resp.body)?.group(1)?.replaceAll(r'\/', '/');
         setState(() => _uploadedUrl = url);
       } else {
         _showErrorSnackbar('Upload failed: ${resp.statusCode}');
@@ -323,6 +322,7 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
       final t = DateFormat('h:mm a').parse(timeStr);
       return DateTime(d.year, d.month, d.day, t.hour, t.minute);
     }
+
     var start = _combine(base, startStr);
     var end = _combine(base, endStr);
     if (daysAhead == 0 && start.isBefore(now)) {
@@ -365,7 +365,8 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
 
         // 3. Call Firebase Function endpoint to send push
         final url = Uri.parse(
-            'https://asia-south1-pbmc-fd391.cloudfunctions.net/sendFcmMessage');
+          'https://asia-south1-pbmc-fd391.cloudfunctions.net/sendFcmMessage',
+        );
 
         final response = await http.post(
           url,
@@ -406,13 +407,13 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
     try {
       // Initialize local notifications
       await LocalNotify.init();
-      
+
       // Show confirmation notification to mother
       await LocalNotify.showInstant(
         title: 'Request Sent Successfully',
         body: 'Your therapy request has been sent to Dr. ${widget.doctorName}',
       );
-      
+
       print('Local confirmation notification shown to mother');
     } catch (e) {
       print('ERROR showing local notification to mother: $e');
@@ -431,7 +432,25 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
         _showErrorSnackbar('You must be logged in');
         return;
       }
-      final ref = FirebaseFirestore.instance.collection('therapy_requests').doc();
+      // Check if slot is already booked
+      final slotLabel = widget.slotLabel;
+      final doctorId = widget.doctorId;
+      final slotQuery = await FirebaseFirestore.instance
+          .collection('therapy_requests')
+          .where('doctorId', isEqualTo: doctorId)
+          .where('slotLabel', isEqualTo: slotLabel)
+          .where('status', isNotEqualTo: 'cancelled')
+          .get();
+      if (slotQuery.docs.isNotEmpty) {
+        _showErrorSnackbar(
+          'This slot is already booked. Please choose another time.',
+        );
+        setState(() => _submitting = false);
+        return;
+      }
+      final ref = FirebaseFirestore.instance
+          .collection('therapy_requests')
+          .doc();
       await ref.set({
         'id': ref.id,
         'doctorId': widget.doctorId,
@@ -448,9 +467,9 @@ class _TherapyRequestScreenState extends State<TherapyRequestScreen>
         'createdAt': FieldValue.serverTimestamp(),
       });
       // Show notification: Therapy request submitted
-print('Attempting to notify doctor on request...');
-await _notifyDoctorOnRequest();
-print('Notification process completed.');
+      print('Attempting to notify doctor on request...');
+      await _notifyDoctorOnRequest();
+      print('Notification process completed.');
       // Show local notification: Therapy request submitted
       await LocalNotify.showInstant(
         title: 'Therapy Request Sent',
@@ -461,7 +480,9 @@ print('Notification process completed.');
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Request Sent'),
-          content: const Text('Your therapy request has been sent to the doctor.'),
+          content: const Text(
+            'Your therapy request has been sent to the doctor.',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -482,7 +503,10 @@ print('Notification process completed.');
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Therapy Request', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Therapy Request',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -500,11 +524,11 @@ print('Notification process completed.');
                     AnimatedBuilder(
                       animation: _cardScaleAnimation,
                       builder: (context, child) {
-                        final safeScale = _cardScaleAnimation.value.clamp(0.0, 1.0);
-                        return Transform.scale(
-                          scale: safeScale,
-                          child: child,
+                        final safeScale = _cardScaleAnimation.value.clamp(
+                          0.0,
+                          1.0,
                         );
+                        return Transform.scale(scale: safeScale, child: child);
                       },
                       child: _buildDoctorInfoCard(),
                     ),
@@ -569,19 +593,15 @@ print('Notification process completed.');
                 child: ClipOval(
                   child: widget.doctorImage.isNotEmpty
                       ? Image.network(
-                    widget.doctorImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.person,
-                      size: 40,
-                      color: Colors.white,
-                    ),
-                  )
-                      : const Icon(
-                    Icons.person,
-                    size: 40,
-                    color: Colors.white,
-                  ),
+                          widget.doctorImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.person,
+                            size: 40,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.person, size: 40, color: Colors.white),
                 ),
               ),
             ),
@@ -601,15 +621,16 @@ print('Notification process completed.');
                   const SizedBox(height: 6),
                   Text(
                     'Selected: ${widget.slotLabel}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.white70,
-                    ),
+                    style: const TextStyle(fontSize: 15, color: Colors.white70),
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(Icons.monetization_on, size: 18, color: PBMCTheme.primaryColor),
+                      Icon(
+                        Icons.monetization_on,
+                        size: 18,
+                        color: PBMCTheme.primaryColor,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'Rs ${widget.fee.toStringAsFixed(0)}',
@@ -667,7 +688,11 @@ print('Notification process completed.');
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 20, color: _method == value ? Colors.white : PBMCTheme.primaryColor),
+            Icon(
+              icon,
+              size: 20,
+              color: _method == value ? Colors.white : PBMCTheme.primaryColor,
+            ),
             const SizedBox(width: 8),
             Text(
               label,
@@ -723,7 +748,8 @@ print('Notification process completed.');
               maxLines: 5,
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                hintText: 'Please describe your problem or any notes for the doctor...',
+                hintText:
+                    'Please describe your problem or any notes for the doctor...',
                 hintStyle: const TextStyle(color: Colors.white54),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -802,10 +828,7 @@ print('Notification process completed.');
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              side: BorderSide(
-                color: PBMCTheme.primaryColor,
-                width: 1.5,
-              ),
+              side: BorderSide(color: PBMCTheme.primaryColor, width: 1.5),
               backgroundColor: Colors.transparent,
             ),
             child: Row(
@@ -845,10 +868,7 @@ print('Notification process completed.');
                 Expanded(
                   child: Text(
                     _pickedName!,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Colors.white,
-                    ),
+                    style: const TextStyle(fontSize: 16, color: Colors.white),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -881,10 +901,7 @@ print('Notification process completed.');
               ),
               child: const Text(
                 'Upload File',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -976,8 +993,9 @@ print('Notification process completed.');
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: PBMCTheme.primaryColor
-                      .withOpacity(0.3 * _submitButtonAnimation.value),
+                  color: PBMCTheme.primaryColor.withOpacity(
+                    0.3 * _submitButtonAnimation.value,
+                  ),
                   blurRadius: 15,
                   spreadRadius: 3,
                 ),
@@ -998,20 +1016,22 @@ print('Notification process completed.');
                 ),
                 child: _submitting
                     ? SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    valueColor: const AlwaysStoppedAnimation(Colors.white),
-                  ),
-                )
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: const AlwaysStoppedAnimation(
+                            Colors.white,
+                          ),
+                        ),
+                      )
                     : const Text(
-                  'SEND REQUEST',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                        'SEND REQUEST',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ),

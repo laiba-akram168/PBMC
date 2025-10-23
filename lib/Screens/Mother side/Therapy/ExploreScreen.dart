@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'Details.dart';
 import 'TherapyRequest.dart';
+import 'package:intl/intl.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -44,13 +45,10 @@ class _ExploreScreenState extends State<ExploreScreen>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-    _searchAnimation = Tween<Offset>(
-      begin: const Offset(0, -0.5),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _searchController,
-      curve: Curves.easeOutBack,
-    ));
+    _searchAnimation =
+        Tween<Offset>(begin: const Offset(0, -0.5), end: Offset.zero).animate(
+          CurvedAnimation(parent: _searchController, curve: Curves.easeOutBack),
+        );
 
     _cardStaggerController = AnimationController(
       vsync: this,
@@ -81,8 +79,10 @@ class _ExploreScreenState extends State<ExploreScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Explore Psychiatrists',
-            style: TextStyle(color: Colors.white, fontSize: 20)),
+        title: const Text(
+          'Explore Psychiatrists',
+          style: TextStyle(color: Colors.white, fontSize: 20),
+        ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         centerTitle: true,
@@ -111,8 +111,10 @@ class _ExploreScreenState extends State<ExploreScreen>
                       decoration: InputDecoration(
                         hintText: 'Search psychiatrist by name or hospital...',
                         hintStyle: const TextStyle(color: Colors.white70),
-                        prefixIcon:
-                        const Icon(Icons.search, color: Colors.white70),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          color: Colors.white70,
+                        ),
                         filled: true,
                         fillColor: Colors.white.withOpacity(0.2),
                         border: OutlineInputBorder(
@@ -120,7 +122,9 @@ class _ExploreScreenState extends State<ExploreScreen>
                           borderSide: BorderSide.none,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
-                            vertical: 14, horizontal: 16),
+                          vertical: 14,
+                          horizontal: 16,
+                        ),
                       ),
                       style: const TextStyle(color: Colors.white),
                       onChanged: (v) =>
@@ -146,11 +150,11 @@ class _ExploreScreenState extends State<ExploreScreen>
                       final m = d.data() as Map<String, dynamic>;
                       final spec1 = (m['specialty'] ?? '').toString();
                       final spec2 = (m['speciality'] ?? '').toString();
-                      final isPsych = spec1 == 'Psychiatrist' ||
-                          spec2 == 'Psychiatrist';
+                      final isPsych =
+                          spec1 == 'Psychiatrist' || spec2 == 'Psychiatrist';
                       if (!isPsych) return false;
-                      final text =
-                      '${m['name'] ?? ''} ${m['hospital'] ?? ''}'.toLowerCase();
+                      final text = '${m['name'] ?? ''} ${m['hospital'] ?? ''}'
+                          .toLowerCase();
                       return text.contains(_search);
                     }).toList();
 
@@ -185,9 +189,10 @@ class _ExploreScreenState extends State<ExploreScreen>
 
                     if (psychs.isEmpty) {
                       return const Center(
-                        child: Text('No psychiatrists found.',
-                            style:
-                            TextStyle(color: Colors.white70, fontSize: 16)),
+                        child: Text(
+                          'No psychiatrists found.',
+                          style: TextStyle(color: Colors.white70, fontSize: 16),
+                        ),
                       );
                     }
 
@@ -203,13 +208,13 @@ class _ExploreScreenState extends State<ExploreScreen>
                         return AnimatedBuilder(
                           animation: _cardAnimations[i],
                           builder: (context, child) {
+                            final opacity = _cardAnimations[i].value.clamp(
+                              0.0,
+                              1.0,
+                            );
                             return Transform.translate(
-                              offset: Offset(
-                                  0, 50 * (1 - _cardAnimations[i].value)),
-                              child: Opacity(
-                                opacity: _cardAnimations[i].value,
-                                child: child,
-                              ),
+                              offset: Offset(0, 50 * (1 - opacity)),
+                              child: Opacity(opacity: opacity, child: child),
                             );
                           },
                           child: _buildDoctorCard(psychs[i]),
@@ -238,7 +243,7 @@ class _ExploreScreenState extends State<ExploreScreen>
       'profileImage',
       'profilePic',
       'avatar',
-      'image'
+      'image',
     ]);
 
     return FutureBuilder<_PsychiatristJoin>(
@@ -270,8 +275,15 @@ class _ExploreScreenState extends State<ExploreScreen>
   }
 
   Future<_PsychiatristJoin> _loadPsychiatristJoin(
-      String doctorId, Map<String, dynamic> doctorsMap) async {
-    final collNames = ['Psychiatrist', 'psychiatrist', 'Psychiatrists', 'psychiatrists'];
+    String doctorId,
+    Map<String, dynamic> doctorsMap,
+  ) async {
+    final collNames = [
+      'Psychiatrist',
+      'psychiatrist',
+      'Psychiatrists',
+      'psychiatrists',
+    ];
     DocumentSnapshot? found;
     DocumentReference? foundRef;
 
@@ -315,7 +327,7 @@ class _ExploreScreenState extends State<ExploreScreen>
         'profileImage',
         'profilePic',
         'avatar',
-        'image'
+        'image',
       ]);
 
       final candidates = [
@@ -339,11 +351,13 @@ class _ExploreScreenState extends State<ExploreScreen>
           for (final d in sub.docs) {
             final mm = d.data();
             final day = (mm['day'] ?? '').toString();
-            final times = _normalizeSlots(mm['slots'] ??
-                mm['times'] ??
-                mm['available'] ??
-                mm['hours'] ??
-                mm['timeSlots']);
+            final times = _normalizeSlots(
+              mm['slots'] ??
+                  mm['times'] ??
+                  mm['available'] ??
+                  mm['hours'] ??
+                  mm['timeSlots'],
+            );
             if (day.isNotEmpty && times.isNotEmpty) {
               agg[day] = times;
             }
@@ -354,8 +368,9 @@ class _ExploreScreenState extends State<ExploreScreen>
     }
 
     if (availability.isEmpty) {
-      final fallback =
-      _extractAvailability(doctorsMap['availability'] ?? doctorsMap['timeSlots']);
+      final fallback = _extractAvailability(
+        doctorsMap['availability'] ?? doctorsMap['timeSlots'],
+      );
       if (fallback.isNotEmpty) availability = fallback;
     }
     if (photoUrl.isEmpty) {
@@ -366,12 +381,15 @@ class _ExploreScreenState extends State<ExploreScreen>
         'profileImage',
         'profilePic',
         'avatar',
-        'image'
+        'image',
       ]);
     }
 
     return _PsychiatristJoin(
-        fee: fee, availability: availability, photoUrl: photoUrl);
+      fee: fee,
+      availability: availability,
+      photoUrl: photoUrl,
+    );
   }
 
   /// --- AVAILABILITY PARSING & FORMATTING ---
@@ -390,7 +408,11 @@ class _ExploreScreenState extends State<ExploreScreen>
         if (e is Map<String, dynamic>) {
           final day = (e['day'] ?? '').toString();
           final slotsRaw =
-              e['timeSlots'] ?? e['slots'] ?? e['times'] ?? e['available'] ?? e['hours'];
+              e['timeSlots'] ??
+              e['slots'] ??
+              e['times'] ??
+              e['available'] ??
+              e['hours'];
           final times = _normalizeSlots(slotsRaw);
           if (day.isNotEmpty && times.isNotEmpty) {
             result[day] = times;
@@ -495,7 +517,10 @@ class _ExploreScreenState extends State<ExploreScreen>
       if (h is String) h = int.tryParse(h) ?? 0;
       if (m is String) m = int.tryParse(m) ?? 0;
 
-      String p = (v['period'] ?? v['ampm'] ?? '').toString().toUpperCase().trim();
+      String p = (v['period'] ?? v['ampm'] ?? '')
+          .toString()
+          .toUpperCase()
+          .trim();
 
       if (p.isEmpty) {
         // infer AM/PM from 24h value
@@ -546,8 +571,10 @@ class _ExploreScreenState extends State<ExploreScreen>
     }
 
     // single time "9:00 AM" -> "09:00 AM"
-    final timeMatch =
-    RegExp(r'^\d{1,2}:\d{2}\s*[AP]M$', caseSensitive: false).firstMatch(trimmed);
+    final timeMatch = RegExp(
+      r'^\d{1,2}:\d{2}\s*[AP]M$',
+      caseSensitive: false,
+    ).firstMatch(trimmed);
     if (timeMatch != null) return _forcePad(trimmed.toUpperCase());
 
     return trimmed;
@@ -590,8 +617,11 @@ class _DoctorCardSkeleton extends StatelessWidget {
   final String name;
   final String hospital;
   final String imageUrl;
-  const _DoctorCardSkeleton(
-      {required this.name, required this.hospital, required this.imageUrl});
+  const _DoctorCardSkeleton({
+    required this.name,
+    required this.hospital,
+    required this.imageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -601,9 +631,10 @@ class _DoctorCardSkeleton extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 4))
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Padding(
@@ -616,8 +647,9 @@ class _DoctorCardSkeleton extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 28,
-                  foregroundImage:
-                  imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
+                  foregroundImage: imageUrl.isNotEmpty
+                      ? NetworkImage(imageUrl)
+                      : null,
                   child: const Icon(Icons.person),
                 ),
                 const SizedBox(width: 12),
@@ -625,9 +657,13 @@ class _DoctorCardSkeleton extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name,
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(hospital.isNotEmpty ? hospital : 'Psychiatrist'),
                       const SizedBox(height: 12),
@@ -639,8 +675,10 @@ class _DoctorCardSkeleton extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            const Text('Loading fee & availability...',
-                style: TextStyle(color: Colors.black54)),
+            const Text(
+              'Loading fee & availability...',
+              style: TextStyle(color: Colors.black54),
+            ),
           ],
         ),
       ),
@@ -683,8 +721,10 @@ class _DoctorCardState extends State<_DoctorCard>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    _expandAnimation =
-        CurvedAnimation(parent: _expandController, curve: Curves.easeInOut);
+    _expandAnimation = CurvedAnimation(
+      parent: _expandController,
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
@@ -693,11 +733,59 @@ class _DoctorCardState extends State<_DoctorCard>
     super.dispose();
   }
 
+  Future<List<String>> _getAvailableSlots(String day) async {
+    final allSlots = widget.availability[day] ?? [];
+    final now = DateTime.now();
+    final doctorId = widget.doctorId;
+    // Query booked slots for this doctor and day
+    final booked = await FirebaseFirestore.instance
+        .collection('therapy_requests')
+        .where('doctorId', isEqualTo: doctorId)
+        .where('slotLabel', isGreaterThanOrEqualTo: day)
+        .get();
+    final bookedSlots = booked.docs
+        .map((d) => d['slotLabel'] as String? ?? '')
+        .toSet();
+    // Only show slots that are not booked and not in the past
+    return allSlots.where((slot) {
+      final slotLabel = '$day $slot';
+      if (bookedSlots.contains(slotLabel)) return false;
+      // Parse time
+      try {
+        final slotTime = _parseSlotDateTime(day, slot);
+        if (slotTime.isBefore(now)) return false;
+      } catch (_) {}
+      return true;
+    }).toList();
+  }
+
+  DateTime _parseSlotDateTime(String day, String slot) {
+    // Example: "Monday 09:00 AM" or "Monday 09:00 AM – 10:00 AM"
+    final weekDays = {
+      'Monday': 1,
+      'Tuesday': 2,
+      'Wednesday': 3,
+      'Thursday': 4,
+      'Friday': 5,
+      'Saturday': 6,
+      'Sunday': 7,
+    };
+    final now = DateTime.now();
+    final weekday = weekDays[day] ?? now.weekday;
+    final today = DateTime(now.year, now.month, now.day);
+    final daysAhead = (weekday - now.weekday) % 7;
+    final base = today.add(Duration(days: daysAhead));
+    final timeStr = slot.split('–').first.trim().split(' ').take(2).join(' ');
+    return DateFormat('h:mm a')
+        .parse(timeStr)
+        .copyWith(year: base.year, month: base.month, day: base.day);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final timesForSelectedDay = (selectedDay == null)
-        ? const <String>[]
-        : (widget.availability[selectedDay] ?? const <String>[]);
+    final timesForSelectedDayFuture = (selectedDay == null)
+        ? Future.value(const <String>[])
+        : _getAvailableSlots(selectedDay!);
 
     return AnimatedBuilder(
       animation: _expandAnimation,
@@ -709,12 +797,15 @@ class _DoctorCardState extends State<_DoctorCard>
               color: Colors.white.withOpacity(0.1),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                  color: PBMCTheme.primaryColor.withOpacity(0.3), width: 1),
+                color: PBMCTheme.primaryColor.withOpacity(0.3),
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 15,
-                    spreadRadius: 2),
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 15,
+                  spreadRadius: 2,
+                ),
               ],
             ),
             child: Padding(
@@ -753,19 +844,19 @@ class _DoctorCardState extends State<_DoctorCard>
                             child: ClipOval(
                               child: widget.doctorImage.isNotEmpty
                                   ? Image.network(
-                                widget.doctorImage,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.person,
-                                  size: 30,
-                                  color: Colors.white,
-                                ),
-                              )
+                                      widget.doctorImage,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.person,
+                                        size: 30,
+                                        color: Colors.white,
+                                      ),
+                                    )
                                   : const Icon(
-                                Icons.person,
-                                size: 30,
-                                color: Colors.white,
-                              ),
+                                      Icons.person,
+                                      size: 30,
+                                      color: Colors.white,
+                                    ),
                             ),
                           ),
                         ),
@@ -774,11 +865,14 @@ class _DoctorCardState extends State<_DoctorCard>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(widget.doctorName,
-                                  style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white)),
+                              Text(
+                                widget.doctorName,
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 widget.doctorHospital.isNotEmpty
@@ -789,9 +883,11 @@ class _DoctorCardState extends State<_DoctorCard>
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Icon(Icons.monetization_on,
-                                      size: 16,
-                                      color: PBMCTheme.primaryColor),
+                                  Icon(
+                                    Icons.monetization_on,
+                                    size: 16,
+                                    color: PBMCTheme.primaryColor,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Rs ${widget.fee.toStringAsFixed(0)}',
@@ -811,13 +907,19 @@ class _DoctorCardState extends State<_DoctorCard>
                   ),
                   const SizedBox(height: 16),
 
-                  const Text('Select day',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w600, color: Colors.white)),
+                  const Text(
+                    'Select day',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   if (widget.availability.isEmpty)
-                    const Text('No availability found',
-                        style: TextStyle(color: Colors.white))
+                    const Text(
+                      'No availability found',
+                      style: TextStyle(color: Colors.white),
+                    )
                   else
                     Wrap(
                       spacing: 8,
@@ -842,47 +944,75 @@ class _DoctorCardState extends State<_DoctorCard>
                         );
                       }).toList(),
                     ),
-                  if (timesForSelectedDay.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    const Text('Select time',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, color: Colors.white)),
-                    const SizedBox(height: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: timesForSelectedDay.map((timeSlot) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: ChoiceChip(
-                            label: Text(
-                              timeSlot,
+                  FutureBuilder<List<String>>(
+                    future: timesForSelectedDayFuture,
+                    builder: (context, snap) {
+                      final timesForSelectedDay = snap.data ?? [];
+                      if (selectedDay != null &&
+                          timesForSelectedDay.isNotEmpty) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Select time',
                               style: TextStyle(
-                                fontSize: 14,
-                                color: selectedTime == timeSlot
-                                    ? Colors.white
-                                    : Colors.black,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
                               ),
                             ),
-                            selected: selectedTime == timeSlot,
-                            onSelected: (sel) {
-                              setState(() {
-                                selectedTime = sel ? timeSlot : null;
-                                _expandController.forward(from: 0);
-                              });
-                            },
-                            selectedColor: PBMCTheme.primaryColor,
-                            backgroundColor: Colors.white.withOpacity(0.2),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              side: BorderSide(
-                                color: Colors.white.withOpacity(0.3),
-                              ),
+                            const SizedBox(height: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: timesForSelectedDay.map((timeSlot) {
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: ChoiceChip(
+                                    label: Text(
+                                      timeSlot,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: selectedTime == timeSlot
+                                            ? Colors.white
+                                            : Colors.black,
+                                      ),
+                                    ),
+                                    selected: selectedTime == timeSlot,
+                                    onSelected: (sel) {
+                                      setState(() {
+                                        selectedTime = sel ? timeSlot : null;
+                                        _expandController.forward(from: 0);
+                                      });
+                                    },
+                                    selectedColor: PBMCTheme.primaryColor,
+                                    backgroundColor: Colors.white.withOpacity(
+                                      0.2,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                        color: Colors.white.withOpacity(0.3),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
                             ),
+                          ],
+                        );
+                      }
+                      if (selectedDay != null && timesForSelectedDay.isEmpty) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            'No available slots for this day',
+                            style: TextStyle(color: Colors.white),
                           ),
                         );
-                      }).toList(),
-                    ),
-                  ],
+                      }
+                      return const SizedBox();
+                    },
+                  ),
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -890,35 +1020,37 @@ class _DoctorCardState extends State<_DoctorCard>
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PBMCTheme.primaryColor,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                       onPressed: (selectedDay != null && selectedTime != null)
                           ? () {
-                        final slotLabel = '$selectedDay $selectedTime';
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TherapyRequestScreen(
-                              doctorId: widget.doctorId,
-                              doctorName: widget.doctorName,
-                              doctorImage: widget.doctorImage,
-                              fee: widget.fee,
-                              slotLabel: slotLabel,
-                            ),
-                          ),
-                        );
-                      }
+                              final slotLabel = '$selectedDay $selectedTime';
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => TherapyRequestScreen(
+                                    doctorId: widget.doctorId,
+                                    doctorName: widget.doctorName,
+                                    doctorImage: widget.doctorImage,
+                                    fee: widget.fee,
+                                    slotLabel: slotLabel,
+                                  ),
+                                ),
+                              );
+                            }
                           : null,
                       child: const Text(
                         'Book Session',
                         style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white),
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  )
+                  ),
                 ],
               ),
             ),

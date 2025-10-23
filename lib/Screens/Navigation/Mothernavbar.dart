@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import 'package:pbmc/service/chat_api.dart';
 import '../Mother side/Marketplace/Marketplace.dart';
 import '../Mother side/Mother/Mother_Dashboard.dart';
 import '../Mother side/Mother/chatbot_screen.dart';
@@ -34,25 +33,12 @@ class _MotherDashboardState extends State<MotherDashboard> {
   void initState() {
     super.initState();
     // Setup ChatApi with baseUrl and user ID
-    final chatApi = ChatApi(
-      // For web testing:
-      // baseUrl: 'http://127.0.0.1:8000',
-
-      // For Android emulator (10.0.2.2 routes to host's 127.0.0.1):
-      baseUrl: 'http://10.0.2.2:8000',
-
-      // Production:
-      // baseUrl: 'https://pbmc-chatbot-api.onrender.com',
-
-      userId: widget.userId,
-      weeksPostpartum: null, // Set this if you have the data available
-    );
 
     _screens = <Widget>[
       Dashboard(),
       MotherTherapyHomeScreen(),
       PostpartumMarketplace(),
-      ChatbotScreen(api: chatApi),
+      PpdChatScreen(),
       MotherProfileScreen(
         userId: widget.userId,
         email: widget.email,

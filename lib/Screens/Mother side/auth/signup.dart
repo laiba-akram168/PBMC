@@ -5,8 +5,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:pbmc/Screens/Mother%20side/Mother/profile_screen.dart';
 import '../../../constants/pbmc_theme.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'login.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -26,15 +29,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final FocusNode _emailFocusNode = FocusNode();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
 
   @override
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
+    _emailFocusNode.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -51,10 +57,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final userCredential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+      final userCredential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+          );
 
       final user = userCredential.user;
       if (user == null) throw Exception("User creation failed");
@@ -82,10 +89,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => MotherProfileScreen(
-            userId: user.uid,
-            email: user.email ?? '',
-          ),
+          builder: (_) =>
+              MotherProfileScreen(userId: user.uid, email: user.email ?? ''),
         ),
       );
     } on FirebaseAuthException catch (e) {
@@ -104,7 +109,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
 
   Future<void> sendEmailViaEmailJS({
     required String firstName,
@@ -128,7 +132,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           'firstName': firstName,
           'lastName': lastName,
           'email': email,
-        }
+        },
       }),
     );
 
@@ -139,6 +143,168 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
+  // Create or update Firestore user record after social login
+  Future<void> _createOrUpdateUserFromAuth(User user) async {
+    if (user == null) return;
+    final parts = (user.displayName ?? '').split(' ');
+    final first = parts.isNotEmpty
+        ? parts.first
+        : _firstNameController.text.trim();
+    final last = parts.length > 1
+        ? parts.sublist(1).join(' ')
+        : _lastNameController.text.trim();
+
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'firstName': first,
+      'lastName': last,
+      'email': user.email ?? '',
+      'phone': user.phoneNumber ?? _phoneController.text.trim(),
+      'role': 'mother',
+      'uid': user.uid,
+      'createdAt': Timestamp.now(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() => _isLoading = true);
+    try {
+      final userCred = await FirebaseAuth.instance.signInWithProvider(
+        GoogleAuthProvider(),
+      );
+      final user = userCred.user;
+      if (user != null) {
+        await _createOrUpdateUserFromAuth(user);
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                MotherProfileScreen(userId: user.uid, email: user.email ?? ''),
+          ),
+        );
+      }
+    } catch (e) {
+      _showSnackbar('Google sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithFacebook() async {
+    setState(() => _isLoading = true);
+    try {
+      final userCred = await FirebaseAuth.instance.signInWithProvider(
+        FacebookAuthProvider(),
+      );
+      final user = userCred.user;
+      if (user != null) {
+        await _createOrUpdateUserFromAuth(user);
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                MotherProfileScreen(userId: user.uid, email: user.email ?? ''),
+          ),
+        );
+      }
+    } catch (e) {
+      _showSnackbar('Facebook sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithPhone() async {
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) {
+      _showSnackbar('Please enter a phone number first');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: phone,
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          // Auto-retrieval or instant validation
+          final userCredential = await FirebaseAuth.instance
+              .signInWithCredential(credential);
+          final user = userCredential.user;
+          if (user != null) {
+            await _createOrUpdateUserFromAuth(user);
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MotherProfileScreen(
+                  userId: user.uid,
+                  email: user.email ?? '',
+                ),
+              ),
+            );
+          }
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          _showSnackbar('Phone verification failed: ${e.message}');
+        },
+        codeSent: (String verificationId, int? resendToken) async {
+          // Ask user for the SMS code
+          final smsController = TextEditingController();
+          final submitted = await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => AlertDialog(
+              title: const Text('Enter SMS code'),
+              content: TextField(
+                controller: smsController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(hintText: 'SMS code'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Verify'),
+                ),
+              ],
+            ),
+          );
+
+          if (submitted == true) {
+            final smsCode = smsController.text.trim();
+            final credential = PhoneAuthProvider.credential(
+              verificationId: verificationId,
+              smsCode: smsCode,
+            );
+
+            final userCredential = await FirebaseAuth.instance
+                .signInWithCredential(credential);
+            final user = userCredential.user;
+            if (user != null) {
+              await _createOrUpdateUserFromAuth(user);
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MotherProfileScreen(
+                    userId: user.uid,
+                    email: user.email ?? '',
+                  ),
+                ),
+              );
+            }
+          }
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {},
+      );
+    } catch (e) {
+      _showSnackbar('Phone sign-in failed: ${e.toString()}');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   void _showSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -153,410 +319,535 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        body: PBMCTheme.buildBackground(
-          child: Form(
-            key: _formKey,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Logo/Title
-                  Text(
-                    "Create Account",
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
+      body: PBMCTheme.buildBackground(
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Logo/Title - Cleaner design
+                const SizedBox(height: 40),
+                Text(
+                  "Create Account",
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Join our community today",
+                  style: GoogleFonts.poppins(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // Name Fields - Cleaner layout
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildCleanTextFormField(
+                        "First Name",
+                        controller: _firstNameController,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your first name';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Join our community today",
-                    style: GoogleFonts.poppins(
-                      color: Colors.white70,
-                      fontSize: 14,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildCleanTextFormField(
+                        "Last Name",
+                        controller: _lastNameController,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your last name';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-                  // Name Fields
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildTextFormField(
-                          "First Name",
-                          controller: _firstNameController,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter your first name';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: _buildTextFormField(
-                          "Last Name",
-                          controller: _lastNameController,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter your last name';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
+                // Email Field
+                _buildCleanTextFormField(
+                  "Email",
+                  controller: _emailController,
+                  focusNode: _emailFocusNode,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your email';
+                    }
+                    if (!RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                    ).hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
 
-                  // Email Field
-                  _buildTextFormField(
-                    "Email",
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(
-                          value)) {
-                        return 'Please enter a valid email';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                // Phone Field
+                _buildCleanTextFormField(
+                  "Phone Number",
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your phone number';
+                    }
+                    if (value.length < 10) {
+                      return 'Phone number must be at least 10 digits';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
 
-                  // Phone Field
-                  _buildTextFormField(
-                    "Phone Number",
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your phone number';
-                      }
-                      if (value.length < 10) {
-                        return 'Phone number must be at least 10 digits';
-                      }
-                      return null;
-                    },
+                // Password Fields
+                _buildCleanPasswordFormField(
+                  "Password",
+                  _hidePassword,
+                  _passwordController,
+                  () => setState(() => _hidePassword = !_hidePassword),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a password';
+                    }
+                    if (value.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildCleanPasswordFormField(
+                  "Confirm Password",
+                  _hideConfirmPassword,
+                  _confirmPasswordController,
+                  () => setState(
+                    () => _hideConfirmPassword = !_hideConfirmPassword,
                   ),
-                  const SizedBox(height: 16),
+                  validator: (value) {
+                    if (value != _passwordController.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
 
-                  // Password Fields
-                  _buildPasswordFormField(
-                    "Password",
-                    _hidePassword,
-                    _passwordController,
-                        () => setState(() => _hidePassword = !_hidePassword),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter a password';
-                      }
-                      if (value.length < 6) {
-                        return 'Password must be at least 6 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  _buildPasswordFormField(
-                    "Confirm Password",
-                    _hideConfirmPassword,
-                    _confirmPasswordController,
-                        () =>
-                        setState(() =>
-                        _hideConfirmPassword = !_hideConfirmPassword),
-                    validator: (value) {
-                      if (value != _passwordController.text) {
-                        return 'Passwords do not match';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Theme(
-                        data: Theme.of(context).copyWith(
-                          unselectedWidgetColor: Colors.white,
-                        ),
-                        child: Checkbox(
-                          value: _isAgreed,
-                          onChanged: (value) =>
-                              setState(() => _isAgreed = value ?? false),
-                          activeColor: const Color(0xFF6F5792),
-                          checkColor: Colors.white,
-                          side: const BorderSide(color: Colors.white),
-                          materialTapTargetSize: MaterialTapTargetSize
-                              .shrinkWrap,
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: RichText(
-                            text: TextSpan(
-                              style: const TextStyle(
-                                  color: Colors.white70, fontSize: 14),
-                              children: [
-                                const TextSpan(
-                                  text: 'I agree to the ',
-                                  style: TextStyle(color: Colors.white),
-                                ),
-                                TextSpan(
-                                  text: 'Terms & Conditions',
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFFFFF),
-                                    fontWeight: FontWeight.bold,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      // Navigate to terms screen
-                                    },
-                                ),
-                                const TextSpan(text: ' and '),
-                                TextSpan(
-                                  text: 'Privacy Policy',
-                                  style: const TextStyle(
-                                    color: Color(0xFF9E85C4),
-                                    fontWeight: FontWeight.bold,
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                  recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      // Navigate to privacy policy screen
-                                    },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Sign Up Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _signUp,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF9E85C4),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      margin: const EdgeInsets.only(top: 2, right: 12),
+                      child: Checkbox(
+                        value: _isAgreed,
+                        onChanged: (value) =>
+                            setState(() => _isAgreed = value ?? false),
+                        activeColor: const Color(0xFF9E85C4),
+                        checkColor: Colors.white,
+                        side: const BorderSide(color: Colors.white70),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 2,
-                        shadowColor: Colors.black.withOpacity(0.2),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: Colors.white,
-                        ),
-                      )
-                          : Text(
-                        "SIGN UP",
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Already have an account
-                  Text.rich(
-                    TextSpan(
-                      text: "Already have an account? ",
-                      style: const TextStyle(color: Colors.white70),
-                      children: [
-                        WidgetSpan(
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => const LoginScreen()),
-                              );
-                            },
-                            child: const Text(
-                              "Sign In",
-                              style: TextStyle(
-                                color: Color(0xFF9E85C4),
-                                fontWeight: FontWeight.bold,
-                                decoration: TextDecoration.underline,
-                              ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: RichText(
+                          text: TextSpan(
+                            style: GoogleFonts.poppins(
+                              color: Colors.white70,
+                              fontSize: 13,
                             ),
+                            children: [
+                              const TextSpan(text: 'I agree to the '),
+                              TextSpan(
+                                text: 'Terms & Conditions',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                  decoration: TextDecoration.underline,
+                                ),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () {
+                                    // Navigate to terms screen
+                                  },
+                              ),
+                              const TextSpan(text: ' and '),
+                              TextSpan(
+                                text: 'Privacy Policy',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                  decoration: TextDecoration.underline,
+                                ),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () {
+                                    // Navigate to privacy policy screen
+                                  },
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Sign Up Button - Clean modern design
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _signUp,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF9E85C4),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(
+                            "Sign Up",
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                ),
+                const SizedBox(height: 24),
+
+                // Divider with "or" text
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(
+                        color: Colors.white.withOpacity(0.3),
+                        thickness: 1,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "or continue with",
+                        style: GoogleFonts.poppins(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: Colors.white.withOpacity(0.3),
+                        thickness: 1,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // Social sign-in buttons - stacked vertically
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildSocialButton(
+                      icon: FontAwesomeIcons.google,
+                      label: 'Continue with Google',
+                      onPressed: _isLoading ? null : _signInWithGoogle,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildSocialButton(
+                      icon: FontAwesomeIcons.facebook,
+                      label: 'Continue with Facebook',
+                      onPressed: _isLoading ? null : _signInWithFacebook,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildSocialButton(
+                      icon: FontAwesomeIcons.envelope,
+                      label: 'Use Email',
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              // focus email field to let user quickly sign up with form
+                              FocusScope.of(
+                                context,
+                              ).requestFocus(_emailFocusNode);
+                            },
+                      color: Colors.white,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildSocialButton(
+                      icon: FontAwesomeIcons.phone,
+                      label: 'Continue with Phone',
+                      onPressed: _isLoading ? null : _signInWithPhone,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 32),
+
+                // Already have an account - Cleaner design
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Already have an account? ",
+                      style: GoogleFonts.poppins(
+                        color: Colors.white70,
+                        fontSize: 14,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoginScreen(),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        "Sign In",
+                        style: GoogleFonts.poppins(
+                          color: const Color(0xFF9E85C4),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+              ],
             ),
           ),
-        )
+        ),
+      ),
     );
   }
 
-  Widget _buildTextFormField(String label, {
+  Widget _buildCleanTextFormField(
+    String label, {
     required TextEditingController controller,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    FocusNode? focusNode,
     Widget? suffixIcon,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (controller.text.isEmpty)
-                TextSpan(
-                  text: ' *',
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-            ],
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          style: const TextStyle(color: Colors.black),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFF9E85C4), width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Colors.redAccent),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Colors.redAccent, width: 2),
-            ),
-            suffixIcon: suffixIcon,
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
-          validator: validator,
+          child: TextFormField(
+            controller: controller,
+            focusNode: focusNode,
+            keyboardType: keyboardType,
+            style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFF9E85C4),
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.redAccent),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+              ),
+              suffixIcon: suffixIcon,
+            ),
+            validator: validator,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildPasswordFormField(String label,
-      bool obscureText,
-      TextEditingController controller,
-      VoidCallback onToggleVisibility, {
-        String? Function(String?)? validator,
-      }) {
+  Widget _buildCleanPasswordFormField(
+    String label,
+    bool obscureText,
+    TextEditingController controller,
+    VoidCallback onToggleVisibility, {
+    String? Function(String?)? validator,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
               ),
-              if (controller.text.isEmpty)
-                TextSpan(
-                  text: ' *',
-                  style: const TextStyle(
-                    color: Colors.red,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
             ],
           ),
-        ),
-
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          obscureText: obscureText,
-          style: const TextStyle(color: Colors.black),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFF9E85C4), width: 2),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Colors.redAccent),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Colors.redAccent, width: 2),
-            ),
-            suffixIcon: IconButton(
-              icon: Icon(
-                obscureText ? Icons.visibility_off : Icons.visibility,
-                color: Colors.grey,
+          child: TextFormField(
+            controller: controller,
+            obscureText: obscureText,
+            style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
               ),
-              onPressed: onToggleVisibility,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: Color(0xFF9E85C4),
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.redAccent),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  obscureText ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey[600],
+                  size: 20,
+                ),
+                onPressed: onToggleVisibility,
+                padding: const EdgeInsets.only(right: 8),
+              ),
             ),
+            validator: validator,
           ),
-          validator: validator,
         ),
       ],
+    );
+  }
+
+  Widget _buildSocialButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+    required Color color,
+  }) {
+    return SizedBox(
+      height: 44,
+      child: OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: color,
+          side: BorderSide(color: Colors.white.withOpacity(0.3), width: 1),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FaIcon(icon, size: 16, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

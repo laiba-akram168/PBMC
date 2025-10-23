@@ -29,8 +29,6 @@ class _MotherProfileScreenState extends State<MotherProfileScreen> with SingleTi
 
   static const String _cloudName = 'dnxnnhrag';
   static const String _uploadPreset = 'pbmc_unsigned';
-  static const String _apisecret = '*********************************';
-  static const String _apikey = '191555846732346'; //they both are not used in our code
 
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();

@@ -37,11 +37,7 @@ class _RoleSelectionState extends State<RoleSelection>
     Icons.local_hospital,
     Icons.people,
   ];
-  final List<String> _buttonLabels = [
-    "Mother",
-    "Doctor",
-    "Caretaker",
-  ];
+  final List<String> _buttonLabels = ["Mother", "Doctor", "Caretaker"];
   final List<Widget> _buttonDestinations = [
     const SignUpScreen(),
     const SpecialistRegistrationScreen(),
@@ -66,15 +62,13 @@ class _RoleSelectionState extends State<RoleSelection>
     );
 
     // Background color animation
-    _backgroundAnimation = ColorTween(
-      begin: Colors.black.withOpacity(0.2),
-      end: Colors.black.withOpacity(0.5),
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOutCirc,
-      ),
-    );
+    _backgroundAnimation =
+        ColorTween(
+          begin: Colors.black.withOpacity(0.2),
+          end: Colors.black.withOpacity(0.5),
+        ).animate(
+          CurvedAnimation(parent: _controller, curve: Curves.easeInOutCirc),
+        );
 
     // Logo animations
     _logoScaleAnimation = Tween<double>(begin: 0.7, end: 1.0).animate(
@@ -84,15 +78,13 @@ class _RoleSelectionState extends State<RoleSelection>
       ),
     );
 
-    _logoPositionAnimation = Tween<Offset>(
-      begin: const Offset(0, -0.3),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
-      ),
-    );
+    _logoPositionAnimation =
+        Tween<Offset>(begin: const Offset(0, -0.3), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.0, 0.6, curve: Curves.easeOutBack),
+          ),
+        );
 
     // Text animations
     _titleAnimation = Tween<double>(begin: 0, end: 1).animate(
@@ -121,10 +113,7 @@ class _RoleSelectionState extends State<RoleSelection>
       );
 
       _buttonSlideAnimations.add(
-        Tween<Offset>(
-          begin: const Offset(0, 0.5),
-          end: Offset.zero,
-        ).animate(
+        Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
           CurvedAnimation(
             parent: _buttonsController,
             curve: Interval(0.1 * i, 0.4 + 0.1 * i, curve: Curves.easeOutBack),
@@ -163,20 +152,23 @@ class _RoleSelectionState extends State<RoleSelection>
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 800),
         pageBuilder: (context, animation, secondaryAnimation) =>
-        _buttonDestinations[index],
+            _buttonDestinations[index],
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(1.0, 0.0);
           const end = Offset.zero;
           const curve = Curves.easeInOutQuart;
 
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
           var offsetAnimation = animation.drive(tween);
 
           return FadeTransition(
             opacity: animation,
-            child: SlideTransition(
-              position: offsetAnimation,
-              child: child,
+            child: Opacity(
+              opacity: animation.value.clamp(0.0, 1.0),
+              child: SlideTransition(position: offsetAnimation, child: child),
             ),
           );
         },
@@ -193,15 +185,15 @@ class _RoleSelectionState extends State<RoleSelection>
           body: Stack(
             children: [
               // Background with gradient overlay
-              PBMCTheme.buildBackground(
-                child: Container(),
-              ),
+              PBMCTheme.buildBackground(child: Container()),
 
               // Animated background overlay with gradient
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: _backgroundAnimation?.value ?? Colors.black.withOpacity(0.3),
+                    color:
+                        _backgroundAnimation?.value ??
+                        Colors.black.withOpacity(0.3),
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -218,131 +210,151 @@ class _RoleSelectionState extends State<RoleSelection>
               // Content
               SingleChildScrollView(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 40,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Logo with combined animations
-                      SlideTransition(
-                        position: _logoPositionAnimation,
-                        child: ScaleTransition(
-                          scale: _logoScaleAnimation,
-                          child: FadeTransition(
-                            opacity: _titleAnimation,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.white.withOpacity(0.2),
-                                    blurRadius: 30,
-                                    spreadRadius: 5,
-                                  ),
-                                ],
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(100),
-                                child: Image.asset(
-                                  'assets/splash/logo.jpg',
-                                  height: 150,
-                                  width: 150,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 30),
-
-                      // Title with fade and slight scale animation
-                      FadeTransition(
-                        opacity: _titleAnimation,
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.9, end: 1.0).animate(
-                            CurvedAnimation(
-                              parent: _controller,
-                              curve: const Interval(0.5, 0.8, curve: Curves.easeOutBack),
-                            ),
-                          ),
-                          child: RichText(
-                            text: TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: "Welcome to ",
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w300,
-                                    color: Colors.white,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: "PBMC",
-                                  style: TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    shadows: [
-                                      Shadow(
-                                        blurRadius: 15,
-                                        color: Colors.white.withOpacity(0.3),
-                                        offset: const Offset(0, 0),
+                      ...[
+                            // Logo with combined animations
+                            SlideTransition(
+                              position: _logoPositionAnimation,
+                              child: ScaleTransition(
+                                scale: _logoScaleAnimation,
+                                child: FadeTransition(
+                                  opacity: _titleAnimation,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.white.withOpacity(0.2),
+                                          blurRadius: 30,
+                                          spreadRadius: 5,
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(100),
+                                      child: Image.asset(
+                                        'assets/splash/logo.jpg',
+                                        height: 150,
+                                        width: 150,
+                                        fit: BoxFit.cover,
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-
-                      FadeTransition(
-                        opacity: _subtitleAnimation,
-                        child: Text(
-                          "Select your role to continue",
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.white.withOpacity(0.8),
-                            letterSpacing: 0.8,
-                            fontWeight: FontWeight.w300,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 40),
-
-                      ...List.generate(_buttonCount, (index) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: AnimatedBuilder(
-                            animation: _buttonsController,
-                            builder: (context, child) {
-                              return FadeTransition(
-                                opacity: _buttonFadeAnimations[index],
-                                child: SlideTransition(
-                                  position: _buttonSlideAnimations[index],
-                                  child: ScaleTransition(
-                                    scale: _buttonAnimations[index],
-                                    child: child,
+                            const SizedBox(height: 30),
+                            // Title with fade and slight scale animation
+                            FadeTransition(
+                              opacity: _titleAnimation,
+                              child: Opacity(
+                                opacity: _titleAnimation.value.clamp(0.0, 1.0),
+                                child: ScaleTransition(
+                                  scale: Tween<double>(begin: 0.9, end: 1.0)
+                                      .animate(
+                                        CurvedAnimation(
+                                          parent: _controller,
+                                          curve: const Interval(
+                                            0.5,
+                                            0.8,
+                                            curve: Curves.easeOutBack,
+                                          ),
+                                        ),
+                                      ),
+                                  child: RichText(
+                                    text: TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: "Welcome to ",
+                                          style: TextStyle(
+                                            fontSize: 28,
+                                            fontWeight: FontWeight.w300,
+                                            color: Colors.white,
+                                            letterSpacing: 1.2,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: "PBMC",
+                                          style: TextStyle(
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                            shadows: [
+                                              Shadow(
+                                                blurRadius: 15,
+                                                color: Colors.white.withOpacity(
+                                                  0.3,
+                                                ),
+                                                offset: const Offset(0, 0),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
-                            child: _buildRoleCard(
-                              icon: _buttonIcons[index],
-                              label: _buttonLabels[index],
-                              color: _buttonColors[index],
-                              onPressed: () => _navigateWithTransition(index, context),
+                              ),
                             ),
-                          ),
-                        );
-                      }),
+                            const SizedBox(height: 12),
+                            FadeTransition(
+                              opacity: _subtitleAnimation,
+                              child: Opacity(
+                                opacity: _subtitleAnimation.value.clamp(
+                                  0.0,
+                                  1.0,
+                                ),
+                                child: Text(
+                                  "Select your role to continue",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.white.withOpacity(0.8),
+                                    letterSpacing: 0.8,
+                                    fontWeight: FontWeight.w300,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 40),
+                          ] +
+                          List.generate(_buttonCount, (index) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: AnimatedBuilder(
+                                animation: _buttonsController,
+                                builder: (context, child) {
+                                  return FadeTransition(
+                                    opacity: _buttonFadeAnimations[index],
+                                    child: Opacity(
+                                      opacity: _buttonFadeAnimations[index]
+                                          .value
+                                          .clamp(0.0, 1.0),
+                                      child: SlideTransition(
+                                        position: _buttonSlideAnimations[index],
+                                        child: ScaleTransition(
+                                          scale: _buttonAnimations[index],
+                                          child: child,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: _buildRoleCard(
+                                  icon: _buttonIcons[index],
+                                  label: _buttonLabels[index],
+                                  color: _buttonColors[index],
+                                  onPressed: () =>
+                                      _navigateWithTransition(index, context),
+                                ),
+                              ),
+                            );
+                          }),
                     ],
                   ),
                 ),
@@ -371,16 +383,10 @@ class _RoleSelectionState extends State<RoleSelection>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                color.withOpacity(0.7),
-                color.withOpacity(0.4),
-              ],
+              colors: [color.withOpacity(0.7), color.withOpacity(0.4)],
             ),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.2),
-              width: 1,
-            ),
+            border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
             boxShadow: [
               BoxShadow(
                 color: color.withOpacity(0.3),
@@ -400,11 +406,7 @@ class _RoleSelectionState extends State<RoleSelection>
                   color: Colors.white.withOpacity(0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: Colors.white,
-                ),
+                child: Icon(icon, size: 24, color: Colors.white),
               ),
 
               const SizedBox(width: 16),

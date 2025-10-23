@@ -29,10 +29,10 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    _controller =
-    AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 900))
-      ..forward();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
     _boot();
   }
@@ -62,16 +62,18 @@ class _SplashScreenState extends State<SplashScreen>
 
       final hasSeenOnboarding = prefs.getBool('hasSeenOnboarding') ?? false;
       if (!hasSeenOnboarding) {
-        _goTo(OnboardingFlow(
-          onFinished: () async {
-            await prefs.setBool('hasSeenOnboarding', true);
-            if (!mounted) return;
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) =>DSignInScreen()),
-            );
-          },
-        ));
+        _goTo(
+          OnboardingFlow(
+            onFinished: () async {
+              await prefs.setBool('hasSeenOnboarding', true);
+              if (!mounted) return;
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => DSignInScreen()),
+              );
+            },
+          ),
+        );
         return;
       }
 
@@ -92,26 +94,30 @@ class _SplashScreenState extends State<SplashScreen>
 
       final uid = authUser.uid;
 
-      final psychSnap =
-      await FirebaseFirestore.instance
+      final psychSnap = await FirebaseFirestore.instance
           .collection('psychiatrist')
           .doc(uid)
           .get();
       if (psychSnap.exists) {
-        final role =
-        (psychSnap.data()?['role'] ?? 'psychiatrist').toString().toLowerCase();
+        final role = (psychSnap.data()?['role'] ?? 'psychiatrist')
+            .toString()
+            .toLowerCase();
         if (role == 'psychiatrist') {
           await prefs.setString('role', 'psychiatrist');
           await prefs.setString('doctorId', psychSnap.id);
-          await prefs.setString('doctorName',
-              (psychSnap.data()?['name'] ?? '').toString());
+          await prefs.setString(
+            'doctorName',
+            (psychSnap.data()?['name'] ?? '').toString(),
+          );
           _goTo(pDoctorNavBar());
           return;
         }
       }
 
-      final docSnap =
-      await FirebaseFirestore.instance.collection('Doctors').doc(uid).get();
+      final docSnap = await FirebaseFirestore.instance
+          .collection('Doctors')
+          .doc(uid)
+          .get();
       if (docSnap.exists) {
         final role = (docSnap.data()?['role'] ?? 'doctor')
             .toString()
@@ -119,8 +125,10 @@ class _SplashScreenState extends State<SplashScreen>
         if (role == 'doctor') {
           await prefs.setString('role', 'doctor');
           await prefs.setString('doctorId', docSnap.id);
-          await prefs.setString('doctorName',
-              (docSnap.data()?['name'] ?? '').toString());
+          await prefs.setString(
+            'doctorName',
+            (docSnap.data()?['name'] ?? '').toString(),
+          );
           _goTo(const DoctorNavBar());
           return;
         }
@@ -128,54 +136,52 @@ class _SplashScreenState extends State<SplashScreen>
 
       await FirebaseAuth.instance.signOut();
       await prefs.clear();
-      _goTo( RoleSelection());
+      _goTo(RoleSelection());
     } catch (_) {
-      _goTo( RoleSelection());
+      _goTo(RoleSelection());
     }
   }
 
   void _goTo(Widget page) {
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => page),
-    );
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => page));
   }
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final verticalPadding = size.height * 0.08;
-    final logoSize = size.width * 0.35;
-    final titleFontSize = size.width * 0.08;
+    // Simple animated splash using the existing controller and fade animation
     return Scaffold(
       body: PBMCTheme.buildBackground(
         child: FadeTransition(
           opacity: _fade,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(height: verticalPadding),
-              // Example logo, replace with your asset if needed
-              Icon(Icons.local_hospital, size: logoSize, color: Colors.white),
-              SizedBox(height: verticalPadding * 0.5),
-              Text(
-                'PBMC',
-                style: TextStyle(
-                  fontSize: titleFontSize,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ScaleTransition(
+                  scale: _controller.drive(Tween(begin: 0.9, end: 1.0)),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(100),
+                    child: Image.asset(
+                      'assets/splash/logo.jpg',
+                      width: 140,
+                      height: 140,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
-              ),
-              SizedBox(height: verticalPadding),
-              // ...add any other splash content here, using responsive sizing...
-            ],
+                const SizedBox(height: 18),
+                const CircularProgressIndicator(color: Colors.white),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-
 
 class OnboardingFlow extends StatefulWidget {
   final Future<void> Function() onFinished;
@@ -215,7 +221,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     } else {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) =>SplashScreen1()),
+        MaterialPageRoute(builder: (_) => SplashScreen1()),
       );
     }
   }
@@ -237,7 +243,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _finish,
-                  child: const Text('Skip', style: TextStyle(color: Colors.white)),
+                  child: const Text(
+                    'Skip',
+                    style: TextStyle(color: Colors.white),
+                  ),
                 ),
               ),
               Expanded(
@@ -252,13 +261,21 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   _pages.length,
-                      (i) => AnimatedContainer(
+                  (i) => AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
-                    margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 10,
+                    ),
                     height: 8,
                     width: _index == i ? 22 : 8,
                     decoration: BoxDecoration(
-                      color: Color.fromRGBO(255, 255, 255, _index == i ? 0.95 : 0.55),
+                      color: Color.fromRGBO(
+                        255,
+                        255,
+                        255,
+                        _index == i ? 0.95 : 0.55,
+                      ),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -280,7 +297,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                     child: Text(
                       _isLast ? 'Get Started' : 'Next',
                       style: const TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w600),
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),

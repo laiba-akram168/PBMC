@@ -15,6 +15,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   flutter_volume_controller
   permission_handler_windows
   printing
+  record_windows
   share_plus
   url_launcher_windows
   zego_express_engine

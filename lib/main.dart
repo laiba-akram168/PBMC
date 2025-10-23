@@ -51,10 +51,8 @@ void main() async {
   await LocalNotify.init();
   await LocalNotify.requestPermission();
 
-  // Register background handler
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-  // Set up foreground message handler
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
     final notification = message.notification;
     if (notification != null) {
