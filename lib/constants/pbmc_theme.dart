@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
 class PBMCTheme {
+  static const LinearGradient secondaryGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [secondaryColor, secondaryDark],
+  );
   // Primary Colors
   static const Color primaryColor = Color(0xFF5E3A6E);
   static const Color primaryLight = Color(0xFF8B6B9A);
@@ -90,11 +95,8 @@ class PBMCTheme {
     return Stack(
       children: [
         Container(
-          decoration: const BoxDecoration(
-            gradient: backgroundGradient,
-          ),
+          decoration: const BoxDecoration(gradient: backgroundGradient),
         ),
-
 
         if (withDecorations) ...[
           Positioned(
@@ -172,11 +174,7 @@ class PBMCTheme {
     return Stack(
       children: [
         // Base Gradient Background
-        Container(
-          decoration: BoxDecoration(
-            gradient: backgroundGradient,
-          ),
-        ),
+        Container(decoration: BoxDecoration(gradient: backgroundGradient)),
 
         if (withDecorations) ...[
           Positioned(

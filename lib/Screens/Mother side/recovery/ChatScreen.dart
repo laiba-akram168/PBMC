@@ -29,7 +29,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _scrollCtrl = ScrollController();
   final _inputFocus = FocusNode();
 
-  late final String chatId; // smallerUID_biggerUID
+  late final String chatId;
   IO.Socket? _socket;
 
   final List<_Message> _messages = [];

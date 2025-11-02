@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:animations/animations.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:intl/intl.dart';
+import 'package:pbmc/utils/push_notification_helper.dart';
 
 class TherapyScreen extends StatefulWidget {
   const TherapyScreen({super.key});
@@ -373,10 +374,17 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       tooltip: 'Reject',
                       onPressed: () async {
                         await _setStatus(requestId, 'rejected');
-                        await _notify(
-                          toUserId: motherId,
-                          title: 'Request Rejected',
-                          body: 'Your therapy request was rejected.',
+                        // Send push notification to mother (works even when app is closed)
+                        final docSnap = await FirebaseFirestore.instance
+                            .collection('Doctors')
+                            .doc(FirebaseAuth.instance.currentUser?.uid)
+                            .get();
+                        final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                        await PushNotificationHelper.notifyMotherRequestStatus(
+                          motherId: motherId,
+                          status: 'rejected',
+                          doctorName: doctorName,
+                          slotLabel: slot,
                         );
                         await LocalNotify.showInstant(
                           title: 'Request Rejected',
@@ -391,10 +399,17 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       tooltip: 'Accept',
                       onPressed: () async {
                         await _setStatus(requestId, 'accepted');
-                        await _notify(
-                          toUserId: motherId,
-                          title: 'Request Accepted',
-                          body: 'Doctor accepted your request. Please pay to confirm.',
+                        // Send push notification to mother (works even when app is closed)
+                        final docSnap = await FirebaseFirestore.instance
+                            .collection('Doctors')
+                            .doc(FirebaseAuth.instance.currentUser?.uid)
+                            .get();
+                        final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                        await PushNotificationHelper.notifyMotherRequestStatus(
+                          motherId: motherId,
+                          status: 'accepted',
+                          doctorName: doctorName,
+                          slotLabel: slot,
                         );
                         await LocalNotify.showInstant(
                           title: 'Request Accepted',
@@ -620,10 +635,17 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           await _setStatus(requestId, 'rejected');
-                          await _notify(
-                            toUserId: motherId,
-                            title: 'Request Rejected',
-                            body: 'Your therapy request was rejected.',
+                          // Send push notification to mother (works even when app is closed)
+                          final docSnap = await FirebaseFirestore.instance
+                              .collection('Doctors')
+                              .doc(FirebaseAuth.instance.currentUser?.uid)
+                              .get();
+                          final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                          await PushNotificationHelper.notifyMotherRequestStatus(
+                            motherId: motherId,
+                            status: 'rejected',
+                            doctorName: doctorName,
+                            slotLabel: slot,
                           );
                           await LocalNotify.showInstant(
                             title: 'Request Rejected',
@@ -654,10 +676,17 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           await _setStatus(requestId, 'accepted');
-                          await _notify(
-                            toUserId: motherId,
-                            title: 'Request Accepted',
-                            body: 'Doctor accepted your request. Please pay to confirm.',
+                          // Send push notification to mother (works even when app is closed)
+                          final docSnap = await FirebaseFirestore.instance
+                              .collection('Doctors')
+                              .doc(FirebaseAuth.instance.currentUser?.uid)
+                              .get();
+                          final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                          await PushNotificationHelper.notifyMotherRequestStatus(
+                            motherId: motherId,
+                            status: 'accepted',
+                            doctorName: doctorName,
+                            slotLabel: slot,
                           );
                           await LocalNotify.showInstant(
                             title: 'Request Accepted',

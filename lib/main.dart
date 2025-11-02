@@ -13,58 +13,25 @@ import 'core/local_notify.dart';
 import 'firebase_options.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-
-final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-
-Future<void> saveFcmToken() async {
-  final user = FirebaseAuth.instance.currentUser;
-  if (user != null) {
-    final token = await FirebaseMessaging.instance.getToken();
-    if (token != null) {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'fcmToken': token,
-      });
-    }
-  }
-}
-
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp();
-  final notification = message.notification;
-  if (notification != null) {
-    await LocalNotify.showInstant(
-      title: notification.title ?? '',
-      body: notification.body ?? '',
-    );
-  }
-}
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   Stripe.publishableKey = publishkey;
   await Stripe.instance.applySettings();
   tz.initializeTimeZones();
   tz.setLocalLocation(tz.getLocation('Asia/Karachi'));
+
   await LocalNotify.init();
   await LocalNotify.requestPermission();
 
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-    final notification = message.notification;
-    if (notification != null) {
-      LocalNotify.showInstant(
-        title: notification.title ?? '',
-        body: notification.body ?? '',
-      );
-    }
-  });
-
   runApp(const MyApp());
 }
+
+// Global navigator key for navigation
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -74,12 +41,11 @@ class MyApp extends StatelessWidget {
     return ScreenUtilInit(
       designSize: const Size(390, 844),
       builder: (context, child) => MaterialApp(
+        navigatorKey: navigatorKey,
         theme: ThemeData(
           primaryColor: const Color(0xFF51395E),
           scaffoldBackgroundColor: Colors.white,
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Color(0xFF51395E),
-          ),
+          appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF51395E)),
         ),
         debugShowCheckedModeBanner: false,
         home: SplashScreen(),

@@ -713,6 +713,7 @@ class _DoctorCardState extends State<_DoctorCard>
   late Animation<double> _expandAnimation;
   String? selectedDay;
   String? selectedTime;
+  DateTime? selectedDate;
 
   @override
   void initState() {
@@ -737,24 +738,37 @@ class _DoctorCardState extends State<_DoctorCard>
     final allSlots = widget.availability[day] ?? [];
     final now = DateTime.now();
     final doctorId = widget.doctorId;
-    // Query booked slots for this doctor and day
+
+    // Query booked slots for this doctor - only active bookings
     final booked = await FirebaseFirestore.instance
         .collection('therapy_requests')
         .where('doctorId', isEqualTo: doctorId)
-        .where('slotLabel', isGreaterThanOrEqualTo: day)
+        .where('status', whereIn: ['pending', 'accepted', 'paid', 'scheduled'])
         .get();
+
     final bookedSlots = booked.docs
-        .map((d) => d['slotLabel'] as String? ?? '')
+        .map((d) => (d.data()['slotLabel'] ?? '').toString())
+        .where((label) => label.isNotEmpty)
         .toSet();
+
     // Only show slots that are not booked and not in the past
     return allSlots.where((slot) {
       final slotLabel = '$day $slot';
+
+      // Check if this specific slot is booked
       if (bookedSlots.contains(slotLabel)) return false;
-      // Parse time
+
+      // Parse time and check if in the past
       try {
         final slotTime = _parseSlotDateTime(day, slot);
-        if (slotTime.isBefore(now)) return false;
-      } catch (_) {}
+        // Filter out past slots - only show future slots
+        if (slotTime.isBefore(now)) {
+          return false;
+        }
+      } catch (e) {
+        // If parsing fails, show the slot anyway (better UX than hiding it)
+        return true;
+      }
       return true;
     }).toList();
   }
@@ -762,31 +776,58 @@ class _DoctorCardState extends State<_DoctorCard>
   DateTime _parseSlotDateTime(String day, String slot) {
     // Example: "Monday 09:00 AM" or "Monday 09:00 AM – 10:00 AM"
     final weekDays = {
-      'Monday': 1,
-      'Tuesday': 2,
-      'Wednesday': 3,
-      'Thursday': 4,
-      'Friday': 5,
-      'Saturday': 6,
-      'Sunday': 7,
+      'monday': 1,
+      'tuesday': 2,
+      'wednesday': 3,
+      'thursday': 4,
+      'friday': 5,
+      'saturday': 6,
+      'sunday': 7,
     };
     final now = DateTime.now();
-    final weekday = weekDays[day] ?? now.weekday;
+    final weekday = weekDays[day.toLowerCase()] ?? now.weekday;
     final today = DateTime(now.year, now.month, now.day);
-    final daysAhead = (weekday - now.weekday) % 7;
-    final base = today.add(Duration(days: daysAhead));
-    final timeStr = slot.split('–').first.trim().split(' ').take(2).join(' ');
-    return DateFormat('h:mm a')
-        .parse(timeStr)
-        .copyWith(year: base.year, month: base.month, day: base.day);
+
+    // Calculate days ahead - if it's today (0 days), keep as 0
+    // If it's in the past this week, add 7 to get next week
+    var daysAhead = (weekday - now.weekday) % 7;
+    var base = today.add(Duration(days: daysAhead));
+
+    // Extract time string - handle both single times and ranges
+    final timeStr = slot.split('–').first.trim().split('-').first.trim();
+    DateTime? slotDateTime;
+    try {
+      final time = DateFormat('h:mm a').parse(timeStr);
+      slotDateTime = DateTime(
+        base.year,
+        base.month,
+        base.day,
+        time.hour,
+        time.minute,
+      );
+      // If this slot is today but has already passed, roll to next week
+      if (daysAhead == 0 && slotDateTime.isBefore(now)) {
+        slotDateTime = slotDateTime.add(const Duration(days: 7));
+      }
+    } catch (e) {
+      // If parsing fails, log error and use current time as fallback
+      debugPrint(
+        'FormatException: Failed to parse time from "$slot" ($timeStr): $e',
+      );
+      // Optionally, show a snackbar or error message to user
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Invalid time format: "$slot"'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      slotDateTime = DateTime.now();
+    }
+    return slotDateTime!;
   }
 
   @override
   Widget build(BuildContext context) {
-    final timesForSelectedDayFuture = (selectedDay == null)
-        ? Future.value(const <String>[])
-        : _getAvailableSlots(selectedDay!);
-
     return AnimatedBuilder(
       animation: _expandAnimation,
       builder: (context, child) {
@@ -813,6 +854,53 @@ class _DoctorCardState extends State<_DoctorCard>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Calendar date picker
+                  Row(
+                    children: [
+                      const Text(
+                        'Select date:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: PBMCTheme.primaryColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: selectedDate ?? DateTime.now(),
+                            firstDate: DateTime.now(),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
+                          );
+                          if (picked != null) {
+                            setState(() {
+                              selectedDate = picked;
+                              selectedDay = null;
+                              selectedTime = null;
+                            });
+                          }
+                        },
+                        child: Text(
+                          selectedDate == null
+                              ? 'Choose Date'
+                              : DateFormat(
+                                  'EEE, MMM d, yyyy',
+                                ).format(selectedDate!),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => showDoctorDetailsSheet(
@@ -924,30 +1012,51 @@ class _DoctorCardState extends State<_DoctorCard>
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: widget.availability.keys.map((day) {
-                        return ChoiceChip(
-                          label: Text(day),
-                          selected: selectedDay == day,
-                          onSelected: (sel) {
-                            setState(() {
-                              selectedDay = sel ? day : null;
-                              selectedTime = null;
-                              _expandController.forward(from: 0);
-                            });
-                          },
-                          selectedColor: PBMCTheme.primaryColor,
-                          labelStyle: TextStyle(
-                            color: selectedDay == day
-                                ? Colors.white
-                                : Colors.purple,
-                          ),
-                        );
-                      }).toList(),
+                      children: widget.availability.keys
+                          .where((day) {
+                            if (selectedDate == null) return true;
+                            // Only show day chip if it matches selectedDate's weekday
+                            final weekDays = {
+                              'monday': 1,
+                              'tuesday': 2,
+                              'wednesday': 3,
+                              'thursday': 4,
+                              'friday': 5,
+                              'saturday': 6,
+                              'sunday': 7,
+                            };
+                            final dayNum = weekDays[day.toLowerCase()];
+                            return dayNum == selectedDate!.weekday;
+                          })
+                          .map((day) {
+                            return ChoiceChip(
+                              label: Text(day),
+                              selected: selectedDay == day,
+                              onSelected: (sel) {
+                                setState(() {
+                                  selectedDay = sel ? day : null;
+                                  selectedTime = null;
+                                  _expandController.forward(from: 0);
+                                });
+                              },
+                              selectedColor: PBMCTheme.primaryColor,
+                              labelStyle: TextStyle(
+                                color: selectedDay == day
+                                    ? Colors.white
+                                    : Colors.purple,
+                              ),
+                            );
+                          })
+                          .toList(),
                     ),
                   FutureBuilder<List<String>>(
-                    future: timesForSelectedDayFuture,
+                    key: ValueKey('$selectedDay-$selectedDate'),
+                    future: (selectedDay == null)
+                        ? Future.value(const <String>[])
+                        : _getAvailableSlots(selectedDay!),
                     builder: (context, snap) {
                       final timesForSelectedDay = snap.data ?? [];
+                      // Optionally, filter slots by selectedDate if needed
                       if (selectedDay != null &&
                           timesForSelectedDay.isNotEmpty) {
                         return Column(
@@ -1024,9 +1133,13 @@ class _DoctorCardState extends State<_DoctorCard>
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
-                      onPressed: (selectedDay != null && selectedTime != null)
+                      onPressed:
+                          (selectedDay != null &&
+                              selectedTime != null &&
+                              selectedDate != null)
                           ? () {
-                              final slotLabel = '$selectedDay $selectedTime';
+                              final slotLabel =
+                                  '${DateFormat('yyyy-MM-dd').format(selectedDate!)} $selectedDay $selectedTime';
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(

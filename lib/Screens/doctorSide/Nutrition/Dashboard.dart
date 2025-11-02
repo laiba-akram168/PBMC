@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/Earning.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/PlanRevisionScreen.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'Notification.dart';
 import 'PlanHistory.dart';
 import 'UploadRecoveryPlanScreen.dart';
+import 'ChatListScreen.dart';
 
 class NutritionistDashboardScreen extends StatefulWidget {
   const NutritionistDashboardScreen({super.key});
@@ -54,6 +56,9 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
 
   int _pendingRequests = 0;
   int _pendingOrInprogRevisions = 0;
+
+  int _unreadChatCount = 0;
+  StreamSubscription? _chatsSub;
 
   @override
   void initState() {
@@ -160,6 +165,27 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
       _pendingOrInprogRevisions = pend + inprog;
       _recomputePending();
     });
+
+    // -------- Unread chat messages --------
+    _chatsSub?.cancel();
+    _chatsSub = FirebaseFirestore.instance
+        .collection('nutrition_chats')
+        .where('nutritionistId', isEqualTo: _doctorId)
+        .snapshots()
+        .listen((qs) async {
+      int totalUnread = 0;
+      for (final chatDoc in qs.docs) {
+        final messagesSnapshot = await chatDoc.reference
+            .collection('messages')
+            .where('receiverId', isEqualTo: _doctorId)
+            .where('read', isEqualTo: false)
+            .get();
+        totalUnread += messagesSnapshot.docs.length;
+      }
+      if (mounted) {
+        setState(() => _unreadChatCount = totalUnread);
+      }
+    });
   }
 
   void _recomputePlans() {
@@ -183,6 +209,7 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     _recoveryPlansSub?.cancel();
     _requestsSub?.cancel();
     _revisionsSub?.cancel();
+    _chatsSub?.cancel();
     super.dispose();
   }
 
@@ -229,16 +256,66 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
         Text('Nutritionist Dashboard',
             style: TextStyle(
                 fontSize: 24, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
-        IconButton(
-          icon: const Icon(Icons.notifications),
-          color: PBMCTheme.textPrimary,
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (_) => NutritionistNotificationScreen(doctorId: _doctorId)),
-            );
-          },
+        Row(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  icon: const Icon(Iconsax.message),
+                  color: PBMCTheme.textPrimary,
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const NutritionistChatListScreen()),
+                    );
+                  },
+                ),
+                if (_unreadChatCount > 0)
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: PBMCTheme.scaffoldBackground,
+                          width: 2,
+                        ),
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      child: Center(
+                        child: Text(
+                          _unreadChatCount > 99 ? '99+' : _unreadChatCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            IconButton(
+              icon: const Icon(Icons.notifications),
+              color: PBMCTheme.textPrimary,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => NutritionistNotificationScreen(doctorId: _doctorId)),
+                );
+              },
+            ),
+          ],
         ),
       ],
     );

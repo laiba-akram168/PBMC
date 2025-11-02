@@ -10,6 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:open_file/open_file.dart';
 import 'dart:io';
 import 'CUSTOM.dart';
+import 'PaymentConfirmationScreen.dart';
+import 'package:pbmc/services/stripe_payment_service.dart';
 
 
 class NutritionistPlansScreen extends StatefulWidget {
@@ -23,6 +25,7 @@ class NutritionistPlansScreen extends StatefulWidget {
 
 class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   List<Map<String, dynamic>> _plans = [];
+  Map<String, bool> _purchaseStatus = {}; // Track which plans are purchased
   bool _isLoading = true;
   bool _isDownloading = false;
   bool _isEditing = false;
@@ -32,6 +35,15 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   void initState() {
     super.initState();
     _loadPlans();
+  }
+
+  Future<void> _checkPurchaseStatus(String planId) async {
+    final isPurchased = await StripePaymentService.isPlanPurchased(planId);
+    if (mounted) {
+      setState(() {
+        _purchaseStatus[planId] = isPurchased;
+      });
+    }
   }
 
   Future<void> _loadPlans() async {
@@ -52,6 +64,7 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
           'fileSize': d['fileSize'] ?? 0,
           'price': d['price'] ?? 0,
           'doctorName': d['doctorName'] ?? '',
+          'doctorId': widget.doctorData['uid'],
           'createdAt': d['createdAt'],
         };
       }).toList();
@@ -60,152 +73,29 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
         _plans = data;
         _isLoading = false;
       });
+
+      // Check purchase status for each plan
+      for (final plan in data) {
+        _checkPurchaseStatus(plan['planId']);
+      }
     } catch (e) {
       print("❌ Error loading plans: $e");
       setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _purchasePlan(String planId) async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) throw Exception("User not logged in");
-
-      final motherId = user.uid;
-      final nutritionistId = widget.doctorData['uid'];
-
-      // Get plan data
-      final selectedPlan = _plans.firstWhere((plan) => plan['planId'] == planId);
-      final price = selectedPlan['price'] ?? 0;
-
-      // 🔹 1. Store purchase in `purchased_plans`
-      await FirebaseFirestore.instance.collection('purchased_plans').add({
-        'motherId': motherId,
-        'nutritionistId': nutritionistId,
-        'nutritionistName': widget.doctorData['name'],
-        'planId': selectedPlan['planId'],
-        'planTitle': selectedPlan['planTitle'],
-        'planDescription': '',
-        'price': price,
-        'Duration':selectedPlan['durationWeeks'],
-        'fileName': selectedPlan['fileName'],
-        'fileUrl': selectedPlan['fileUrl'],
-        'status': 'completed',
-        'timestamp': Timestamp.now(),
-      });
-
-
-      await FirebaseFirestore.instance
-          .collection('doctor_earnings')
-          .doc(nutritionistId)
-          .collection('transactions')
-          .add({
-        'amount': price,
-        'motherId': motherId,
-        'planId': selectedPlan['planId'],
-        'timestamp': Timestamp.now(),
-        'status': 'completed',
-      });
-
-
-      await FirebaseFirestore.instance.collection('notifications').add({
-        'userId': motherId,
-        'title': 'Recovery Plan Purchased',
-        'message':
-        'You successfully purchased the plan: ${selectedPlan['planTitle']}',
-        'timestamp': Timestamp.now(),
-        'read': false,
-      });
-
-      _showSuccessDialog();
-
-    } catch (e) {
-      debugPrint("❌ Purchase Error: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Purchase failed: $e")),
-      );
-    }
-  }
-  void _showSuccessDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.all(20),
-        child: Container(
-          padding: EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: PBMCTheme.cardColor,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 20,
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: PBMCTheme.successColor.withOpacity(0.2),
-                  border: Border.all(
-                    color: PBMCTheme.successColor.withOpacity(0.5),
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  Icons.check_circle,
-                  size: 50,
-                  color: PBMCTheme.successColor,
-                ),
-              ),
-              SizedBox(height: 20),
-              Text(
-                'Purchased!',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: PBMCTheme.accentColor,
-                ),
-              ),
-              SizedBox(height: 16),
-              Text(
-                'Your paln has been successfully saved.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: PBMCTheme.textSecondary,
-                ),
-              ),
-              SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: PBMCTheme.accentColor,
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    setState(() => _isEditing = false);
-                  },
-                  child: Text('OK', style: TextStyle(fontSize: 16)),
-                ),
-              ),
-            ],
-          ),
+  Future<void> _navigateToPayment(Map<String, dynamic> plan) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PaymentConfirmationScreen(
+          planData: plan,
+          nutritionistName: widget.doctorData['name'] ?? 'Unknown',
         ),
       ),
     );
+    // Refresh purchase status after returning from payment
+    _checkPurchaseStatus(plan['planId']);
   }
   Future<void> _viewPlan(Map<String, dynamic> plan) async {
     try {
@@ -416,6 +306,125 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
     }
   }
 
+  Widget _buildActionButtons(Map<String, dynamic> plan) {
+    final planId = plan['planId'];
+    final isPurchased = _purchaseStatus[planId] ?? false;
+
+    if (isPurchased) {
+      // Plan is purchased - show view button and purchased badge
+      return Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: PBMCTheme.successColor.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: PBMCTheme.successColor,
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(
+                  Icons.check_circle,
+                  size: 16,
+                  color: PBMCTheme.successColor,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  'Purchased',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => _viewPlan(plan),
+              icon: const Icon(Iconsax.eye, size: 20, color: PBMCTheme.primaryColor),
+              label: const Text(
+                'View Plan',
+                style: TextStyle(
+                  color: PBMCTheme.primaryColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 4,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else {
+      // Plan not purchased - show locked view and pay now button
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          OutlinedButton.icon(
+            onPressed: null, // Disabled until purchased
+            icon: const Icon(
+              Iconsax.lock,
+              size: 18,
+              color: Colors.white54,
+            ),
+            label: const Text(
+              'Locked',
+              style: TextStyle(
+                color: Colors.white54,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              side: const BorderSide(
+                color: Colors.white38,
+                width: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton.icon(
+            onPressed: () => _navigateToPayment(plan),
+            icon: const Icon(Iconsax.card, size: 18, color: PBMCTheme.primaryColor),
+            label: const Text(
+              'Pay Now',
+              style: TextStyle(
+                color: PBMCTheme.primaryColor,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 4,
+            ),
+          ),
+        ],
+      );
+    }
+  }
+
   Icon _getFileTypeIcon(String fileType) {
     if (fileType.contains('pdf')) {
       return const Icon(Iconsax.document, size: 16, color: Colors.red);
@@ -432,16 +441,24 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
         title: Text(
           "${widget.doctorData['name']}'s Plans",
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         backgroundColor: PBMCTheme.cardColor,
         foregroundColor: Colors.white,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: PBMCTheme.primaryGradient,
+          ),
+        ),
       ),
         body: PBMCTheme.buildBackground(
           child:_isLoading
@@ -484,18 +501,36 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                     : 'Unknown';
                 final fileSize = (plan['fileSize'] / 1024).toStringAsFixed(2);
                 return Card(
-                  color: PBMCTheme.primaryColor,
-                  elevation: 2,
+                  elevation: 6,
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _viewPlan(plan),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          PBMCTheme.secondaryColor.withOpacity(0.9),
+                          PBMCTheme.primaryColor.withOpacity(0.9),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: PBMCTheme.primaryColor.withOpacity(0.3),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _viewPlan(plan),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
@@ -504,10 +539,11 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                               Expanded(
                                 child: Text(
                                   plan['planTitle'],
-                                  style: TextStyle(
-                                    fontSize: 18,
+                                  style: const TextStyle(
+                                    fontSize: 19,
                                     fontWeight: FontWeight.bold,
-                                    color: PBMCTheme.textPrimary,
+                                    color: Colors.white,
+                                    letterSpacing: 0.5,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -515,16 +551,24 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 6),
+                                    horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: PBMCTheme.accentColor,
-                                  borderRadius: BorderRadius.circular(20),
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(25),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.2),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
                                 child: Text(
-                                  '\PKR ${plan['price']}',
-                                  style: TextStyle(
-                                    color: PBMCTheme.cardColor,
+                                  'PKR ${plan['price']}',
+                                  style: const TextStyle(
+                                    color: PBMCTheme.primaryColor,
                                     fontWeight: FontWeight.bold,
+                                    fontSize: 15,
                                   ),
                                 ),
                               ),
@@ -539,7 +583,8 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                                 child: Text(
                                   '${plan['fileName']} • ${plan['fileType'].toUpperCase()} • ${fileSize}KB',
                                   style: TextStyle(
-                                    color: PBMCTheme.textSecondary,
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontSize: 13,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -559,50 +604,18 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                               Text(
                                 'Uploaded: $date',
                                 style: TextStyle(
-                                  color: PBMCTheme.textSecondary,
+                                  color: Colors.white.withOpacity(0.85),
+                                  fontSize: 13,
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              OutlinedButton.icon(
-                                onPressed: () => _viewPlan(plan),
-                                icon: const Icon(
-                                  Iconsax.eye, size: 18,
-                                  color: PBMCTheme.accentColor,
-                                ),
-                                label: const Text('View',
-                                  style: TextStyle(
-                                    color: PBMCTheme.accentColor,
-                                  ),),
-                                style: OutlinedButton.styleFrom(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  side: BorderSide(
-                                      color: PBMCTheme.accentColor),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton.icon(
-                                onPressed: () => _purchasePlan(plan['planId']),
-                                icon: const Icon(Iconsax.shopping_cart, size: 18),
-                                label: const Text('Purchase'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: PBMCTheme.accentColor,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          _buildActionButtons(plan),
                         ],
                       ),
                     ),
+                  ),
                   ),
                 );
               },
@@ -610,25 +623,56 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
           ),
 
           // Custom Plan Button
-          Padding(
+          Container(
             padding: const EdgeInsets.all(16),
-            child: ElevatedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CustomPlanRequestScreen(nutritionistId: widget.doctorData['uid'], ),
+            decoration: BoxDecoration(
+              color: PBMCTheme.cardColor,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                ),
+              ],
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: PBMCTheme.primaryGradient,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: PBMCTheme.primaryColor.withOpacity(0.4),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
                   ),
-                );
-              },
-              icon: const Icon(Iconsax.add),
-              label: const Text('Request Custom Plan'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PBMCTheme.primaryColor,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                ],
+              ),
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CustomPlanRequestScreen(nutritionistId: widget.doctorData['uid'], ),
+                    ),
+                  );
+                },
+                icon: const Icon(Iconsax.add, color: Colors.white),
+                label: const Text(
+                  'Request Custom Plan',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  shadowColor: Colors.transparent,
+                  minimumSize: const Size(double.infinity, 56),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
               ),
             ),

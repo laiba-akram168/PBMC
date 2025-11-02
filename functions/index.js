@@ -222,6 +222,16 @@ exports.onPrescriptionUpload = functions
 exports.sendFcmMessage = functions
   .region("asia-south1")
   .https.onRequest(async (req, res) => {
+    // Add CORS headers
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+
+    // Handle preflight
+    if (req.method === 'OPTIONS') {
+      return res.status(204).send('');
+    }
+
     if (req.method !== "POST") {
       return res.status(405).send("Method Not Allowed");
     }
@@ -233,7 +243,88 @@ exports.sendFcmMessage = functions
       const result = await sendToToken({ token, title, body, data });
       res.status(200).send({ success: true, result });
     } catch (err) {
+      console.error("Error in sendFcmMessage:", err);
       res.status(500).send({ success: false, error: err.message });
+    }
+  });
+
+// ============================================================
+// 6. Firestore Trigger → Auto-send queued notifications
+// ============================================================
+exports.sendQueuedNotification = functions
+  .region("asia-south1")
+  .firestore.document("fcm_notifications/{notificationId}")
+  .onCreate(async (snap, context) => {
+    console.log("=== sendQueuedNotification Triggered ===");
+    const notification = snap.data() || {};
+
+    // Skip if already processed
+    if (notification.status !== "pending") {
+      console.log("Skipping non-pending notification:", context.params.notificationId);
+      return null;
+    }
+
+    const { fcmToken, notification: notifData, data, priority } = notification;
+
+    if (!fcmToken) {
+      console.error("No FCM token provided");
+      await snap.ref.update({ status: "failed", error: "No FCM token" });
+      return null;
+    }
+
+    // Construct FCM message
+    const message = {
+      token: fcmToken,
+      notification: {
+        title: notifData?.title || "Notification",
+        body: notifData?.body || "",
+      },
+      data: data || {},
+      android: {
+        priority: priority || "high",
+        notification: {
+          sound: "default",
+          clickAction: "FLUTTER_NOTIFICATION_CLICK",
+        },
+      },
+      apns: {
+        payload: {
+          aps: {
+            sound: "default",
+            badge: 1,
+          },
+        },
+      },
+    };
+
+    try {
+      // Send FCM message
+      const response = await admin.messaging().send(message);
+      console.log("✅ Successfully sent notification:", response);
+
+      // Update status to sent
+      await snap.ref.update({
+        status: "sent",
+        sentAt: admin.firestore.FieldValue.serverTimestamp(),
+        response: response,
+      });
+
+      return response;
+    } catch (error) {
+      console.error("❌ Error sending notification:", error);
+
+      // Update status to failed with retry logic
+      const attempts = (notification.attempts || 0) + 1;
+      const updateData = {
+        status: attempts < 3 ? "pending" : "failed",
+        attempts: attempts,
+        lastError: error.message,
+        lastAttemptAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+
+      await snap.ref.update(updateData);
+
+      return null;
     }
   });
 
@@ -271,30 +362,87 @@ exports.sendSessionConfirmationEmail = functions
   });
 
 // ============================================================
-// 6. Create Stripe Payment Intent for Marketplace
+// 7. Create Stripe Payment Intent for Recovery Plans
 // ============================================================
 exports.createPaymentIntent = functions
   .region('asia-south1')
   .https.onRequest(async (req, res) => {
+    // Add CORS headers
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Content-Type');
+
+    // Handle preflight
+    if (req.method === 'OPTIONS') {
+      return res.status(204).send('');
+    }
+
     if (req.method !== 'POST') {
       return res.status(405).send('Method Not Allowed');
     }
 
-    const { amount, currency = 'pkr', userId } = req.body;
+    const {
+      amount,
+      currency = 'pkr',
+      motherId,
+      planId,
+      nutritionistId
+    } = req.body;
 
-    if (!amount || !userId) {
-      return res.status(400).send('Missing amount or userId');
+    if (!amount || !motherId) {
+      return res.status(400).send('Missing required fields');
     }
 
     try {
+      console.log('Creating payment intent for:', { amount, currency, motherId, planId });
+
+      // Get or create Stripe customer
+      let customerId;
+      const userDoc = await admin.firestore().collection('users').doc(motherId).get();
+
+      if (userDoc.exists && userDoc.get('stripeCustomerId')) {
+        customerId = userDoc.get('stripeCustomerId');
+      } else {
+        // Create new Stripe customer
+        const customer = await stripe.customers.create({
+          metadata: {
+            firebaseUID: motherId,
+          },
+        });
+        customerId = customer.id;
+
+        // Save customer ID to Firestore
+        await admin.firestore().collection('users').doc(motherId).update({
+          stripeCustomerId: customerId,
+        });
+      }
+
+      // Create ephemeral key for the customer
+      const ephemeralKey = await stripe.ephemeralKeys.create(
+        { customer: customerId },
+        { apiVersion: '2024-12-18.acacia' }
+      );
+
+      // Create payment intent
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents (or paisa for PKR)
+        amount: amount, // Amount in cents (already converted in Flutter)
         currency: currency.toLowerCase(),
-        metadata: { userId },
+        customer: customerId,
+        automatic_payment_methods: {
+          enabled: true,
+        },
+        metadata: {
+          motherId,
+          planId: planId || '',
+          nutritionistId: nutritionistId || '',
+        },
       });
 
       res.status(200).send({
+        paymentIntentId: paymentIntent.id,
         clientSecret: paymentIntent.client_secret,
+        customer: customerId,
+        ephemeralKey: ephemeralKey.secret,
       });
     } catch (error) {
       console.error('Error creating payment intent:', error);

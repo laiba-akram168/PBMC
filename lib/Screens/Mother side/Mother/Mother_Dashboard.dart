@@ -437,7 +437,7 @@ class _DashboardState extends State<Dashboard>
           Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => const FindCaretakerScreen(), transitionsBuilder: (_, a, __, c) => ScaleTransition(scale: a, child: c)));
         }),
         _actionCard(Icons.note_add, "Blogs", const Color(0xFFB39564), () {
-          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => BlogApp(), transitionsBuilder: (_, a, __, c) {
+          Navigator.push(context, PageRouteBuilder(pageBuilder: (_, __, ___) => BlogDiscoverScreen(), transitionsBuilder: (_, a, __, c) {
             return RotationTransition(turns: Tween<double>(begin: 0.5, end: 1).animate(a), child: c);
           }));
         }),

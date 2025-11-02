@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/services/session_visibility_service.dart';
 import '../../../utils/audio_calling.dart';
 import '../../../utils/video_calling.dart';
 import 'Dashboard.dart';
@@ -173,16 +174,8 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (
-                      _) => const MotherTherapyHomeScreen(), // 👈 your mother dashboard widget
-                ),
-              );
-            }
-            ),
+          onPressed: () => Navigator.pop(context),
+        ),
         ),
       body: PBMCTheme.buildBackground(
         child: FadeTransition(
@@ -198,16 +191,20 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                 );
               }
 
-              final docs = (snap.data?.docs ?? []).toList();
-              docs.sort((a, b) {
-                final am = a.data() as Map<String, dynamic>;
-                final bm = b.data() as Map<String, dynamic>;
-                final aslot = (am['slotLabel'] ?? '').toString();
-                final bslot = (bm['slotLabel'] ?? '').toString();
-                final sa = _fromSlotLabel(aslot).start ?? DateTime(2100);
-                final sb = _fromSlotLabel(bslot).start ?? DateTime(2100);
-                return sa.compareTo(sb);
-              });
+              final now = DateTime.now();
+              final allDocs = (snap.data?.docs ?? []).toList();
+
+              // ✅ Auto-mark completed sessions (run in background)
+              SessionVisibilityService.autoMarkCompletedSessions(
+                userId: uid,
+                isDoctor: false,
+              ).catchError((e) => print('Error auto-marking sessions: $e'));
+
+              // ✅ Filter to show only upcoming sessions (haven't started yet)
+              var docs = SessionVisibilityService.filterUpcomingSessions(allDocs);
+
+              // ✅ Sort by start time (earliest first)
+              docs = SessionVisibilityService.sortByStartTime(docs, ascending: true);
 
               if (docs.isEmpty) {
                 return Center(

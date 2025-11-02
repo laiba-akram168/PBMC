@@ -119,11 +119,6 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     super.dispose();
   }
 
-  DateTime _todayMidnight() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
-  }
-
   Future<void> _prefillToday() async {
     try {
       setState(() => _loadingToday = true);
@@ -427,7 +422,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
                     thumbColor: theme.primaryColor,
                     overlayColor: theme.primaryColor.withOpacity(0.2),
                     valueIndicatorColor: theme.primaryColor,
-                    showValueIndicator: ShowValueIndicator.always,
+                    showValueIndicator: ShowValueIndicator.onDrag,
                     trackHeight: 4,
                   ),
                   child: Slider(
@@ -515,7 +510,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         AnimatedButton(
           onTap: () => Navigator.pop(context),
           child: Text('Cancel'),
-          backgroundColor: colors.surfaceVariant,
+          backgroundColor: colors.surfaceContainerHighest,
           textColor: colors.onSurfaceVariant,
           icon: Icons.close,
         ),

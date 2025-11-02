@@ -86,17 +86,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         centerTitle: true,
-        automaticallyImplyLeading: false, // disable default back arrow
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white), // white back arrow
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MotherTherapyHomeScreen(), // 👈 your mother dashboard widget
-              ),
-            );
-          },
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
         ),
       ),
       body: FadeTransition(

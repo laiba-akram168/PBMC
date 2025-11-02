@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/services/appointment_validation_service.dart';
 import 'package:uuid/uuid.dart';
 
 class PaymentSelectionScreen extends StatefulWidget {
@@ -44,10 +45,14 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
   @override
   void initState() {
     super.initState();
-    _animationController =
-    AnimationController(vsync: this, duration: const Duration(milliseconds: 500))
-      ..forward();
-    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    )..forward();
+    _fadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
@@ -57,8 +62,13 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
   }
 
   static const _weekdayToInt = {
-    'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4,
-    'friday': 5, 'saturday': 6, 'sunday': 7,
+    'monday': 1,
+    'tuesday': 2,
+    'wednesday': 3,
+    'thursday': 4,
+    'friday': 5,
+    'saturday': 6,
+    'sunday': 7,
   };
 
   (DateTime, DateTime) _parseSlotLabelLocal(String label) {
@@ -71,7 +81,11 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     final weekday = _weekdayToInt[dayStr];
     final timeRange = label.substring(parts.first.length).trim();
     final splitter = RegExp(r'(–|-|to)');
-    final range = timeRange.split(splitter).map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    final range = timeRange
+        .split(splitter)
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
 
     String startStr, endStr;
     if (range.length >= 2) {
@@ -88,8 +102,21 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     var base = today.add(Duration(days: daysAhead));
 
     DateTime combine(DateTime d, String timeStr) {
-      final t = DateFormat('h:mm a').parse(timeStr);
-      return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+      try {
+        final t = DateFormat('h:mm a').parse(timeStr);
+        return DateTime(d.year, d.month, d.day, t.hour, t.minute);
+      } catch (e) {
+        // Show error and fallback to now
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Payment error: Invalid time format: "$timeStr"'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        });
+        return DateTime.now();
+      }
     }
 
     var start = combine(base, startStr);
@@ -103,9 +130,21 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     return (start, end);
   }
 
-  static String _addMinutesToTimeString(String time, int minutes) {
-    final dt = DateFormat('h:mm a').parse(time);
-    return DateFormat('h:mm a').format(dt.add(Duration(minutes: minutes)));
+  String _addMinutesToTimeString(String time, int minutes) {
+    try {
+      final dt = DateFormat('h:mm a').parse(time);
+      return DateFormat('h:mm a').format(dt.add(Duration(minutes: minutes)));
+    } catch (e) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Payment error: Invalid time format: "$time"'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      });
+      return time;
+    }
   }
 
   Future<void> sendSessionConfirmationEmail({
@@ -119,24 +158,25 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     required double fee,
   }) async {
     final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
-    final sessionDetails = '''\nSession Confirmed!\nDoctor: $doctorName\nMother: $motherName\nDate/Slot: $slotLabel\nMethod: $method\nFee: Rs $fee\n''';
+    final sessionDetails =
+        '''\nSession Confirmed!\nDoctor: $doctorName\nMother: $motherName\nDate/Slot: $slotLabel\nMethod: $method\nFee: Rs $fee\n''';
     final emailBody = {
       "personalizations": [
         {
           "to": [
             {"email": doctorEmail},
-            {"email": motherEmail}
+            {"email": motherEmail},
           ],
-          "subject": "Upcoming Appointment Confirmed"
-        }
+          "subject": "Upcoming Appointment Confirmed",
+        },
       ],
       "from": {"email": "your_verified_sendgrid_email@example.com"},
       "content": [
         {
           "type": "text/plain",
-          "value": "Your upcoming appointment is confirmed.\n$sessionDetails"
-        }
-      ]
+          "value": "Your upcoming appointment is confirmed.\n$sessionDetails",
+        },
+      ],
     };
     final response = await http.post(
       url,
@@ -166,7 +206,9 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     required double fee,
   }) async {
     if (doctorEmail.isEmpty || motherEmail.isEmpty) {
-      print('Warning: Doctor or Mother email is empty. Email will not be sent.');
+      print(
+        'Warning: Doctor or Mother email is empty. Email will not be sent.',
+      );
       return;
     }
     final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
@@ -188,9 +230,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     });
     final response = await http.post(
       url,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
       body: body,
     );
     print('EmailJS response status: \\${response.statusCode}');
@@ -207,6 +247,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     setState(() => _paying = true);
 
     try {
+      log('🔵 Payment flow started');
       final db = FirebaseFirestore.instance;
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
@@ -214,47 +255,57 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         return;
       }
       if (widget.amount < _minChargePkr) {
-        _showErrorSnackbar('Minimum charge is Rs ${_minChargePkr.toStringAsFixed(0)}.');
+        _showErrorSnackbar(
+          'Minimum charge is Rs ${_minChargePkr.toStringAsFixed(0)}.',
+        );
         return;
       }
 
+      log('🔵 Fetching mother profile...');
       // ✅ Fetch mother name from mother-profile collection
-      final profileSnap = await db.collection('mother-profile').doc(user.uid).get();
+      final profileSnap = await db
+          .collection('mother-profile')
+          .doc(user.uid)
+          .get();
       final motherName = profileSnap.data()?['name'] ?? 'Mother';
 
+      log('🔵 Parsing slot and validating appointment...');
       final (startLocal, endLocal) = _parseSlotLabelLocal(widget.slotLabel);
       final startUtc = startLocal.toUtc();
       final endUtc = endLocal.toUtc();
 
-      final apptRef = db.collection('appointments').doc(widget.requestId);
-      final reqSnap = await db.collection('therapy_requests').doc(widget.requestId).get();
+      // ✅ VALIDATE APPOINTMENT BEFORE BOOKING
+      final validationError =
+          await AppointmentValidationService.validateAppointmentBooking(
+            motherId: user.uid,
+            doctorId: widget.doctorId,
+            startTime: startUtc,
+            endTime: endUtc,
+          );
+
+      if (validationError != null) {
+        // Show error and stop booking process
+        _showErrorSnackbar(validationError);
+        return;
+      }
+
+      log('🔵 Fetching therapy request data...');
+      // Fetch request data for doctor image
+      final reqSnap = await db
+          .collection('therapy_requests')
+          .doc(widget.requestId)
+          .get();
       final req = (reqSnap.data() ?? <String, dynamic>{});
       final doctorImage = (req['doctorImage'] ?? '').toString();
 
-      await apptRef.set({
-        'id': apptRef.id,
-        'requestId': widget.requestId,
-        'doctorId': widget.doctorId,
-        'doctorName': widget.doctorName,
-        'doctorImage': doctorImage,
-        'motherId': user.uid,
-        'motherName': motherName,
-        'slotLabel': widget.slotLabel,
-        'method': widget.method,
-        'fee': widget.amount,
-        'status': 'awaiting_payment',
-        'scheduledAt': FieldValue.serverTimestamp(),
-        'startAt': Timestamp.fromDate(startUtc),
-        'endAt': Timestamp.fromDate(endUtc),
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
+      log('🔵 Creating payment intent...');
+      // Create payment intent BEFORE creating appointment
       final minor = (widget.amount * 100).round();
       final pi = await _createPaymentIntent(
         amountMinor: minor.toString(),
         currency: 'pkr',
-        description: 'PBMC appointment with ${widget.doctorName} • ${widget.slotLabel}',
+        description:
+            'PBMC appointment with ${widget.doctorName} • ${widget.slotLabel}',
         metadata: {'requestId': widget.requestId, 'doctorId': widget.doctorId},
       );
 
@@ -262,7 +313,10 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       if (_clientSecret == null || !_clientSecret!.contains('_secret_')) {
         throw Exception('Failed to create PaymentIntent.');
       }
+      log('🔵 Payment intent created successfully');
 
+      log('🔵 Initializing Stripe payment sheet...');
+      // Initialize payment sheet
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: _clientSecret!,
@@ -276,13 +330,44 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
           allowsDelayedPaymentMethods: true,
         ),
       );
+      log('🔵 Payment sheet initialized successfully');
 
+      log('🔵 Presenting payment sheet to user...');
+      // Present payment sheet - this will throw if user cancels
       await Stripe.instance.presentPaymentSheet();
+      log('🟢 Payment sheet completed successfully!');
 
+      log('🔵 Creating appointment record...');
+      // ✅ ONLY CREATE APPOINTMENT AFTER SUCCESSFUL PAYMENT
+      final apptRef = db.collection('appointments').doc(widget.requestId);
+      await apptRef.set({
+        'id': apptRef.id,
+        'requestId': widget.requestId,
+        'doctorId': widget.doctorId,
+        'doctorName': widget.doctorName,
+        'doctorImage': doctorImage,
+        'motherId': user.uid,
+        'motherName': motherName,
+        'slotLabel': widget.slotLabel,
+        'method': widget.method,
+        'fee': widget.amount,
+        'status': 'scheduled',
+        'scheduledAt': FieldValue.serverTimestamp(),
+        'startAt': Timestamp.fromDate(startUtc),
+        'endAt': Timestamp.fromDate(endUtc),
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      log('🔵 Appointment created successfully');
+
+      log('🔵 Creating payment record and updating status...');
+      // Create room ID and payment record
       final roomId = const Uuid().v4();
       final payRef = apptRef.collection('payments').doc();
 
       final batch = db.batch();
+
+      // Record payment details
       batch.set(payRef, {
         'id': payRef.id,
         'appointmentId': apptRef.id,
@@ -295,24 +380,27 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      batch.set(
-        apptRef,
-        {
-          'status': 'scheduled',
-          'roomId': roomId,
-          'paidAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
+      // Update appointment with room ID and payment timestamp
+      batch.update(apptRef, {
+        'roomId': roomId,
+        'paidAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
+      // Update therapy request status
       if (reqSnap.exists) {
-        batch.set(reqSnap.reference, {'status': 'paid', 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+        batch.update(reqSnap.reference, {
+          'status': 'paid',
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
       }
 
       await batch.commit();
       // --- EmailJS Email Logic ---
-      final doctorSnap = await db.collection('Doctors').doc(widget.doctorId).get();
+      final doctorSnap = await db
+          .collection('Doctors')
+          .doc(widget.doctorId)
+          .get();
       final doctorEmail = doctorSnap.data()?['email'] ?? '';
       final doctorName = doctorSnap.data()?['name'] ?? widget.doctorName;
       final motherSnap = await db.collection('users').doc(user.uid).get();
@@ -333,20 +421,35 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       await FirebaseFirestore.instance.collection('notifications').add({
         'toUser': widget.doctorId,
         'title': 'Payment Received',
-        'body': 'Payment for the appointment with ${widget.doctorName} is confirmed.',
+        'body':
+            'Payment for the appointment with ${widget.doctorName} is confirmed.',
         'createdAt': FieldValue.serverTimestamp(),
         'read': false,
       });
 
       if (!mounted) return;
-      _showSuccessSnackbar('Payment succeeded');
+      _showSuccessSnackbar('Payment successful! Your appointment is confirmed.');
       _navigateToUpcomingSessions();
     } on StripeException catch (e) {
       log('StripeException: $e');
-      _showErrorSnackbar(e.error.localizedMessage ?? 'Stripe error.');
+
+      // Handle user cancellation gracefully
+      if (e.error.code == FailureCode.Canceled) {
+        if (mounted) {
+          _showErrorSnackbar('Payment cancelled. Please try again when ready.');
+        }
+      } else {
+        if (mounted) {
+          _showErrorSnackbar(
+            e.error.localizedMessage ?? 'Payment failed. Please try again.'
+          );
+        }
+      }
     } catch (e) {
       log('Payment error: $e');
-      _showErrorSnackbar('Payment error: $e');
+      if (mounted) {
+        _showErrorSnackbar('Payment error: ${e.toString()}');
+      }
     } finally {
       if (mounted) setState(() => _paying = false);
     }
@@ -358,18 +461,23 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
     String? description,
     Map<String, String>? metadata,
   }) async {
-    const secretKey = 'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
+    const secretKey =
+        'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
     final body = {
       'amount': amountMinor,
       'currency': currency,
       'automatic_payment_methods[enabled]': 'true',
       if (description != null) 'description': description,
-      if (metadata != null) for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
+      if (metadata != null)
+        for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
     };
 
     final resp = await http.post(
       Uri.parse('https://api.stripe.com/v1/payment_intents'),
-      headers: {'Authorization': 'Bearer $secretKey', 'Content-Type': 'application/x-www-form-urlencoded'},
+      headers: {
+        'Authorization': 'Bearer $secretKey',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
       body: body,
     );
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
@@ -383,9 +491,10 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       context,
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => const UpcomingSessionScreen(),
-        transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
       ),
-          (_) => false,
+      (_) => false,
     );
   }
 
@@ -425,7 +534,9 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
   }
 
   Widget _payRow(String label, String value, {bool isTotal = false}) {
-    final style = TextStyle(fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600);
+    final style = TextStyle(
+      fontWeight: isTotal ? FontWeight.w800 : FontWeight.w600,
+    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -457,13 +568,20 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
               children: [
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Appointment Details', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                        Text(
+                          'Appointment Details',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         _detailRow('Doctor', widget.doctorName),
                         _detailRow('Session Type', widget.method),
@@ -473,11 +591,18 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text('Payment Summary', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'Payment Summary',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Card(
                   elevation: 2,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -487,7 +612,10 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
                         _payRow('Total Amount', 'Rs $amountStr', isTotal: true),
                         if (showMinNote) ...[
                           const SizedBox(height: 8),
-                          const Text('Note: Stripe minimum is ~Rs 150 in PKR.', style: TextStyle(color: Colors.red)),
+                          const Text(
+                            'Note: Stripe minimum is ~Rs 150 in PKR.',
+                            style: TextStyle(color: Colors.red),
+                          ),
                         ],
                       ],
                     ),

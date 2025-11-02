@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pbmc/Screens/Mother%20side/recovery/NutritionChatScreen.dart';
 import 'package:pbmc/Screens/Mother%20side/recovery/plan.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -21,10 +22,12 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
   List<Map<String, dynamic>> _nutritionists = [];
 
   String _doctorId = '';
-  String _name= " ";
+  String _name = " ";
   bool _isLoading = true;
   bool _hasError = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+ 
 
   @override
   void initState() {
@@ -32,6 +35,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
     _loadNutritionists();
     _fetchDoctorId();
   }
+
   Future<void> _fetchDoctorId() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
@@ -40,6 +44,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
       });
     }
   }
+
   Future<void> _loadNutritionists() async {
     try {
       final doctorSnapshot = await FirebaseFirestore.instance
@@ -114,9 +119,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         ],
       ),
       drawer: _buildDrawer(),
-        body: PBMCTheme.buildBackground(
-          child:_buildContent()
-        )
+      body: PBMCTheme.buildBackground(child: _buildContent()),
     );
   }
 
@@ -178,38 +181,38 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                   },
                 ),
 
-            _buildDrawerItem(
+                _buildDrawerItem(
                   icon: Iconsax.shop,
                   title: 'Completed Plans',
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>CompletedRecoveryPlansScreen() ),
+                        builder: (_) => CompletedRecoveryPlansScreen(),
+                      ),
                     );
                   },
                 ),
-          _buildDrawerItem(
-          icon: Iconsax.refresh,
-            title: 'Revision History',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MotherRevisionStatusScreen(),
+                _buildDrawerItem(
+                  icon: Iconsax.refresh,
+                  title: 'Revision History',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MotherRevisionStatusScreen(),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
 
-          _buildDrawerItem(
+                _buildDrawerItem(
                   icon: Iconsax.document,
                   title: 'Purchased Plans',
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                          builder: (_) =>MotherPlansTabScreen()),
+                      MaterialPageRoute(builder: (_) => MotherPlansTabScreen()),
                     );
                   },
                 ),
@@ -221,8 +224,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                          builder: (_) =>Dashboard() ),
+                      MaterialPageRoute(builder: (_) => Dashboard()),
                     );
                   },
                 ),
@@ -240,16 +242,10 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
     required VoidCallback onTap,
   }) {
     return ListTile(
-      leading: Icon(
-        icon,
-        color: PBMCTheme.primaryColor,
-      ),
+      leading: Icon(icon, color: PBMCTheme.primaryColor),
       title: Text(
         title,
-        style: TextStyle(
-          color: PBMCTheme.textPrimary,
-          fontSize: 16,
-        ),
+        style: TextStyle(color: PBMCTheme.textPrimary, fontSize: 16),
       ),
       onTap: onTap,
     );
@@ -258,9 +254,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
   Widget _buildContent() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: PBMCTheme.primaryColor,
-        ),
+        child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
       );
     }
 
@@ -269,25 +263,16 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Iconsax.warning_2,
-              size: 48,
-              color: PBMCTheme.errorColor,
-            ),
+            Icon(Iconsax.warning_2, size: 48, color: PBMCTheme.errorColor),
             const SizedBox(height: 16),
             Text(
               'Failed to load nutritionists',
-              style: TextStyle(
-                fontSize: 18,
-                color: PBMCTheme.textPrimary,
-              ),
+              style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary),
             ),
             const SizedBox(height: 8),
             Text(
               'Please check your connection and try again',
-              style: TextStyle(
-                color: PBMCTheme.textSecondary,
-              ),
+              style: TextStyle(color: PBMCTheme.textSecondary),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
@@ -310,25 +295,16 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Iconsax.people,
-              size: 48,
-              color: PBMCTheme.secondaryColor,
-            ),
+            Icon(Iconsax.people, size: 48, color: PBMCTheme.secondaryColor),
             const SizedBox(height: 16),
             Text(
               'No nutritionists available',
-              style: TextStyle(
-                fontSize: 18,
-                color: PBMCTheme.textPrimary,
-              ),
+              style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary),
             ),
             const SizedBox(height: 8),
             Text(
               'Check back later or contact support',
-              style: TextStyle(
-                color: PBMCTheme.textSecondary,
-              ),
+              style: TextStyle(color: PBMCTheme.textSecondary),
             ),
           ],
         ),
@@ -353,228 +329,237 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
 
   Widget _buildNutritionistCard(Map<String, dynamic> nutritionist, int index) {
     return Card(
-      elevation: 4,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => NutritionistPlansScreen(doctorData: nutritionist),
-            ),
-          ).then((_) => _loadNutritionists());
-        },
-        child: Container(
-          decoration: BoxDecoration(
+          elevation: 4,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                PBMCTheme.cardColor,
-                PBMCTheme.cardColor.withOpacity(0.7),
-              ],
-            ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: PBMCTheme.primaryColor.withOpacity(0.3),
-                          width: 2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: nutritionist['profileUrl'] != null &&
-                            nutritionist['profileUrl'].isNotEmpty
-                            ? Image.network(
-                          nutritionist['profileUrl'],
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              _buildPlaceholderAvatar(nutritionist['name']),
-                        )
-                            : _buildPlaceholderAvatar(nutritionist['name']),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nutritionist['name'],
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: PBMCTheme.textPrimary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 6),
-
-                          // Specialty with icon
-                          Row(
-                            children: [
-                              Icon(
-                                Iconsax.verify,
-                                size: 16,
-                                color: PBMCTheme.primaryColor,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                nutritionist['specialty'],
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: PBMCTheme.accentColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Rating and experience section
-                          Row(
-                            children: [
-                              Icon(
-                                Iconsax.star,
-                                size: 16,
-                                color: Colors.amber,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '4.8', // You can replace with actual rating data
-                                style: TextStyle(
-                                  color: PBMCTheme.textPrimary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Icon(
-                                Iconsax.calendar,
-                                size: 16,
-                                color: PBMCTheme.primaryColor,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '5+ years',
-                                style: TextStyle(
-                                  color: PBMCTheme.textPrimary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      NutritionistPlansScreen(doctorData: nutritionist),
+                ),
+              ).then((_) => _loadNutritionists());
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    PBMCTheme.cardColor,
+                    PBMCTheme.cardColor.withOpacity(0.7),
                   ],
                 ),
-
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            PBMCTheme.primaryColor,
-                            PBMCTheme.primaryColor,
-                          ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: PBMCTheme.primaryColor.withOpacity(0.3),
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 8,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child:
+                                nutritionist['profileUrl'] != null &&
+                                    nutritionist['profileUrl'].isNotEmpty
+                                ? Image.network(
+                                    nutritionist['profileUrl'],
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            _buildPlaceholderAvatar(
+                                              nutritionist['name'],
+                                            ),
+                                  )
+                                : _buildPlaceholderAvatar(nutritionist['name']),
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '\PKR ${nutritionist['fee']} / session',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: PBMCTheme.accentColor,
-                          fontWeight: FontWeight.bold,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                nutritionist['name'],
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: PBMCTheme.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 6),
+
+                              // Specialty with icon
+                              Row(
+                                children: [
+                                  Icon(
+                                    Iconsax.verify,
+                                    size: 16,
+                                    color: PBMCTheme.primaryColor,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    nutritionist['specialty'],
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: PBMCTheme.accentColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+
+                              // Rating and experience section
+                              Row(
+                                children: [
+                                  Icon(
+                                    Iconsax.star,
+                                    size: 16,
+                                    color: Colors.amber,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '4.8', // You can replace with actual rating data
+                                    style: TextStyle(
+                                      color: PBMCTheme.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Icon(
+                                    Iconsax.calendar,
+                                    size: 16,
+                                    color: PBMCTheme.primaryColor,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '5+ years',
+                                    style: TextStyle(
+                                      color: PBMCTheme.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
 
-                    // Action buttons
+                    const SizedBox(height: 16),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Message button
                         Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: PBMCTheme.primaryColor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
                           ),
-                          child: IconButton(
-                            icon: Icon(
-                              Iconsax.message,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                PBMCTheme.primaryColor,
+                                PBMCTheme.primaryColor,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '\PKR ${nutritionist['fee']} / session',
+                            style: TextStyle(
+                              fontSize: 16,
                               color: PBMCTheme.accentColor,
+                              fontWeight: FontWeight.bold,
                             ),
-                            onPressed: () => _startChat(context, nutritionist),
                           ),
                         ),
-                        const SizedBox(width: 8),
 
-                        // Book button
-                        Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: PBMCTheme.primaryColor,
-                          ),
-                          child: IconButton(
-                            icon: Icon(
-                              Iconsax.calendar_add,
-                              color: Colors.white,
-                            ),
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => NutritionistPlansScreen(doctorData: nutritionist),
+                        // Action buttons
+                        Row(
+                          children: [
+                            // Message button
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: PBMCTheme.primaryColor,
+                              ),
+                              child: IconButton(
+                                icon: Icon(
+                                  Iconsax.message,
+                                  color: PBMCTheme.accentColor,
                                 ),
-                              );
-                            },
-                          ),
+                                onPressed: () =>
+                                    _startChat(context, nutritionist),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+
+                            // Book button
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: PBMCTheme.primaryColor,
+                              ),
+                              child: IconButton(
+                                icon: Icon(
+                                  Iconsax.calendar_add,
+                                  color: Colors.white,
+                                ),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => NutritionistPlansScreen(
+                                        doctorData: nutritionist,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                         ),
-                        const SizedBox(height: 12),
                       ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    ).animate().fadeIn(delay: (100 * index).ms).animate().slideX(
-      begin: 0.2,
-      end: 0,
-      curve: Curves.easeOut,
-      duration: 300.ms,
-    );
+        )
+        .animate()
+        .fadeIn(delay: (100 * index).ms)
+        .animate()
+        .slideX(begin: 0.2, end: 0, curve: Curves.easeOut, duration: 300.ms);
   }
 
   Widget _buildPlaceholderAvatar(String name) {
@@ -599,9 +584,7 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
           decoration: InputDecoration(
             hintText: 'Search by name or specialty...',
             prefixIcon: const Icon(Iconsax.search_normal),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           onChanged: (value) {
             // Implement search functionality
@@ -651,9 +634,19 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            _buildFilterOption('Experience', ['All', '1-3 years', '3-5 years', '5+ years']),
+            _buildFilterOption('Experience', [
+              'All',
+              '1-3 years',
+              '3-5 years',
+              '5+ years',
+            ]),
             _buildFilterOption('Rating', ['All', '4+', '4.5+', '5']),
-            _buildFilterOption('Fee Range', ['All', '\$0-\$50', '\$50-\$100', '\$100+']),
+            _buildFilterOption('Fee Range', [
+              'All',
+              '\$0-\$50',
+              '\$50-\$100',
+              '\$100+',
+            ]),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -713,29 +706,34 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            children: options.map((option) => FilterChip(
-              label: Text(option),
-              selected: false,
-              onSelected: (selected) {},
-              backgroundColor: PBMCTheme.cardColor,
-              selectedColor: PBMCTheme.primaryColor.withOpacity(0.2),
-              labelStyle: TextStyle(
-                color: PBMCTheme.textPrimary,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(
-                  color: PBMCTheme.secondaryColor.withOpacity(0.3),
-                ),
-              ),
-            )).toList(),
+            children: options
+                .map(
+                  (option) => FilterChip(
+                    label: Text(option),
+                    selected: false,
+                    onSelected: (selected) {},
+                    backgroundColor: PBMCTheme.cardColor,
+                    selectedColor: PBMCTheme.primaryColor.withOpacity(0.2),
+                    labelStyle: TextStyle(color: PBMCTheme.textPrimary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      side: BorderSide(
+                        color: PBMCTheme.secondaryColor.withOpacity(0.3),
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ],
       ),
     );
   }
 
-  void _startChat(BuildContext context, Map<String, dynamic> nutritionist) async {
+  void _startChat(
+    BuildContext context,
+    Map<String, dynamic> nutritionist,
+  ) async {
     final currentUser = FirebaseAuth.instance.currentUser;
 
     if (currentUser == null) {
@@ -768,22 +766,23 @@ class _NutritionistListScreenState extends State<NutritionistListScreen> {
         return;
       }
 
-      // Navigator.push(
-      //   context,
-      //   MaterialPageRoute(
-      //     builder: (_) => ChatScreenCometChat(
-      //       currentUserId: motherId,
-      //       receiverId: doctorId,
-      //       currentUserRole: 'Mother',
-      //     ),
-      //   ),
-      // );
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => NutritionChatScreen(
+            nutritionistId: nutritionist['uid'],
+            nutritionistName: nutritionist['name'] ?? 'Nutritionist',
+            planId: '', // Provide actual planId if available
+            planTitle: '', // Provide actual planTitle if available
+          ),
+        ),
+      );
     } catch (e, stack) {
       print('❌ Error in _startChat: $e');
       print('🔍 StackTrace: $stack');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Something went wrong")),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Something went wrong")));
     }
   }
 }

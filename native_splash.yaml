@@ -4,13 +4,15 @@ flutter_native_splash:
   fullscreen: true
   web: false
 
-  # background_image: assets/images/background.png
-  image: assets/images/logo.png
-  color: "#13241A"
-
-  # branding: assets/images/branding.png
+  # Use your existing logo from assets/splash/logo.jpg
+  image: assets/splash/logo.jpg
+  # Dark purple background matching your PBMC theme
+  color: "#1E1126"
+  # Alternative: Use the green color from your config
+  # color: "#13241A"
 
   android_12:
-    # background_image: assets/images/background.png
-    image: assets/images/logo.png
-    # branding: assets/images/branding.png
+    image: assets/splash/logo.jpg
+    color: "#1E1126"
+    icon_background_color: "#5E3A6E"
+

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/animation.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/Screens/Mother side/Health_checkin/pain_tracker_screen.dart';
 import 'package:pbmc/Screens/Mother side/Health_checkin/vitals_input_screen.dart';
@@ -462,6 +461,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
     try {
       final checkinId = await _ensureTodayCheckin();
       if (!mounted) return;
+      if (!context.mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(

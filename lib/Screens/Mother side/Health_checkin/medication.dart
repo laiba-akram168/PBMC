@@ -394,7 +394,9 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
       }
 
       _snack('Medications saved and reminders queued');
-      Navigator.pop(context);
+      if (mounted && context.mounted) {
+        Navigator.pop(context);
+      }
     } catch (e) {
       _snack('Save failed: $e', error: true);
     } finally {
@@ -563,7 +565,7 @@ class AnimatedMedicationCard extends StatelessWidget {
               value: medication.taken,
               onChanged: onStatusChanged,
               contentPadding: EdgeInsets.zero,
-              activeColor: Theme.of(context).primaryColor,
+              activeThumbColor: Theme.of(context).primaryColor,
               inactiveTrackColor: Colors.grey[600],
             ),
           ]),
