@@ -18,6 +18,14 @@ class _NutritionistChatListScreenState
     extends State<NutritionistChatListScreen> {
   final String nutritionistId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
+  @override
+  void initState() {
+    super.initState();
+    debugPrint(
+      'ChatListScreen: Initializing for nutritionistId: $nutritionistId',
+    );
+  }
+
   String _formatTime(Timestamp? timestamp) {
     if (timestamp == null) return '';
     final dt = timestamp.toDate();
@@ -129,8 +137,8 @@ class _NutritionistChatListScreenState
                       backgroundColor: PBMCTheme.primaryColor.withOpacity(0.3),
                       backgroundImage:
                           (motherAvatar != null && motherAvatar.isNotEmpty)
-                              ? NetworkImage(motherAvatar)
-                              : null,
+                          ? NetworkImage(motherAvatar)
+                          : null,
                       child: (motherAvatar == null || motherAvatar.isEmpty)
                           ? Text(
                               motherName.isNotEmpty
@@ -207,7 +215,9 @@ class _NutritionistChatListScreenState
                             color: isUnread
                                 ? PBMCTheme.textPrimary
                                 : PBMCTheme.textSecondary,
-                            fontWeight: isUnread ? FontWeight.w600 : FontWeight.normal,
+                            fontWeight: isUnread
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -227,7 +237,9 @@ class _NutritionistChatListScreenState
                         color: isUnread
                             ? PBMCTheme.primaryColor
                             : PBMCTheme.textSecondary,
-                        fontWeight: isUnread ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: isUnread
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -282,6 +294,22 @@ class _NutritionistChatListScreenState
               .where('nutritionistId', isEqualTo: nutritionistId)
               .snapshots(),
           builder: (context, snapshot) {
+            // Log query results
+            if (snapshot.hasData) {
+              debugPrint(
+                'ChatListScreen: Found ${snapshot.data!.docs.length} chats for nutritionist: $nutritionistId',
+              );
+              for (var doc in snapshot.data!.docs) {
+                final data = doc.data() as Map<String, dynamic>;
+                debugPrint(
+                  'Chat ${doc.id}: motherId=${data['motherId']}, lastMessage=${data['lastMessage']}, lastMessageTime=${data['lastMessageTime']}',
+                );
+              }
+            } else if (snapshot.hasError) {
+              debugPrint(
+                'ChatListScreen: Error loading chats: ${snapshot.error}',
+              );
+            }
             if (snapshot.hasError) {
               return Center(
                 child: Column(
@@ -316,9 +344,7 @@ class _NutritionistChatListScreenState
 
             if (!snapshot.hasData) {
               return const Center(
-                child: CircularProgressIndicator(
-                  color: PBMCTheme.primaryColor,
-                ),
+                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
               );
             }
 

@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 class PBMCTheme {
@@ -6,6 +7,7 @@ class PBMCTheme {
     end: Alignment.bottomRight,
     colors: [secondaryColor, secondaryDark],
   );
+
   // Primary Colors
   static const Color primaryColor = Color(0xFF5E3A6E);
   static const Color primaryLight = Color(0xFF8B6B9A);
@@ -32,6 +34,10 @@ class PBMCTheme {
   static const Color textDisabled = Color(0xFF7D7D7D);
   static const Color dividerColor = Color(0xFF3D3D3D);
 
+  // Glassmorphism Colors
+  static const Color glassColor = Color(0x33FFFFFF);
+  static const Color glassBorder = Color(0x44FFFFFF);
+
   // Gradients
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -52,17 +58,28 @@ class PBMCTheme {
     colors: [Color(0xFF2C1B3A), Color(0xFF3D284D)],
   );
 
+  static const LinearGradient shineGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0x44FFFFFF),
+      Color(0x00FFFFFF),
+    ],
+  );
+
   // Text Styles
   static const TextStyle displayLarge = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.bold,
     color: textPrimary,
+    letterSpacing: -0.5,
   );
 
   static const TextStyle displayMedium = TextStyle(
     fontSize: 28,
     fontWeight: FontWeight.bold,
     color: textPrimary,
+    letterSpacing: -0.5,
   );
 
   static const TextStyle headlineMedium = TextStyle(
@@ -86,6 +103,17 @@ class PBMCTheme {
     fontSize: 14,
     color: textSecondary,
   );
+
+  // Animation Durations
+  static const Duration fastAnimation = Duration(milliseconds: 200);
+  static const Duration normalAnimation = Duration(milliseconds: 300);
+  static const Duration slowAnimation = Duration(milliseconds: 500);
+
+  // Border Radius
+  static BorderRadius smallRadius = BorderRadius.circular(12);
+  static BorderRadius mediumRadius = BorderRadius.circular(16);
+  static BorderRadius largeRadius = BorderRadius.circular(24);
+  static BorderRadius xlRadius = BorderRadius.circular(32);
 
   // Reusable Widgets
   static Widget background({
@@ -166,37 +194,87 @@ class PBMCTheme {
     );
   }
 
+  // Enhanced Background with Image Support
   static Widget buildBackground({
     required Widget child,
     bool withDecorations = true,
     bool withSafeArea = true,
+    bool useBackgroundImage = true,
   }) {
     return Stack(
       children: [
-        // Base Gradient Background
-        Container(decoration: BoxDecoration(gradient: backgroundGradient)),
+        // Background Image Layer (if enabled)
+        if (useBackgroundImage)
+          Positioned.fill(
+            child: Image.asset(
+              'android/app/src/main/res/drawable/background.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                // Fallback to gradient if image not found
+                return Container(
+                  decoration: const BoxDecoration(gradient: backgroundGradient),
+                );
+              },
+            ),
+          )
+        else
+          // Fallback gradient background
+          Positioned.fill(
+            child: Container(
+              decoration: const BoxDecoration(gradient: backgroundGradient),
+            ),
+          ),
 
+        // Dark overlay for better readability
+        Positioned.fill(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  scaffoldBackground.withOpacity(0.7),
+                  scaffoldBackground.withOpacity(0.85),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // Decorative Elements
         if (withDecorations) ...[
           Positioned(
             top: -50,
             right: -50,
-            child: DecoratedBox(
+            child: Container(
+              width: 200,
+              height: 200,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: primaryColor.withOpacity(0.1),
+                gradient: RadialGradient(
+                  colors: [
+                    primaryColor.withOpacity(0.15),
+                    primaryColor.withOpacity(0.0),
+                  ],
+                ),
               ),
-              child: const SizedBox(width: 200, height: 200),
             ),
           ),
           Positioned(
             bottom: -100,
             left: -100,
-            child: DecoratedBox(
+            child: Container(
+              width: 300,
+              height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: secondaryColor.withOpacity(0.1),
+                gradient: RadialGradient(
+                  colors: [
+                    secondaryColor.withOpacity(0.15),
+                    secondaryColor.withOpacity(0.0),
+                  ],
+                ),
               ),
-              child: const SizedBox(width: 300, height: 300),
             ),
           ),
         ],
@@ -204,6 +282,214 @@ class PBMCTheme {
         // Content with optional SafeArea
         if (withSafeArea) SafeArea(child: child) else child,
       ],
+    );
+  }
+
+  // Glassmorphism Card
+  static Widget glassCard({
+    required Widget child,
+    EdgeInsetsGeometry? padding,
+    EdgeInsetsGeometry? margin,
+    BorderRadius? borderRadius,
+    Color? backgroundColor,
+    double blur = 10,
+  }) {
+    return Container(
+      margin: margin,
+      child: ClipRRect(
+        borderRadius: borderRadius ?? mediumRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: Container(
+            padding: padding ?? const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: backgroundColor ?? glassColor,
+              borderRadius: borderRadius ?? mediumRadius,
+              border: Border.all(
+                color: glassBorder,
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Modern Card with Gradient
+  static Widget modernCard({
+    required Widget child,
+    EdgeInsetsGeometry? padding,
+    EdgeInsetsGeometry? margin,
+    BorderRadius? borderRadius,
+    Gradient? gradient,
+    VoidCallback? onTap,
+  }) {
+    final card = Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        gradient: gradient ?? cardGradient,
+        borderRadius: borderRadius ?? mediumRadius,
+        border: Border.all(
+          color: primaryLight.withOpacity(0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: primaryDark.withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: primaryLight.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius ?? mediumRadius,
+        child: Container(
+          padding: padding ?? const EdgeInsets.all(16),
+          child: child,
+        ),
+      ),
+    );
+
+    if (onTap != null) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: borderRadius ?? mediumRadius,
+        child: card,
+      );
+    }
+    return card;
+  }
+
+  // Animated Button
+  static Widget animatedButton({
+    required String text,
+    required VoidCallback onPressed,
+    bool isLoading = false,
+    IconData? icon,
+    Color? backgroundColor,
+    Color? textColor,
+    EdgeInsetsGeometry? padding,
+    BorderRadius? borderRadius,
+  }) {
+    return AnimatedContainer(
+      duration: normalAnimation,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isLoading ? null : onPressed,
+          borderRadius: borderRadius ?? mediumRadius,
+          child: Container(
+            padding: padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            decoration: BoxDecoration(
+              gradient: backgroundColor != null
+                  ? LinearGradient(
+                      colors: [backgroundColor, backgroundColor],
+                    )
+                  : primaryGradient,
+              borderRadius: borderRadius ?? mediumRadius,
+              boxShadow: [
+                BoxShadow(
+                  color: (backgroundColor ?? primaryColor).withOpacity(0.4),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: isLoading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, color: textColor ?? Colors.white, size: 20),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        text,
+                        style: TextStyle(
+                          color: textColor ?? Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Shimmer Loading Effect
+  static Widget shimmerLoading({
+    required Widget child,
+    bool isLoading = true,
+  }) {
+    if (!isLoading) return child;
+
+    return AnimatedContainer(
+      duration: slowAnimation,
+      child: child,
+    );
+  }
+
+  // Fade In Animation
+  static Widget fadeIn({
+    required Widget child,
+    Duration? duration,
+    Duration? delay,
+  }) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: duration ?? normalAnimation,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: child,
+        );
+      },
+      child: child,
+    );
+  }
+
+  // Slide In Animation
+  static Widget slideIn({
+    required Widget child,
+    Duration? duration,
+    Offset begin = const Offset(0, 0.1),
+  }) {
+    return TweenAnimationBuilder<Offset>(
+      tween: Tween(begin: begin, end: Offset.zero),
+      duration: duration ?? normalAnimation,
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(value.dx * 100, value.dy * 100),
+          child: child,
+        );
+      },
+      child: child,
     );
   }
 }

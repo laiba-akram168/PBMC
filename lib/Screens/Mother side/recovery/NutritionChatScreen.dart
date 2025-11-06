@@ -50,10 +50,7 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
     );
 
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeIn,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
     );
 
     _animationController.forward();
@@ -74,6 +71,10 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
 
   Future<void> _markMessagesAsRead() async {
     try {
+      debugPrint(
+        'NutritionChatScreen: Marking messages as read for chat $chatId',
+      );
+
       final unreadMessages = await FirebaseFirestore.instance
           .collection('nutrition_chats')
           .doc(chatId)
@@ -97,6 +98,11 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
     setState(() => _isSending = true);
 
     try {
+      debugPrint(
+        'NutritionChatScreen: Sending message from mother $motherId to nutritionist ${widget.nutritionistId}',
+      );
+      debugPrint('NutritionChatScreen: Using chat ID: $chatId');
+
       final message = {
         'senderId': motherId,
         'receiverId': widget.nutritionistId,
@@ -118,13 +124,13 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
           .collection('nutrition_chats')
           .doc(chatId)
           .set({
-        'motherId': motherId,
-        'nutritionistId': widget.nutritionistId,
-        'nutritionistName': widget.nutritionistName,
-        'lastMessage': text,
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': motherId,
-      }, SetOptions(merge: true));
+            'motherId': motherId,
+            'nutritionistId': widget.nutritionistId,
+            'nutritionistName': widget.nutritionistName,
+            'lastMessage': text,
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': motherId,
+          }, SetOptions(merge: true));
 
       // Store simple notification in Firestore
       await FirebaseFirestore.instance.collection('notifications').add({
@@ -194,19 +200,22 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
       child: Row(
-        mainAxisAlignment:
-            isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isMine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMine && showAvatar)
             CircleAvatar(
               radius: 16,
               backgroundColor: PBMCTheme.primaryColor.withOpacity(0.3),
-              backgroundImage: (widget.nutritionistAvatarUrl != null &&
+              backgroundImage:
+                  (widget.nutritionistAvatarUrl != null &&
                       widget.nutritionistAvatarUrl!.isNotEmpty)
                   ? NetworkImage(widget.nutritionistAvatarUrl!)
                   : null,
-              child: (widget.nutritionistAvatarUrl == null ||
+              child:
+                  (widget.nutritionistAvatarUrl == null ||
                       widget.nutritionistAvatarUrl!.isEmpty)
                   ? Text(
                       widget.nutritionistName.isNotEmpty
@@ -225,10 +234,7 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
               decoration: BoxDecoration(
                 gradient: isMine
                     ? const LinearGradient(
-                        colors: [
-                          Color(0xFF9B7AAB),
-                          Color(0xFF7A5F8A),
-                        ],
+                        colors: [Color(0xFF9B7AAB), Color(0xFF7A5F8A)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       )
@@ -255,8 +261,9 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                     : null,
               ),
               child: Column(
-                crossAxisAlignment:
-                    isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMine
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
                 children: [
                   Text(
                     message['text'] ?? '',
@@ -282,9 +289,7 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                       if (isMine) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          message['read'] == true
-                              ? Icons.done_all
-                              : Icons.done,
+                          message['read'] == true ? Icons.done_all : Icons.done,
                           size: 14,
                           color: message['read'] == true
                               ? PBMCTheme.successColor
@@ -385,11 +390,13 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
               child: CircleAvatar(
                 radius: 20,
                 backgroundColor: PBMCTheme.primaryColor,
-                backgroundImage: (widget.nutritionistAvatarUrl != null &&
+                backgroundImage:
+                    (widget.nutritionistAvatarUrl != null &&
                         widget.nutritionistAvatarUrl!.isNotEmpty)
                     ? NetworkImage(widget.nutritionistAvatarUrl!)
                     : null,
-                child: (widget.nutritionistAvatarUrl == null ||
+                child:
+                    (widget.nutritionistAvatarUrl == null ||
                         widget.nutritionistAvatarUrl!.isEmpty)
                     ? Text(
                         widget.nutritionistName.isNotEmpty
@@ -529,9 +536,7 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                             const SizedBox(height: 8),
                             Text(
                               'Ask questions about your recovery plan',
-                              style: TextStyle(
-                                color: PBMCTheme.textSecondary,
-                              ),
+                              style: TextStyle(color: PBMCTheme.textSecondary),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -539,8 +544,9 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                       );
                     }
 
-                    WidgetsBinding.instance
-                        .addPostFrameCallback((_) => _scrollToBottom());
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _scrollToBottom(),
+                    );
 
                     return ListView.builder(
                       controller: _scrollCtrl,
@@ -551,7 +557,8 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                             messages[index].data() as Map<String, dynamic>;
                         final isMine = message['senderId'] == motherId;
 
-                        final showAvatar = index == messages.length - 1 ||
+                        final showAvatar =
+                            index == messages.length - 1 ||
                             (messages[index + 1].data()
                                     as Map<String, dynamic>)['senderId'] !=
                                 message['senderId'];
@@ -599,7 +606,9 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                           ),
                           child: TextField(
                             controller: _textCtrl,
-                            style: const TextStyle(color: PBMCTheme.textPrimary),
+                            style: const TextStyle(
+                              color: PBMCTheme.textPrimary,
+                            ),
                             decoration: InputDecoration(
                               hintText: 'Ask about your recovery plan...',
                               hintStyle: TextStyle(
@@ -607,8 +616,9 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                                 fontSize: 14,
                               ),
                               border: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                             ),
                             maxLines: null,
                             textInputAction: TextInputAction.newline,
@@ -625,8 +635,9 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                           boxShadow: _isTyping
                               ? [
                                   BoxShadow(
-                                    color: PBMCTheme.primaryColor
-                                        .withOpacity(0.4),
+                                    color: PBMCTheme.primaryColor.withOpacity(
+                                      0.4,
+                                    ),
                                     blurRadius: 12,
                                     spreadRadius: 2,
                                   ),
@@ -644,10 +655,7 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Icon(
-                                  Iconsax.send_1,
-                                  color: Colors.white,
-                                ),
+                              : const Icon(Iconsax.send_1, color: Colors.white),
                         ),
                       ),
                     ],

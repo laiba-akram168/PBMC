@@ -475,28 +475,20 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       children: [
         Text('Additional Notes (Optional)',
             style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
-        SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: PBMCTheme.cardColor,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(color: PBMCTheme.accentColor,
-                  blurRadius: 12,
-                  offset: Offset(0, 6))
-            ],
-          ),
+        SizedBox(height: 12),
+        PBMCTheme.glassCard(
+          padding: const EdgeInsets.all(16),
+          margin: EdgeInsets.zero,
           child: TextField(
             controller: noteController,
             maxLines: 5,
             decoration: InputDecoration(
               hintText: 'Write any additional thoughts...',
               border: InputBorder.none,
-              contentPadding: EdgeInsets.all(16),
-              hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white),
+              contentPadding: EdgeInsets.zero,
+              hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
             ),
-            style: theme.textTheme.bodyMedium,
+            style: TextStyle(color: Colors.white),
           ),
         ),
       ],

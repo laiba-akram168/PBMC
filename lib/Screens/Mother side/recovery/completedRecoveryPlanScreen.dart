@@ -48,14 +48,12 @@ class _CompletedRecoveryPlansScreenState
     );
 
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
     );
 
-    SchedulerBinding.instance
-        .addPostFrameCallback((_) => _animationController.forward());
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _animationController.forward(),
+    );
   }
 
   @override
@@ -121,7 +119,8 @@ class _CompletedRecoveryPlansScreenState
         await Future.delayed(const Duration(milliseconds: 250));
         _showCenterRatingSnackBarForDoctor(
           doctorId: _plans.first['nutritionistId'] ?? '',
-          doctorName: (_plans.first['nutritionistName'] as String?)
+          doctorName:
+              (_plans.first['nutritionistName'] as String?)
                       ?.trim()
                       .isNotEmpty ==
                   true
@@ -146,8 +145,9 @@ class _CompletedRecoveryPlansScreenState
           content: const Text("Cannot open plan file"),
           backgroundColor: PBMCTheme.errorColor,
           behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
     }
@@ -158,7 +158,10 @@ class _CompletedRecoveryPlansScreenState
       context,
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            MotherPlanRevisionScreen(nutritionistId: nutritionistId),
+            MotherPlanRevisionScreen(
+              nutritionistId: nutritionistId,
+              planId: planId,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
@@ -172,8 +175,10 @@ class _CompletedRecoveryPlansScreenState
     );
   }
 
-  void _openDoctorFeedback(
-      {required String doctorId, required String doctorName}) {
+  void _openDoctorFeedback({
+    required String doctorId,
+    required String doctorName,
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DoctorFeedbackSubmitScreen(
@@ -196,11 +201,7 @@ class _CompletedRecoveryPlansScreenState
 
     final snackBar = SnackBar(
       behavior: SnackBarBehavior.floating,
-      margin: EdgeInsets.only(
-        bottom: size.height * 0.4,
-        left: 16,
-        right: 16,
-      ),
+      margin: EdgeInsets.only(bottom: size.height * 0.4, left: 16, right: 16),
       elevation: 6,
       backgroundColor: PBMCTheme.cardColor,
       shape: RoundedRectangleBorder(
@@ -254,10 +255,8 @@ class _CompletedRecoveryPlansScreenState
                 rating: 0,
                 itemCount: 5,
                 itemSize: 28,
-                itemBuilder: (context, _) => Icon(
-                  Icons.star_rounded,
-                  color: PBMCTheme.primaryColor,
-                ),
+                itemBuilder: (context, _) =>
+                    Icon(Icons.star_rounded, color: PBMCTheme.primaryColor),
               ),
             ),
             const SizedBox(height: 20),
@@ -293,7 +292,9 @@ class _CompletedRecoveryPlansScreenState
                     onPressed: () {
                       ScaffoldMessenger.of(context).hideCurrentSnackBar();
                       _openDoctorFeedback(
-                          doctorId: doctorId, doctorName: doctorName);
+                        doctorId: doctorId,
+                        doctorName: doctorName,
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: PBMCTheme.primaryColor,
@@ -321,7 +322,8 @@ class _CompletedRecoveryPlansScreenState
     );
 
     Future.microtask(
-        () => ScaffoldMessenger.of(context).showSnackBar(snackBar));
+      () => ScaffoldMessenger.of(context).showSnackBar(snackBar),
+    );
   }
 
   Widget _buildLoadingShimmer() {
@@ -356,9 +358,10 @@ class _CompletedRecoveryPlansScreenState
           Text(
             "No Completed Plans Yet",
             style: TextStyle(
-                fontSize: 18,
-                color: PBMCTheme.textPrimary,
-                fontWeight: FontWeight.bold),
+              fontSize: 18,
+              color: PBMCTheme.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 10),
           Text(
@@ -376,68 +379,74 @@ class _CompletedRecoveryPlansScreenState
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
       appBar: AppBar(
-        title: const Text('Completed Plans',
-            style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Completed Plans',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
         centerTitle: true,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-     body: PBMCTheme.buildBackground(
-      child:AnimatedBuilder(
-        animation: _animationController,
-        builder: (context, child) {
-          return Opacity(
-            opacity: _fadeAnimation.value,
-            child: Transform.scale(
-              scale: _scaleAnimation.value,
-              child: _isLoading
-                  ? _buildLoadingShimmer()
-                  : _plans.isEmpty
-                      ? _buildEmptyState()
-                      : RefreshIndicator(
-                          onRefresh: _loadCompletedPlans,
-                          backgroundColor: PBMCTheme.cardColor,
-                          color: PBMCTheme.primaryColor,
-                          child: ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: _plans.length,
-                            itemBuilder: (context, index) {
-                              final plan = _plans[index];
-                              final completedDate = plan['completedDate'] !=
-                                      null
-                                  ? DateFormat.yMMMd()
-                                      .format(plan['completedDate'].toDate())
-                                  : 'Date not available';
+      body: PBMCTheme.buildBackground(
+        child: AnimatedBuilder(
+          animation: _animationController,
+          builder: (context, child) {
+            return Opacity(
+              opacity: _fadeAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: _isLoading
+                    ? _buildLoadingShimmer()
+                    : _plans.isEmpty
+                    ? _buildEmptyState()
+                    : RefreshIndicator(
+                        onRefresh: _loadCompletedPlans,
+                        backgroundColor: PBMCTheme.cardColor,
+                        color: PBMCTheme.primaryColor,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _plans.length,
+                          itemBuilder: (context, index) {
+                            final plan = _plans[index];
+                            final completedDate = plan['completedDate'] != null
+                                ? DateFormat.yMMMd().format(
+                                    plan['completedDate'].toDate(),
+                                  )
+                                : 'Date not available';
 
-                              return AnimatedBuilder(
-                                animation: _animationController,
-                                builder: (context, child) {
-                                  return Transform.translate(
-                                    offset: Offset(
-                                        0, 50 * (1 - _fadeAnimation.value)),
-                                    child: Opacity(
-                                      opacity: _fadeAnimation.value,
-                                      child: child,
-                                    ),
-                                  );
-                                },
-                                child:
-                                    _buildPlanCard(plan, completedDate, index),
-                              );
-                            },
-                          ),
+                            return AnimatedBuilder(
+                              animation: _animationController,
+                              builder: (context, child) {
+                                return Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    50 * (1 - _fadeAnimation.value),
+                                  ),
+                                  child: Opacity(
+                                    opacity: _fadeAnimation.value,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _buildPlanCard(plan, completedDate, index),
+                            );
+                          },
                         ),
-            ),
-          );
-        },
+                      ),
+              ),
+            );
+          },
+        ),
       ),
-    )
     );
   }
 
   Widget _buildPlanCard(
-      Map<String, dynamic> plan, String completedDate, int index) {
+    Map<String, dynamic> plan,
+    String completedDate,
+    int index,
+  ) {
     return Card(
       elevation: 4,
       margin: EdgeInsets.only(bottom: 16, top: index == 0 ? 0 : 8),
@@ -459,8 +468,10 @@ class _CompletedRecoveryPlansScreenState
                       color: PBMCTheme.successColor.withOpacity(0.2),
                       shape: BoxShape.circle,
                     ),
-                    child:
-                        Icon(Icons.check_circle, color: PBMCTheme.successColor),
+                    child: Icon(
+                      Icons.check_circle,
+                      color: PBMCTheme.successColor,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -472,9 +483,10 @@ class _CompletedRecoveryPlansScreenState
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: PBMCTheme.textPrimary),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: PBMCTheme.textPrimary,
+                          ),
                         ),
                         Text(
                           'By ${plan['nutritionistName'] ?? 'Unknown Nutritionist'}',
@@ -502,13 +514,16 @@ class _CompletedRecoveryPlansScreenState
                       Text(
                         'Completed',
                         style: TextStyle(
-                            color: PBMCTheme.textSecondary, fontSize: 12),
+                          color: PBMCTheme.textSecondary,
+                          fontSize: 12,
+                        ),
                       ),
                       Text(
                         completedDate,
                         style: TextStyle(
-                            color: PBMCTheme.textPrimary,
-                            fontWeight: FontWeight.bold),
+                          color: PBMCTheme.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -518,13 +533,16 @@ class _CompletedRecoveryPlansScreenState
                       Text(
                         'Duration',
                         style: TextStyle(
-                            color: PBMCTheme.textSecondary, fontSize: 12),
+                          color: PBMCTheme.textSecondary,
+                          fontSize: 12,
+                        ),
                       ),
                       Text(
                         '${plan['durationWeeks'] ?? 'N/A'} weeks',
                         style: TextStyle(
-                            color: PBMCTheme.primaryColor,
-                            fontWeight: FontWeight.bold),
+                          color: PBMCTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -536,14 +554,19 @@ class _CompletedRecoveryPlansScreenState
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _openFile(plan['fileUrl']),
-                      icon:
-                          Icon(Icons.file_open, color: PBMCTheme.primaryColor),
-                      label: Text("View Plan",
-                          style: TextStyle(color: PBMCTheme.primaryColor)),
+                      icon: Icon(
+                        Icons.file_open,
+                        color: PBMCTheme.primaryColor,
+                      ),
+                      label: Text(
+                        "View Plan",
+                        style: TextStyle(color: PBMCTheme.primaryColor),
+                      ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         side: BorderSide(color: PBMCTheme.primaryColor),
                       ),
                     ),
@@ -554,13 +577,16 @@ class _CompletedRecoveryPlansScreenState
                       onPressed: () =>
                           _goToRevision(plan['id'], plan['nutritionistId']),
                       icon: const Icon(Icons.edit, color: Colors.white),
-                      label: const Text("Revise",
-                          style: TextStyle(color: Colors.white)),
+                      label: const Text(
+                        "Revise",
+                        style: TextStyle(color: Colors.white),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PBMCTheme.primaryColor,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         elevation: 2,
                         shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
                       ),

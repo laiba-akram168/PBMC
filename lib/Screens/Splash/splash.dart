@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Navigation/doctorNavBar.dart';
@@ -29,6 +30,10 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+
+    // Remove native splash screen when Flutter UI is ready
+    FlutterNativeSplash.remove();
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),

@@ -497,34 +497,43 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
   // Widgets
   Widget _buildWelcomeHeader(BuildContext context) {
-    return Container(
+    return PBMCTheme.glassCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
-      ),
+      margin: EdgeInsets.zero,
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 24,
-            backgroundColor: Colors.white.withOpacity(0.2),
-            child: const Icon(Icons.health_and_safety, color: Colors.white),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: PBMCTheme.primaryGradient,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: PBMCTheme.primaryColor.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: const Icon(Icons.health_and_safety, color: Colors.white, size: 24),
           ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Hello there!',
-                style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-              ),
-              Text(
-                DateFormat('EEEE, MMMM d').format(DateTime.now()),
-                style: TextStyle(fontSize: 14, color: Colors.white.withOpacity(0.8)),
-              ),
-            ],
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Hello there!',
+                  style: TextStyle(
+                      fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  DateFormat('EEEE, MMMM d').format(DateTime.now()),
+                  style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.8)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -568,46 +577,51 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
         required VoidCallback onTap,
         required Color color,
       }) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: Colors.white.withOpacity(0.9),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return PBMCTheme.modernCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: color.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, size: 20, color: color),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [color.withOpacity(0.25), color.withOpacity(0.15)],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: TextStyle(
-                        fontSize: 14, color: Colors.grey[800], fontWeight: FontWeight.w500),
-                  ),
-                ],
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 20, color: color),
               ),
-              const SizedBox(height: 12),
-              Text(
-                value,
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                      fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500),
+                ),
               ),
-              const SizedBox(height: 4),
-              LinearProgressIndicator(value: 0.7, backgroundColor: Colors.grey[200], color: color),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Text(
+            value,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: 0.7,
+              backgroundColor: color.withOpacity(0.2),
+              color: color,
+              minHeight: 4,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -646,36 +660,38 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
         required VoidCallback onTap,
         required Color color,
       }) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: Colors.white.withOpacity(0.9),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  shape: BoxShape.circle,
+    return PBMCTheme.modernCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(16),
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [color.withOpacity(0.25), color.withOpacity(0.15)],
+              ),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
                 ),
-                child: Icon(icon, size: 28, color: color),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: 14, color: Colors.grey[800]),
-              ),
-            ],
+              ],
+            ),
+            child: Icon(icon, size: 30, color: color),
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white),
+          ),
+        ],
       ),
     );
   }
@@ -701,13 +717,10 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   }
 
   Widget _buildMoodSelector(BuildContext context, Color activeColor) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
-      ),
+    return PBMCTheme.glassCard(
+      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.zero,
+      blur: 12,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
@@ -773,14 +786,12 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   }
 
   Widget _buildChecklistItem(String key, bool value, Color color) {
-    return Card(
-      elevation: 2,
-      color: Colors.white.withOpacity(0.9),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    return PBMCTheme.glassCard(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: EdgeInsets.zero,
       child: CheckboxListTile(
         title: Text(key,
-            style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey[800])),
+            style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.white)),
         value: value,
         onChanged: (bool? newValue) async {
           setState(() {
@@ -790,12 +801,17 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
         },
         secondary: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [color.withOpacity(0.25), color.withOpacity(0.15)],
+            ),
+            shape: BoxShape.circle,
+          ),
           child: _getChecklistIcon(key, color),
         ),
         controlAffinity: ListTileControlAffinity.leading,
         activeColor: color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: PBMCTheme.smallRadius),
       ),
     );
   }

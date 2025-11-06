@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -19,19 +20,48 @@ class PurchasedPlansScreen extends StatefulWidget {
   State<PurchasedPlansScreen> createState() => _PurchasedPlansScreenState();
 }
 
-class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with SingleTickerProviderStateMixin {
+class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
+    with SingleTickerProviderStateMixin {
   List<Map<String, dynamic>> _purchasedPlans = [];
   bool _isLoading = true;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _purchasedSub;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
-  bool _isEditing = false;
-
+  // Removed unused editing flag - kept UI simple and focused on purchased plans
 
   @override
   void initState() {
     super.initState();
-    _loadPurchasedPlans();
+    // Use a real-time listener so purchases show up immediately after they're saved
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      _purchasedSub = FirebaseFirestore.instance
+          .collection('purchased_plans')
+          .where('motherId', isEqualTo: user.uid)
+          .snapshots()
+          .listen(
+            (snapshot) {
+              final data = snapshot.docs.map((doc) {
+                final docData = doc.data();
+                return {...docData, 'id': doc.id};
+              }).toList();
+
+              if (mounted) {
+                setState(() {
+                  _purchasedPlans = data.cast<Map<String, dynamic>>();
+                  _isLoading = false;
+                });
+              }
+            },
+            onError: (e) {
+              debugPrint('Purchased plans listener error: $e');
+              if (mounted) setState(() => _isLoading = false);
+            },
+          );
+    } else {
+      _loadPurchasedPlans();
+    }
 
     _animationController = AnimationController(
       vsync: this,
@@ -46,10 +76,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
     );
 
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
     );
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -59,6 +86,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
 
   @override
   void dispose() {
+    _purchasedSub?.cancel();
     _animationController.dispose();
     super.dispose();
   }
@@ -76,10 +104,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
 
       final data = snapshot.docs.map((doc) {
         final docData = doc.data();
-        return {
-          ...docData,
-          'id': doc.id,
-        };
+        return {...docData, 'id': doc.id};
       }).toList();
 
       setState(() {
@@ -88,7 +113,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
       });
 
       if (data.isNotEmpty) {
-      //   _showSuccessDialog();
+        //   _showSuccessDialog();
       }
     } catch (e) {
       debugPrint("❌ Error loading purchased plans: $e");
@@ -101,6 +126,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
       );
     }
   }
+
   Future<void> _openFile(String url, String planId) async {
     // Verify payment status before opening
     try {
@@ -126,8 +152,23 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
         return;
       }
 
-      if (await canLaunchUrl(Uri.parse(url))) {
-        await launchUrl(Uri.parse(url));
+      final uri = Uri.tryParse(url);
+      if (uri == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text("Invalid file URL"),
+            backgroundColor: PBMCTheme.errorColor,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+        return;
+      }
+
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -154,9 +195,11 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => MotherPlanRevisionScreen(
-            nutritionistId: nutritionistId
-        ),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            MotherPlanRevisionScreen(
+              nutritionistId: nutritionistId,
+              planId: planId,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
@@ -181,9 +224,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
           return Card(
             margin: const EdgeInsets.only(bottom: 16),
             color: PBMCTheme.cardColor,
-            child: const SizedBox(
-              height: 180,
-            ),
+            child: const SizedBox(height: 180),
           );
         },
       ),
@@ -212,9 +253,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
           const SizedBox(height: 10),
           Text(
             "Your purchased recovery plans will appear here",
-            style: TextStyle(
-              color: PBMCTheme.textSecondary,
-            ),
+            style: TextStyle(color: PBMCTheme.textSecondary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -323,7 +362,6 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
   //   );
   // }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -337,76 +375,71 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
         ),
         title: const Text(
           'Purchased Plans',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: PBMCTheme.primaryGradient,
-          ),
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
       body: PBMCTheme.buildBackground(
-        child:AnimatedBuilder(
-        animation: _animationController,
-        builder: (context, child) {
-          return Opacity(
-            opacity: _fadeAnimation.value,
-            child: Transform.scale(
-              scale: _scaleAnimation.value,
-              child: _isLoading
-                  ? _buildLoadingShimmer()
-                  : _purchasedPlans.isEmpty
-                  ? _buildEmptyState()
-                  : RefreshIndicator(
-                onRefresh: _loadPurchasedPlans,
-                backgroundColor: PBMCTheme.cardColor,
-                color: PBMCTheme.primaryColor,
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _purchasedPlans.length,
-                  itemBuilder: (context, index) {
-                    final plan = _purchasedPlans[index];
-                    final date = plan['timestamp'] != null
-                        ? DateFormat.yMMMd().format(plan['timestamp'].toDate())
-                        : 'Unknown';
+        child: AnimatedBuilder(
+          animation: _animationController,
+          builder: (context, child) {
+            return Opacity(
+              opacity: _fadeAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: _isLoading
+                    ? _buildLoadingShimmer()
+                    : _purchasedPlans.isEmpty
+                    ? _buildEmptyState()
+                    : RefreshIndicator(
+                        onRefresh: _loadPurchasedPlans,
+                        backgroundColor: PBMCTheme.cardColor,
+                        color: PBMCTheme.primaryColor,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _purchasedPlans.length,
+                          itemBuilder: (context, index) {
+                            final plan = _purchasedPlans[index];
+                            final date = plan['timestamp'] != null
+                                ? DateFormat.yMMMd().format(
+                                    plan['timestamp'].toDate(),
+                                  )
+                                : 'Unknown';
 
-                    return AnimatedBuilder(
-                      animation: _animationController,
-                      builder: (context, child) {
-                        return Transform.translate(
-                          offset: Offset(0, 50 * (1 - _fadeAnimation.value)),
-                          child: Opacity(
-                            opacity: _fadeAnimation.value,
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: _buildPlanCard(plan, date, index),
-                    );
-                  },
-                ),
+                            return AnimatedBuilder(
+                              animation: _animationController,
+                              builder: (context, child) {
+                                return Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    50 * (1 - _fadeAnimation.value),
+                                  ),
+                                  child: Opacity(
+                                    opacity: _fadeAnimation.value,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _buildPlanCard(plan, date, index),
+                            );
+                          },
+                        ),
+                      ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
-    )
     );
   }
 
   Widget _buildPlanCard(Map<String, dynamic> plan, String date, int index) {
     return Card(
       elevation: 6,
-      margin: EdgeInsets.only(
-        bottom: 16,
-        top: index == 0 ? 0 : 8,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      margin: EdgeInsets.only(bottom: 16, top: index == 0 ? 0 : 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -495,204 +528,216 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen> with Single
                     ),
                   ],
                 ),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Iconsax.calendar,
-                              size: 14,
-                              color: Colors.white70,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Purchased',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          date,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.2),
+                      width: 1,
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Iconsax.dollar_circle,
-                              size: 14,
-                              color: Colors.white70,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Price',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.8),
-                                fontSize: 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Iconsax.calendar,
+                                size: 14,
+                                color: Colors.white70,
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Purchased',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.8),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
-                          child: Text(
-                            'PKR ${plan['price'] ?? 0}',
+                          const SizedBox(height: 4),
+                          Text(
+                            date,
                             style: const TextStyle(
-                              color: PBMCTheme.primaryColor,
+                              color: Colors.white,
                               fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                              fontSize: 14,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openFile(plan['fileUrl'], plan['planId']),
-                      icon: const Icon(
-                        Iconsax.eye,
-                        color: Colors.white,
-                        size: 20,
+                        ],
                       ),
-                      label: const Text(
-                        "View",
-                        style: TextStyle(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Iconsax.dollar_circle,
+                                size: 14,
+                                color: Colors.white70,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Price',
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.8),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'PKR ${plan['price'] ?? 0}',
+                              style: const TextStyle(
+                                color: PBMCTheme.primaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _openFile(plan['fileUrl'], plan['planId']),
+                        icon: const Icon(
+                          Iconsax.eye,
                           color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          size: 20,
                         ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        label: const Text(
+                          "View",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
                         ),
-                        side: const BorderSide(color: Colors.white, width: 1.5),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          side: const BorderSide(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _goToRevision(plan['id'], plan['nutritionistId']),
-                      icon: const Icon(Iconsax.edit, color: PBMCTheme.primaryColor, size: 20),
-                      label: const Text(
-                        "Revise",
-                        style: TextStyle(
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            _goToRevision(plan['id'], plan['nutritionistId']),
+                        icon: const Icon(
+                          Iconsax.edit,
                           color: PBMCTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
+                          size: 20,
+                        ),
+                        label: const Text(
+                          "Revise",
+                          style: TextStyle(
+                            color: PBMCTheme.primaryColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 4,
                         ),
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF8B6B9A), Color(0xFF9B7AAB)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => NutritionChatScreen(
-                          nutritionistId: plan['nutritionistId'],
-                          nutritionistName: plan['nutritionistName'] ?? 'Nutritionist',
-                          planId: plan['planId'],
-                          planTitle: plan['planTitle'],
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Iconsax.message,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  label: const Text(
-                    "Chat with Nutritionist",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF8B6B9A), Color(0xFF9B7AAB)],
                     ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NutritionChatScreen(
+                            nutritionistId: plan['nutritionistId'],
+                            nutritionistName:
+                                plan['nutritionistName'] ?? 'Nutritionist',
+                            planId: plan['planId'],
+                            planTitle: plan['planTitle'],
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Iconsax.message,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    label: const Text(
+                      "Chat with Nutritionist",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-      )
     );
-  
   }
 }

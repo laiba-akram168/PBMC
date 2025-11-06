@@ -291,112 +291,170 @@ class _DashboardState extends State<Dashboard>
   }
 
   Widget _healthStatusCard() {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 500),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [secondaryColor, primaryColor], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text("Your Recovery Status", style: TextStyle(fontSize: 16.sp, color: Colors.white, fontWeight: FontWeight.bold)),
-              SizedBox(height: 8.h),
-              _isLoading
-                  ? Shimmer.fromColors(
-                baseColor: Colors.white.withOpacity(0.3),
-                highlightColor: Colors.white,
-                child: Container(width: 150.w, height: 16.h, color: Colors.white),
-              )
-                  : Text(
-                _postpartumDays == null ? "Day – Postpartum" : "Day $_postpartumDays Postpartum",
-                style: TextStyle(fontSize: 14.sp, color: Colors.white.withOpacity(0.9)),
-              ),
-              SizedBox(height: 16.h),
-              _isLoading
-                  ? LinearProgressIndicator(
-                backgroundColor: Colors.white.withOpacity(0.2),
-                valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
-                minHeight: 8.h,
-                borderRadius: BorderRadius.circular(4.r),
-              )
-                  : AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  return LinearProgressIndicator(
-                    value: _recoveryProgress * _animationController.value,
+    return PBMCTheme.slideIn(
+      child: PBMCTheme.modernCard(
+        padding: EdgeInsets.all(20.w),
+        margin: EdgeInsets.zero,
+        gradient: LinearGradient(
+          colors: [secondaryColor, primaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(
+                  children: [
+                    Icon(Icons.favorite, color: pinkAccent, size: 20.sp),
+                    SizedBox(width: 8.w),
+                    Text("Your Recovery Status",
+                      style: TextStyle(fontSize: 16.sp, color: Colors.white, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                _isLoading
+                    ? Shimmer.fromColors(
+                  baseColor: Colors.white.withOpacity(0.3),
+                  highlightColor: Colors.white,
+                  child: Container(width: 150.w, height: 20.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4.r),
+                    ),
+                  ),
+                )
+                    : Text(
+                  _postpartumDays == null ? "Day – Postpartum" : "Day $_postpartumDays Postpartum",
+                  style: TextStyle(fontSize: 20.sp, color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 16.h),
+                _isLoading
+                    ? ClipRRect(
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: LinearProgressIndicator(
                     backgroundColor: Colors.white.withOpacity(0.2),
                     valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
-                    minHeight: 8.h,
-                    borderRadius: BorderRadius.circular(4.r),
-                  );
-                },
-              ),
-              SizedBox(height: 8.h),
-              _isLoading
-                  ? Shimmer.fromColors(
-                baseColor: Colors.white.withOpacity(0.3),
-                highlightColor: Colors.white,
-                child: Container(width: 120.w, height: 12.h, color: Colors.white),
-              )
-                  : Text(
-                _postpartumDays == null ? "Loading recovery progress…" : "${(_recoveryProgress * 100).round()}% recovery progress",
-                style: TextStyle(fontSize: 12.sp, color: Colors.white.withOpacity(0.8)),
-              ),
-            ]),
-          ),
-          SizedBox(width: 16.w),
-          ScaleTransition(
-            scale: _scaleAnimation,
-            child: Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), shape: BoxShape.circle),
-              child: Icon(Icons.favorite, color: Colors.white, size: 32.sp),
+                    minHeight: 10.h,
+                  ),
+                )
+                    : AnimatedBuilder(
+                  animation: _animationController,
+                  builder: (context, child) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(8.r),
+                      child: LinearProgressIndicator(
+                        value: _recoveryProgress * _animationController.value,
+                        backgroundColor: Colors.white.withOpacity(0.2),
+                        valueColor: AlwaysStoppedAnimation<Color>(pinkAccent),
+                        minHeight: 10.h,
+                      ),
+                    );
+                  },
+                ),
+                SizedBox(height: 10.h),
+                _isLoading
+                    ? Shimmer.fromColors(
+                  baseColor: Colors.white.withOpacity(0.3),
+                  highlightColor: Colors.white,
+                  child: Container(width: 120.w, height: 14.h,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4.r),
+                    ),
+                  ),
+                )
+                    : Text(
+                  _postpartumDays == null ? "Loading recovery progress…" : "${(_recoveryProgress * 100).round()}% complete",
+                  style: TextStyle(fontSize: 13.sp, color: Colors.white.withOpacity(0.9)),
+                ),
+              ]),
             ),
-          ),
-        ],
+            SizedBox(width: 16.w),
+            ScaleTransition(
+              scale: _scaleAnimation,
+              child: Container(
+                padding: EdgeInsets.all(16.w),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.white.withOpacity(0.25),
+                      Colors.white.withOpacity(0.15),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.favorite, color: pinkAccent, size: 36.sp),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _hydrationTracker() {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 500),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: _getCardColor(),
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8.r, offset: const Offset(0, 4))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text("Hydration Tracker", style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
-        SizedBox(height: 16.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            GestureDetector(onTap: _decrementWater, child: Icon(Icons.remove_circle_outline, color: secondaryColor, size: 32.sp)),
-            Stack(alignment: Alignment.center, children: [
-              SizedBox(
-                width: 150.w,
-                height: 150.w,
-                child: AnimatedBuilder(
-                  animation: _animationController,
-                  builder: (context, child) => CircularProgressIndicator(
-                    value: (_waterIntake / _waterGoal) * _animationController.value,
-                    backgroundColor: _isDarkMode ? darkAccent : accentColor,
-                    valueColor: const AlwaysStoppedAnimation(Color(0xFF64B5F6)),
-                    strokeWidth: 12,
+    return PBMCTheme.fadeIn(
+      duration: const Duration(milliseconds: 600),
+      child: PBMCTheme.glassCard(
+        padding: EdgeInsets.all(20.w),
+        margin: EdgeInsets.zero,
+        blur: 15,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(
+            children: [
+              Icon(Icons.water_drop, color: const Color(0xFF64B5F6), size: 20.sp),
+              SizedBox(width: 8.w),
+              Text("Hydration Tracker",
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
+            ],
+          ),
+          SizedBox(height: 20.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: _decrementWater,
+                  borderRadius: BorderRadius.circular(30.r),
+                  child: Container(
+                    padding: EdgeInsets.all(8.w),
+                    decoration: BoxDecoration(
+                      color: secondaryColor.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.remove, color: secondaryColor, size: 24.sp),
                   ),
                 ),
               ),
-              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                AnimatedCountup(
-                  begin: 0,
-                  end: _waterIntake.toDouble(),
-                  duration: const Duration(milliseconds: 800),
+              Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                  width: 150.w,
+                  height: 150.w,
+                  child: AnimatedBuilder(
+                    animation: _animationController,
+                    builder: (context, child) => CircularProgressIndicator(
+                      value: (_waterIntake / _waterGoal) * _animationController.value,
+                      backgroundColor: const Color(0xFF64B5F6).withOpacity(0.2),
+                      valueColor: const AlwaysStoppedAnimation(Color(0xFF64B5F6)),
+                      strokeWidth: 14,
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                ),
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  AnimatedCountup(
+                    begin: 0,
+                    end: _waterIntake.toDouble(),
+                    duration: const Duration(milliseconds: 800),
                   curve: Curves.easeOutCubic,
                   builder: (context, value) => Text("${value.toInt()}",
                       style: TextStyle(fontSize: 36.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
@@ -404,15 +462,43 @@ class _DashboardState extends State<Dashboard>
                 Text("glasses", style: TextStyle(fontSize: 14.sp, color: _getTextColor())),
               ]),
             ]),
-            GestureDetector(onTap: _incrementWater, child: Icon(Icons.add_circle_outline, color: secondaryColor, size: 32.sp)),
+            Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: _incrementWater,
+                  borderRadius: BorderRadius.circular(30.r),
+                  child: Container(
+                    padding: EdgeInsets.all(8.w),
+                    decoration: BoxDecoration(
+                      color: secondaryColor.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.add, color: secondaryColor, size: 24.sp),
+                  ),
+                ),
+              ),
           ],
         ),
-        SizedBox(height: 8.h),
+        SizedBox(height: 12.h),
         Center(
-          child: Text("Goal: $_waterGoal glasses",
-              style: TextStyle(fontSize: 14.sp, color: _getTextColor().withOpacity(0.7))),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            decoration: BoxDecoration(
+              color: const Color(0xFF64B5F6).withOpacity(0.15),
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Text(
+              "Goal: $_waterGoal glasses",
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: const Color(0xFF64B5F6),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ),
       ]),
+      ),
     );
   }
 
@@ -446,20 +532,74 @@ class _DashboardState extends State<Dashboard>
   }
 
   Widget _actionCard(IconData icon, String title, Color color, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(color: _getCardColor(), borderRadius: BorderRadius.circular(16.r), boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8.r, offset: const Offset(0, 4))]),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(color: color.withOpacity(0.2), shape: BoxShape.circle),
-            child: Icon(icon, color: color.withOpacity(0.8), size: 28.sp),
+    return PBMCTheme.fadeIn(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: PBMCTheme.mediumRadius,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  PBMCTheme.cardColor,
+                  PBMCTheme.cardColor.withOpacity(0.8),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: PBMCTheme.mediumRadius,
+              border: Border.all(
+                color: color.withOpacity(0.3),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withOpacity(0.2),
+                  blurRadius: 15,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      color.withOpacity(0.25),
+                      color.withOpacity(0.15),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: color, size: 30.sp),
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  color: _getTextColor(),
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ]),
           ),
-          SizedBox(height: 12.h),
-          Text(title, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.bold, color: _getTextColor())),
-        ]),
+        ),
       ),
     );
   }

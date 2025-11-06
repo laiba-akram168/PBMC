@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +7,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'RevisedUploadedPlan.dart';
 
 class PlanRevisionScreen extends StatefulWidget {
-  final String doctorId;
+  final String
+  doctorId; // MUST be the same UID the mother saved as nutritionistId
 
   const PlanRevisionScreen({super.key, required this.doctorId});
 
@@ -18,6 +20,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
     with SingleTickerProviderStateMixin {
   List<Map<String, dynamic>> _revisions = [];
   bool _isLoading = true;
+  StreamSubscription<QuerySnapshot>? _revisionsSub;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
@@ -25,6 +28,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
   @override
   void initState() {
     super.initState();
+
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -38,68 +42,189 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
     );
 
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
     );
 
-    _loadRevisions();
+    debugPrint('🟦 PlanRevisionScreen init with doctorId=${widget.doctorId}');
+    if ((widget.doctorId).isEmpty) {
+      debugPrint('   ⚠️ doctorId is EMPTY — queries will return 0 docs.');
+    }
+
+    _attachRevisionsListener();
+  }
+
+  void _attachRevisionsListener() {
+    final base = FirebaseFirestore.instance.collection('plan_revisions');
+
+    // Main query (requires composite index on nutritionistId ASC + timestamp DESC)
+    final q = base
+        .where('nutritionistId', isEqualTo: widget.doctorId)
+        .orderBy('timestamp', descending: true);
+
+    debugPrint(
+      '📡 Attaching Firestore listener for nutritionistId=${widget.doctorId} ...',
+    );
+
+    _revisionsSub = q.snapshots().listen(
+      (snapshot) {
+        debugPrint('📡 Listener triggered! docs=${snapshot.docs.length}');
+        for (final d in snapshot.docs) {
+          debugPrint(
+            '   ➜ docId=${d.id} status=${d['status']} mother=${d['motherName']} '
+            'ts=${d.data().containsKey('timestamp') ? d['timestamp'] : 'missing'}',
+          );
+        }
+
+        final data = snapshot.docs
+            .map((d) => {'id': d.id, ...d.data()})
+            .toList();
+        if (!mounted) return;
+        setState(() {
+          _revisions = List<Map<String, dynamic>>.from(data);
+          _isLoading = false;
+        });
+        _animationController.forward();
+      },
+      onError: (error) async {
+        debugPrint('❌ LISTENER ERROR: $error');
+        debugPrint('   ➜ Trying FALLBACK (no orderBy)...');
+
+        try {
+          final fb = await base
+              .where('nutritionistId', isEqualTo: widget.doctorId)
+              .get();
+
+          debugPrint('   ➜ Fallback returned ${fb.docs.length} docs');
+          final data = fb.docs.map((d) => {'id': d.id, ...d.data()}).toList();
+
+          // Local sort by timestamp desc if present
+          data.sort((a, b) {
+            final ta = a['timestamp'];
+            final tb = b['timestamp'];
+            if (ta == null && tb == null) return 0;
+            if (ta == null) return 1;
+            if (tb == null) return -1;
+            return (tb as Timestamp).compareTo(ta as Timestamp);
+          });
+
+          if (!mounted) return;
+          setState(() {
+            _revisions = List<Map<String, dynamic>>.from(data);
+            _isLoading = false;
+          });
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Using fallback query. Create Firestore index for nutritionistId + timestamp to enable live ordering.',
+                ),
+              ),
+            );
+          }
+        } catch (e2) {
+          debugPrint('❌ Fallback query also failed: $e2');
+          if (mounted) {
+            setState(() => _isLoading = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Failed to load revisions: $e2'),
+                backgroundColor: PBMCTheme.errorColor,
+              ),
+            );
+          }
+        }
+      },
+    );
   }
 
   @override
   void dispose() {
+    _revisionsSub?.cancel();
     _animationController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadRevisions() async {
+  Future<void> _refreshRevisions() async {
+    setState(() => _isLoading = true);
+    debugPrint('🔄 Manual refresh triggered...');
     try {
-      final snapshot = await FirebaseFirestore.instance
+      final q = await FirebaseFirestore.instance
           .collection('plan_revisions')
           .where('nutritionistId', isEqualTo: widget.doctorId)
+          .orderBy('timestamp', descending: true)
           .get();
 
-      final data = snapshot.docs.map((doc) {
-        return {
-          'id': doc.id,
-          ...doc.data(),
-        };
-      }).toList();
-
+      debugPrint('   ➜ Refresh returned ${q.docs.length} docs');
+      if (!mounted) return;
       setState(() {
-        _revisions = data.cast<Map<String, dynamic>>();
+        _revisions = q.docs
+            .map((doc) => {'id': doc.id, ...doc.data()})
+            .cast<Map<String, dynamic>>()
+            .toList();
         _isLoading = false;
       });
-      _animationController.forward();
     } catch (e) {
-      debugPrint("Error fetching revisions: $e");
-      setState(() => _isLoading = false);
+      debugPrint('   ⚠️ Refresh main query failed: $e');
+      // Fallback without orderBy
+      try {
+        final fb = await FirebaseFirestore.instance
+            .collection('plan_revisions')
+            .where('nutritionistId', isEqualTo: widget.doctorId)
+            .get();
+
+        debugPrint('   ➜ Refresh fallback returned ${fb.docs.length} docs');
+        final data = fb.docs.map((d) => {'id': d.id, ...d.data()}).toList();
+
+        data.sort((a, b) {
+          final ta = a['timestamp'];
+          final tb = b['timestamp'];
+          if (ta == null && tb == null) return 0;
+          if (ta == null) return 1;
+          if (tb == null) return -1;
+          return (tb as Timestamp).compareTo(ta as Timestamp);
+        });
+
+        if (!mounted) return;
+        setState(() {
+          _revisions = List<Map<String, dynamic>>.from(data);
+          _isLoading = false;
+        });
+      } catch (e2) {
+        debugPrint('   ❌ Refresh fallback failed: $e2');
+        if (mounted) setState(() => _isLoading = false);
+      }
     }
   }
 
   Future<void> _setStatus(String revisionId, String newStatus) async {
+    debugPrint('✏️ Updating status: id=$revisionId -> $newStatus');
     await FirebaseFirestore.instance
         .collection('plan_revisions')
         .doc(revisionId)
         .update({'status': newStatus, 'updatedAt': Timestamp.now()});
+    debugPrint('✅ Status updated');
   }
 
   Future<void> _onApprove(Map<String, dynamic> revision) async {
-    // 1) Move to in-progress
+    final id = revision['id'];
+    debugPrint('🟢 Approving revision id=$id');
     try {
-      await _setStatus(revision['id'], 'in-progress');
+      await _setStatus(id, 'in-progress');
     } catch (e) {
-      debugPrint('Failed to set in-progress: $e');
+      debugPrint('❌ Failed to set in-progress: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to start: $e'), backgroundColor: PBMCTheme.errorColor),
+        SnackBar(
+          content: Text('Failed to start: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
       );
       return;
     }
 
-    // 2) Open upload screen (must upload to finish)
     final motherId = (revision['motherId'] ?? '').toString();
     if (motherId.isEmpty) {
+      debugPrint('❌ motherId missing on revision id=$id');
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Missing motherId on revision')),
       );
@@ -111,7 +236,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       context,
       MaterialPageRoute(
         builder: (_) => RevisionPlanUploadScreen(
-          revisionId: revision['id'],
+          revisionId: id,
           motherId: motherId,
           nutritionistId: widget.doctorId,
           planTitle: (revision['planTitle'] ?? 'Plan Revision') as String,
@@ -121,21 +246,29 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
     );
 
     if (!mounted) return;
-    _loadRevisions();
+    _refreshRevisions();
   }
 
   Future<void> _onReject(Map<String, dynamic> revision) async {
+    final id = revision['id'];
+    debugPrint('🔴 Rejecting revision id=$id');
     try {
-      await _setStatus(revision['id'], 'rejected');
+      await _setStatus(id, 'rejected');
       if (!mounted) return;
-      _loadRevisions();
+      _refreshRevisions();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Revision rejected'), backgroundColor: PBMCTheme.errorColor),
+        SnackBar(
+          content: const Text('Revision rejected'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
       );
     } catch (e) {
-      debugPrint("Error updating revision status: $e");
+      debugPrint('❌ Error updating revision status: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Failed to update status'), backgroundColor: PBMCTheme.errorColor),
+        SnackBar(
+          content: const Text('Failed to update status'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
       );
     }
   }
@@ -209,10 +342,20 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.assignment_late, size: 80, color: PBMCTheme.textSecondary.withOpacity(0.5)),
+          Icon(
+            Icons.assignment_late,
+            size: 80,
+            color: PBMCTheme.textSecondary.withOpacity(0.5),
+          ),
           const SizedBox(height: 20),
-          Text("No Revision Requests",
-              style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary, fontWeight: FontWeight.bold)),
+          Text(
+            "No Revision Requests",
+            style: TextStyle(
+              fontSize: 18,
+              color: PBMCTheme.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 10),
           Text(
             "When mothers request revisions to their plans,\nthey will appear here",
@@ -229,7 +372,10 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
       appBar: AppBar(
-        title: const Text('Plan Revisions', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Plan Revisions',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: PBMCTheme.primaryColor,
         elevation: 0,
         centerTitle: true,
@@ -237,52 +383,63 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       ),
       body: PBMCTheme.buildBackground(
         child: AnimatedBuilder(
-        animation: _animationController,
-        builder: (context, child) {
-          return Opacity(
-            opacity: _fadeAnimation.value,
-            child: Transform.scale(
-              scale: _scaleAnimation.value,
-              child: _isLoading
-                  ? _buildLoadingShimmer()
-                  : _revisions.isEmpty
-                  ? _buildEmptyState()
-                  : RefreshIndicator(
-                onRefresh: _loadRevisions,
-                backgroundColor: PBMCTheme.cardColor,
-                color: PBMCTheme.primaryColor,
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _revisions.length,
-                  itemBuilder: (context, index) {
-                    final revision = _revisions[index];
-                    final date = revision['timestamp'] != null
-                        ? DateFormat('MMM d, y • h:mm a')
-                        .format(revision['timestamp'].toDate())
-                        : 'Date not available';
+          animation: _animationController,
+          builder: (context, child) {
+            return Opacity(
+              opacity: _fadeAnimation.value,
+              child: Transform.scale(
+                scale: _scaleAnimation.value,
+                child: _isLoading
+                    ? _buildLoadingShimmer()
+                    : _revisions.isEmpty
+                    ? _buildEmptyState()
+                    : RefreshIndicator(
+                        onRefresh: _refreshRevisions,
+                        backgroundColor: PBMCTheme.cardColor,
+                        color: PBMCTheme.primaryColor,
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _revisions.length,
+                          itemBuilder: (context, index) {
+                            final revision = _revisions[index];
+                            final date = revision['timestamp'] != null
+                                ? DateFormat(
+                                    'MMM d, y • h:mm a',
+                                  ).format(revision['timestamp'].toDate())
+                                : 'Date not available';
 
-                    return AnimatedBuilder(
-                      animation: _animationController,
-                      builder: (context, child) {
-                        return Transform.translate(
-                          offset: Offset(0, 50 * (1 - _fadeAnimation.value)),
-                          child: Opacity(opacity: _fadeAnimation.value, child: child),
-                        );
-                      },
-                      child: _buildRevisionCard(revision, date, index),
-                    );
-                  },
-                ),
+                            return AnimatedBuilder(
+                              animation: _animationController,
+                              builder: (context, child) {
+                                return Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    50 * (1 - _fadeAnimation.value),
+                                  ),
+                                  child: Opacity(
+                                    opacity: _fadeAnimation.value,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _buildRevisionCard(revision, date, index),
+                            );
+                          },
+                        ),
+                      ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
-    )
     );
   }
 
-  Widget _buildRevisionCard(Map<String, dynamic> revision, String date, int index) {
+  Widget _buildRevisionCard(
+    Map<String, dynamic> revision,
+    String date,
+    int index,
+  ) {
     final status = (revision['status'] ?? 'pending').toString();
 
     return Card(
@@ -292,75 +449,139 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       color: PBMCTheme.primaryColor,
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
-                child: Text(
-                  revision['motherName']?.toString().substring(0, 1) ?? 'M',
-                  style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
+                  child: Text(
+                    (revision['motherName']?.toString().isNotEmpty == true)
+                        ? revision['motherName'].toString().substring(0, 1)
+                        : 'M',
+                    style: TextStyle(
+                      color: PBMCTheme.primaryColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        revision['motherName'] ?? 'Mother',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: PBMCTheme.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        revision['planTitle'] ?? 'Untitled Plan',
+                        style: TextStyle(
+                          color: PBMCTheme.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _buildStatusChip(status),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              revision['revisionText'] ?? 'No revision message provided',
+              style: TextStyle(color: PBMCTheme.textPrimary),
+            ),
+            const SizedBox(height: 12),
+            if ((revision['revisionFileUrl'] ?? '').toString().isNotEmpty)
+              Row(
+                children: [
+                  Icon(
+                    Icons.attach_file,
+                    color: PBMCTheme.textSecondary,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      revision['revisionFileUrl'],
+                      style: TextStyle(
+                        color: PBMCTheme.textSecondary,
+                        decoration: TextDecoration.underline,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(revision['motherName'] ?? 'Mother',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
-                  Text(revision['planTitle'] ?? 'Untitled Plan',
-                      style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12)),
-                ]),
-              ),
-              _buildStatusChip(status),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(revision['revisionText'] ?? 'No revision message provided',
-              style: TextStyle(color: PBMCTheme.textPrimary)),
-          const SizedBox(height: 12),
-          Text(date, style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12)),
-          const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            Text(
+              date,
+              style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 16),
 
-          // Actions
-          if (status == 'pending') Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _onApprove(revision), // -> upload screen
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: PBMCTheme.successColor),
-                ),
-                child: Text("Approve & Upload", style: TextStyle(color: PBMCTheme.successColor)),
+            // Actions
+            if (status == 'pending')
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _onApprove(revision), // -> upload screen
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        side: BorderSide(color: PBMCTheme.successColor),
+                      ),
+                      child: Text(
+                        "Approve & Upload",
+                        style: TextStyle(color: PBMCTheme.successColor),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => _onReject(revision),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        side: BorderSide(color: PBMCTheme.errorColor),
+                      ),
+                      child: Text(
+                        "Reject",
+                        style: TextStyle(color: PBMCTheme.errorColor),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => _onReject(revision),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: PBMCTheme.errorColor),
-                ),
-                child: Text("Reject", style: TextStyle(color: PBMCTheme.errorColor)),
-              ),
-            ),
-          ]),
 
-          if (status == 'in-progress')
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => _onApprove(revision), // continue upload
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: PBMCTheme.primaryColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            if (status == 'in-progress')
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => _onApprove(revision), // continue upload
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PBMCTheme.primaryColor,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text('Continue Upload'),
                 ),
-                child: const Text('Continue Upload'),
               ),
-            ),
-        ]),
+          ],
+        ),
       ),
     );
   }

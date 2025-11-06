@@ -13,7 +13,8 @@ class CustomRecoveryPlansScreen extends StatefulWidget {
   const CustomRecoveryPlansScreen({super.key});
 
   @override
-  State<CustomRecoveryPlansScreen> createState() => _CustomRecoveryPlansScreenState();
+  State<CustomRecoveryPlansScreen> createState() =>
+      _CustomRecoveryPlansScreenState();
 }
 
 class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
@@ -21,12 +22,20 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
   List<Map<String, dynamic>> _plans = [];
   bool _isLoading = true;
 
-  late final AnimationController _ac =
-  AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
-  late final Animation<double> _fade =
-  Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(parent: _ac, curve: const Interval(0, .5, curve: Curves.easeIn)));
-  late final Animation<double> _scale =
-  Tween<double>(begin: .95, end: 1).animate(CurvedAnimation(parent: _ac, curve: Curves.easeOutBack));
+  late final AnimationController _ac = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+  late final Animation<double> _fade = Tween<double>(begin: 0, end: 1).animate(
+    CurvedAnimation(
+      parent: _ac,
+      curve: const Interval(0, .5, curve: Curves.easeIn),
+    ),
+  );
+  late final Animation<double> _scale = Tween<double>(
+    begin: .95,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _ac, curve: Curves.easeOutBack));
 
   @override
   void initState() {
@@ -64,14 +73,14 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
         if (nid.isNotEmpty) nutritionistIds.add(nid);
 
         raw.add({
-          'id'            : d.id,
-          'planTitle'     : (m['title'] ?? 'Custom Plan').toString(),
-          'notes'         : (m['notes'] ?? '').toString(),
-          'fileUrl'       : (m['planUrl'] ?? '').toString(),
-          'timestamp'     : m['createdAt'],
-          'status'        : (m['status'] ?? 'completed').toString(),
+          'id': d.id,
+          'planTitle': (m['title'] ?? 'Custom Plan').toString(),
+          'notes': (m['notes'] ?? '').toString(),
+          'fileUrl': (m['planUrl'] ?? '').toString(),
+          'timestamp': m['createdAt'],
+          'status': (m['status'] ?? 'completed').toString(),
           'nutritionistId': nid,
-          'requestId'     : (m['requestId'] ?? '').toString(),
+          'requestId': (m['requestId'] ?? '').toString(),
         });
       }
 
@@ -89,7 +98,10 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
       setState(() => _isLoading = false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Error loading custom plans'), backgroundColor: PBMCTheme.errorColor),
+        SnackBar(
+          content: const Text('Error loading custom plans'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
       );
     }
   }
@@ -100,7 +112,10 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
     final all = ids.toList();
 
     for (var i = 0; i < all.length; i += 10) {
-      final chunk = all.sublist(i, i + (i + 10 <= all.length ? 10 : all.length - i));
+      final chunk = all.sublist(
+        i,
+        i + (i + 10 <= all.length ? 10 : all.length - i),
+      );
 
       final usersSnap = await FirebaseFirestore.instance
           .collection('users')
@@ -142,18 +157,27 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
     } else {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('Cannot open plan file'), backgroundColor: PBMCTheme.errorColor),
+        SnackBar(
+          content: const Text('Cannot open plan file'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
       );
     }
   }
 
-  void _goToRevision(String nutritionistId) {
+  void _goToRevision(String nutritionistId, [String? planId]) {
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, a, __) => MotherPlanRevisionScreen(nutritionistId: nutritionistId),
+        pageBuilder: (_, a, __) => MotherPlanRevisionScreen(
+          nutritionistId: nutritionistId,
+          planId: planId ?? '',
+        ),
         transitionsBuilder: (_, a, __, child) => SlideTransition(
-          position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero).animate(a),
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(a),
           child: child,
         ),
       ),
@@ -181,19 +205,37 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.assignment, size: 80, color: PBMCTheme.textSecondary.withOpacity(0.5)),
+          Icon(
+            Icons.assignment,
+            size: 80,
+            color: PBMCTheme.textSecondary.withOpacity(0.5),
+          ),
           const SizedBox(height: 20),
-          Text("No Custom Plans Yet",
-              style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary, fontWeight: FontWeight.bold)),
+          Text(
+            "No Custom Plans Yet",
+            style: TextStyle(
+              fontSize: 18,
+              color: PBMCTheme.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 10),
-          Text("When a nutritionist uploads your custom plan, it will appear here.",
-              style: TextStyle(color: PBMCTheme.textSecondary), textAlign: TextAlign.center),
+          Text(
+            "When a nutritionist uploads your custom plan, it will appear here.",
+            style: TextStyle(color: PBMCTheme.textSecondary),
+            textAlign: TextAlign.center,
+          ),
           const SizedBox(height: 20),
           ElevatedButton(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NutritionistListScreen())),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NutritionistListScreen()),
+            ),
             style: ElevatedButton.styleFrom(
               backgroundColor: PBMCTheme.accentColor,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text("Browse Nutritionists"),
@@ -215,41 +257,44 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: PBMCTheme.buildBackground(
-        child:AnimatedBuilder(
-        animation: _ac,
-        builder: (_, __) => Opacity(
-          opacity: _fade.value,
-          child: Transform.scale(
-            scale: _scale.value,
-            child: _isLoading
-                ? _shimmer()
-                : _plans.isEmpty
-                ? _empty()
-                : RefreshIndicator(
-              onRefresh: _load,
-              backgroundColor: PBMCTheme.cardColor,
-              color: PBMCTheme.primaryColor,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _plans.length,
-                itemBuilder: (_, i) {
-                  final p = _plans[i];
-                  final date = _fmt(p['timestamp']);
-                  return AnimatedBuilder(
-                    animation: _ac,
-                    builder: (_, child) => Transform.translate(
-                      offset: Offset(0, 50 * (1 - _fade.value)),
-                      child: Opacity(opacity: _fade.value, child: child),
+        child: AnimatedBuilder(
+          animation: _ac,
+          builder: (_, __) => Opacity(
+            opacity: _fade.value,
+            child: Transform.scale(
+              scale: _scale.value,
+              child: _isLoading
+                  ? _shimmer()
+                  : _plans.isEmpty
+                  ? _empty()
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      backgroundColor: PBMCTheme.cardColor,
+                      color: PBMCTheme.primaryColor,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: _plans.length,
+                        itemBuilder: (_, i) {
+                          final p = _plans[i];
+                          final date = _fmt(p['timestamp']);
+                          return AnimatedBuilder(
+                            animation: _ac,
+                            builder: (_, child) => Transform.translate(
+                              offset: Offset(0, 50 * (1 - _fade.value)),
+                              child: Opacity(
+                                opacity: _fade.value,
+                                child: child,
+                              ),
+                            ),
+                            child: _card(p, date, i),
+                          );
+                        },
+                      ),
                     ),
-                    child: _card(p, date, i),
-                  );
-                },
-              ),
             ),
           ),
         ),
       ),
-    )
     );
   }
 
@@ -268,71 +313,142 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
         },
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              CircleAvatar(
-                backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
-                child: Icon(Icons.assignment, color: PBMCTheme.primaryColor),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(plan['planTitle'] ?? 'Custom Plan',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary),
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text('By ${plan['nutritionistName'] ?? 'Unknown'}',
-                      style: TextStyle(color: PBMCTheme.accentColor)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 16),
-
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Uploaded', style: TextStyle(color: PBMCTheme.accentColor, fontSize: 12)),
-                Text(date, style: TextStyle(color: PBMCTheme.textPrimary, fontWeight: FontWeight.bold)),
-              ]),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('Status', style: TextStyle(color: PBMCTheme.accentColor, fontSize: 12)),
-                Text(status.toUpperCase(),
-                    style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold, fontSize: 16)),
-              ]),
-            ]),
-
-            const SizedBox(height: 16),
-            Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    final url = (plan['fileUrl'] ?? '').toString();
-                    if (url.isNotEmpty) _openFile(url);
-                  },
-                  icon: Icon(Icons.visibility, color: PBMCTheme.primaryColor),
-                  label: Text('View Plan', style: TextStyle(color: PBMCTheme.primaryColor)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    side: BorderSide(color: PBMCTheme.primaryColor),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
+                    child: Icon(
+                      Icons.assignment,
+                      color: PBMCTheme.primaryColor,
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => _goToRevision((plan['nutritionistId'] ?? '').toString()),
-                  icon: const Icon(Icons.edit, color: Colors.white),
-                  label: const Text('Revise', style: TextStyle(color: Colors.white)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 2,
-                    shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          plan['planTitle'] ?? 'Custom Plan',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: PBMCTheme.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          'By ${plan['nutritionistName'] ?? 'Unknown'}',
+                          style: TextStyle(color: PBMCTheme.accentColor),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
-            ]),
-          ]),
+              const SizedBox(height: 16),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Uploaded',
+                        style: TextStyle(
+                          color: PBMCTheme.accentColor,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        date,
+                        style: TextStyle(
+                          color: PBMCTheme.textPrimary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Status',
+                        style: TextStyle(
+                          color: PBMCTheme.accentColor,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        status.toUpperCase(),
+                        style: TextStyle(
+                          color: PBMCTheme.primaryColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        final url = (plan['fileUrl'] ?? '').toString();
+                        if (url.isNotEmpty) _openFile(url);
+                      },
+                      icon: Icon(
+                        Icons.visibility,
+                        color: PBMCTheme.primaryColor,
+                      ),
+                      label: Text(
+                        'View Plan',
+                        style: TextStyle(color: PBMCTheme.primaryColor),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        side: BorderSide(color: PBMCTheme.primaryColor),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _goToRevision(
+                        (plan['nutritionistId'] ?? '').toString(),
+                        (plan['id'] ?? '').toString(),
+                      ),
+                      icon: const Icon(Icons.edit, color: Colors.white),
+                      label: const Text(
+                        'Revise',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PBMCTheme.primaryColor,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 2,
+                        shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
