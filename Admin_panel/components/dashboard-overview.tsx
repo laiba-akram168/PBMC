@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState, useCallback } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   LineChart,
@@ -14,31 +15,472 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts"
+import { collection, getDocs, query, where, orderBy, limit, Timestamp } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+
+interface RevenueData {
+  month: string;
+  Consultations: number;
+}
+
+interface UserDistribution {
+  name: string;
+  value: number;
+  [key: string]: string | number;
+}
+
+interface FirestoreData {
+  timestamp?: any;
+  createdAt?: any;
+  purchaseDate?: any;
+  [key: string]: any;
+}
+
+interface RecentActivity {
+  id: string;
+  event: string;
+  user: string;
+  time: string;
+  timestamp: Date;
+}
+
+interface CollectionConfig {
+  name: string;
+  dateField: string;
+  eventPrefix: string;
+  dataTransform: (data: FirestoreData) => {
+    event: string;
+    user: string;
+  };
+}
+
+// Using the actual type from recharts
+type PieLabelRenderProps = {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  percent: number;
+  index: number;
+  payload: {
+    name: string;
+    value: number;
+  };
+}
 
 export default function DashboardOverview() {
-  // Mock data
-  const stats = [
-    { label: "Active Users", value: "2,847", change: "+12%", status: "positive" },
-    { label: "Monthly Revenue", value: "$48,320", change: "+8%", status: "positive" },
-    { label: "Pending Requests", value: "156", change: "+3%", status: "neutral" },
-    { label: "System Health", value: "99.8%", change: "Excellent", status: "positive" },
-  ]
+  const [totalUsers, setTotalUsers] = useState(0)
+  const [activeUsers, setActiveUsers] = useState(0)
+  const [doctors, setDoctors] = useState(0)
+  const [caretakers, setCaretakers] = useState(0)
+  const [mothers, setMothers] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [chartData, setChartData] = useState<RevenueData[]>([])
+  const [userDistributionData, setUserDistributionData] = useState<UserDistribution[]>([])
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([])
+  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '15d'>('24h')
 
-  const userDistribution = [
-    { name: "Mothers", value: 1200 },
-    { name: "Doctors", value: 450 },
-    { name: "Caretakers", value: 380 },
-    { name: "Nutritionists", value: 220 },
-    { name: "Vendors", value: 180 },
-  ]
+  const fetchRecentActivities = async () => {
+    const activities: RecentActivity[] = []
+    const now = new Date()
+    const startDate = new Date()
+    console.log('Fetching activities for time range:', timeRange)
+    
+    // Set the time range based on selection
+    switch (timeRange) {
+      case '24h':
+        startDate.setHours(startDate.getHours() - 24)
+        break
+      case '7d':
+        startDate.setDate(startDate.getDate() - 7)
+        break
+      case '15d':
+        startDate.setDate(startDate.getDate() - 15)
+        break
+    }
+    
+    console.log('Start date:', startDate.toISOString())
 
-  const revenueData = [
-    { month: "Jan", Consultations: 4000, Marketplace: 2400, Caretakers: 2400 },
-    { month: "Feb", Consultations: 3000, Marketplace: 1398, Caretakers: 2210 },
-    { month: "Mar", Consultations: 2000, Marketplace: 9800, Caretakers: 2290 },
-    { month: "Apr", Consultations: 2780, Marketplace: 3908, Caretakers: 2000 },
-    { month: "May", Consultations: 1890, Marketplace: 4800, Caretakers: 2181 },
-    { month: "Jun", Consultations: 2390, Marketplace: 3800, Caretakers: 2500 },
+    try {
+      const collections = [
+        {
+          name: 'payments',
+          dateField: 'timestamp',
+          eventPrefix: 'Payment',
+          dataTransform: (data: any) => ({
+            event: `Payment - ${data.type || 'Transaction'}`,
+            user: `${data.userName || 'User'} - $${data.amount}`
+          })
+        },
+        {
+          name: 'therapy_requests',
+          dateField: 'createdAt',
+          eventPrefix: 'Therapy Session',
+          dataTransform: (data: any) => ({
+            event: `Therapy Session - ${data.status}`,
+            user: `${data.motherName || 'Patient'} with Dr. ${data.doctorName || 'Doctor'}`
+          })
+        },
+        {
+          name: 'nutrition_chats',
+          dateField: 'timestamp',
+          eventPrefix: 'Nutrition Chat',
+          dataTransform: (data: any) => ({
+            event: 'Nutrition Consultation',
+            user: `${data.motherName || 'Patient'} - ${data.status || 'Active'}`
+          })
+        },
+        {
+          name: 'healthCheckIns',
+          dateField: 'timestamp',
+          eventPrefix: 'Health Check-in',
+          dataTransform: (data: any) => ({
+            event: 'Health Check-in',
+            user: `${data.motherName || 'Patient'}`
+          })
+        },
+        {
+          name: 'recovery_plans',
+          dateField: 'createdAt',
+          eventPrefix: 'Recovery Plan',
+          dataTransform: (data: any) => ({
+            event: 'Recovery Plan Created',
+            user: `Plan for ${data.motherName || 'Patient'}`
+          })
+        },
+        {
+          name: 'plan_revisions',
+          dateField: 'timestamp',
+          eventPrefix: 'Plan Revision',
+          dataTransform: (data: any) => ({
+            event: 'Plan Revision',
+            user: `Updated by Dr. ${data.doctorName || 'Doctor'}`
+          })
+        },
+        {
+          name: 'doctor_feedback',
+          dateField: 'timestamp',
+          eventPrefix: 'Doctor Feedback',
+          dataTransform: (data: any) => ({
+            event: 'Doctor Feedback',
+            user: `Rating: ${data.rating}/5 - Dr. ${data.doctorName || 'Doctor'}`
+          })
+        },
+        {
+          name: 'doctor_earnings',
+          dateField: 'timestamp',
+          eventPrefix: 'Doctor Earnings',
+          dataTransform: (data: any) => ({
+            event: 'Doctor Earnings',
+            user: `Dr. ${data.doctorName || 'Doctor'} - $${data.amount}`
+          })
+        },
+        {
+          name: 'purchased_plans',
+          dateField: 'purchaseDate',
+          eventPrefix: 'Plan Purchase',
+          dataTransform: (data: any) => ({
+            event: 'Plan Purchase',
+            user: `${data.planName || 'Plan'} - $${data.amount}`
+          })
+        },
+        {
+          name: 'job_requests',
+          dateField: 'timestamp',
+          eventPrefix: 'Job Request',
+          dataTransform: (data: any) => ({
+            event: 'Job Request',
+            user: `${data.caretakerName || 'Caretaker'} - ${data.status}`
+          })
+        },
+        {
+          name: 'services',
+          dateField: 'createdAt',
+          eventPrefix: 'Service',
+          dataTransform: (data: any) => ({
+            event: 'New Service Added',
+            user: `${data.serviceName || 'Service'} - ${data.category || 'General'}`
+          })
+        }
+      ]
+
+      // Fetch data from all collections in parallel
+      await Promise.all(collections.map(async (collectionInfo) => {
+        const collectionRef = collection(db, collectionInfo.name)
+        const collectionQuery = query(
+          collectionRef,
+          where(collectionInfo.dateField, '>=', Timestamp.fromDate(startDate)),
+          orderBy(collectionInfo.dateField, 'desc')
+        )
+        const snapshot = await getDocs(collectionQuery)
+        
+        snapshot.forEach(doc => {
+          const data = doc.data()
+          const transformedData = collectionInfo.dataTransform(data)
+          activities.push({
+            id: doc.id,
+            ...transformedData,
+            timestamp: data[collectionInfo.dateField].toDate(),
+            time: getTimeAgo(data[collectionInfo.dateField].toDate())
+          })
+        })
+      }))
+
+      // Add specialized queries
+      const doctorRegRef = collection(db, 'Doctors')
+      const doctorRegQuery = query(
+        doctorRegRef,
+        where('createdAt', '>=', Timestamp.fromDate(startDate)),
+        orderBy('createdAt', 'desc')
+      )
+      const doctorRegSnap = await getDocs(doctorRegQuery)
+      doctorRegSnap.forEach(doc => {
+        const data = doc.data()
+        activities.push({
+          id: doc.id,
+          event: 'New Doctor Registration',
+          user: data.doctorName || 'New Doctor',
+          timestamp: data.createdAt.toDate(),
+          time: getTimeAgo(data.createdAt.toDate())
+        })
+      })
+
+      // Add completed therapy sessions
+      const completedTherapyRef = collection(db, 'therapy_requests')
+      const completedTherapyQuery = query(
+        completedTherapyRef,
+        where('status', '==', 'completed'),
+        where('endAt', '>=', Timestamp.fromDate(startDate)),
+        orderBy('endAt', 'desc')
+      )
+      const completedTherapySnap = await getDocs(completedTherapyQuery)
+      completedTherapySnap.forEach(doc => {
+        const data = doc.data()
+        activities.push({
+          id: doc.id,
+          event: 'Consultation Completed',
+          user: `Session #${doc.id.slice(-5)}`,
+          timestamp: data.endAt.toDate(),
+          time: getTimeAgo(data.endAt.toDate())
+        })
+      })
+
+      // Add caretaker registrations
+      const caretakerRegRef = collection(db, 'caretaker_registration')
+      const caretakerRegQuery = query(
+        caretakerRegRef,
+        where('createdAt', '>=', Timestamp.fromDate(startDate)),
+        orderBy('createdAt', 'desc')
+      )
+      const caretakerRegSnap = await getDocs(caretakerRegQuery)
+      caretakerRegSnap.forEach(doc => {
+        const data = doc.data()
+        activities.push({
+          id: doc.id,
+          event: 'New Caretaker Registration',
+          user: data.name || 'New Caretaker',
+          timestamp: data.createdAt.toDate(),
+          time: getTimeAgo(data.createdAt.toDate())
+        })
+      })
+
+      // Sort all activities by timestamp
+      activities.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+
+      console.log('Fetched activities count:', activities.length)
+      
+      // Update state with all activities
+      setRecentActivities(activities)
+      return activities
+    } catch (error) {
+      console.error('Error fetching recent activities:', error)
+      throw error
+    }
+  }
+
+  // Helper function to format time ago
+  const getTimeAgo = (date: Date) => {
+    const now = new Date()
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+    
+    if (diffInSeconds < 60) return 'just now'
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`
+    return `${Math.floor(diffInSeconds / 86400)} days ago`
+  }
+
+  // Fetch activities when time range changes
+  useEffect(() => {
+    const fetchActivities = async () => {
+      setLoading(true)
+      try {
+        await fetchRecentActivities()
+      } catch (error) {
+        console.error('Error fetching activities:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchActivities()
+  }, [timeRange])
+
+  // Fetch activities whenever timeRange changes
+  useEffect(() => {
+    const loadActivities = async () => {
+      setLoading(true)
+      try {
+        await fetchRecentActivities()
+      } catch (error) {
+        console.error('Error fetching activities:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadActivities()
+  }, [timeRange])
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true)
+      try
+        // Initialize counters
+        let doctorsCount = 0
+        let caretakersCount = 0
+        let mothersCount = 0
+        let activeUsersCount = 0
+        let totalUsersCount = 0
+        
+        // Fetch recent activities
+        await fetchRecentActivities()
+
+        // Fetch and count doctors from Doctors collection
+        const doctorsRef = collection(db, 'Doctors')
+        const doctorsSnapshot = await getDocs(doctorsRef)
+        doctorsCount = doctorsSnapshot.size
+        console.log('Doctors found:', doctorsCount)
+
+        // Count active doctors and validate their data
+        doctorsSnapshot.docs.forEach(doc => {
+          const data = doc.data()
+          // Make sure it's actually a doctor's document by checking required fields
+          if (data.doctorName || data.speciality || data.qualifications) {
+            doctorsCount++
+            if (data.isVerified === true || data.verified === true) {
+              activeUsersCount++
+            }
+          }
+        })
+
+        // Fetch and count caretakers from caretaker_registration collection
+        const caretakersRef = collection(db, 'caretaker_registration')
+        const caretakersSnapshot = await getDocs(caretakersRef)
+        caretakersCount = caretakersSnapshot.docs.filter(doc => {
+          const data = doc.data()
+          // Verify it's a valid caretaker document
+          return data.name || data.experience || data.skills
+        }).length
+        console.log('Caretakers found:', caretakersCount)
+
+        // Count active caretakers
+        caretakersSnapshot.docs.forEach(doc => {
+          const data = doc.data()
+          if (data.name && (data.verified === true || data.profileCompleted === true)) {
+            activeUsersCount++
+          }
+        })
+
+        // Fetch and count mothers from Users collection
+        const mothersRef = collection(db, 'users')  // Changed to lowercase 'users'
+        // Query for both possible role field names and values
+        const mothersSnapshot = await getDocs(mothersRef)
+        mothersCount = mothersSnapshot.docs.filter(doc => {
+          const data = doc.data()
+          const userRole = (
+            data.role || 
+            data.userType || 
+            data.type || 
+            data.userRole || 
+            ''
+          ).toLowerCase()
+          
+          // Check for various possible mother role values
+          return userRole.includes('mother') || userRole.includes('mom') || userRole === 'parent'
+        }).length
+        console.log('Mothers found:', mothersCount)
+
+        // Calculate total users
+        totalUsersCount = doctorsCount + caretakersCount + mothersCount
+
+        // Fetch therapy requests (consultations) data for last 6 months
+        const now = new Date()
+        const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1)
+        const therapyRequestsRef = collection(db, 'therapy_requests')
+        const therapyRequestsQuery = query(
+          therapyRequestsRef,
+          where('createdAt', '>=', Timestamp.fromDate(sixMonthsAgo)),
+          orderBy('createdAt', 'asc')
+        )
+        const therapyRequestsSnapshot = await getDocs(therapyRequestsQuery)
+        
+        // Process revenue data
+        const monthlyData = new Map<string, RevenueData>()
+        
+        // Initialize data for last 6 months
+        for (let i = 0; i < 6; i++) {
+          const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
+          const monthKey = date.toLocaleString('default', { month: 'short' })
+          monthlyData.set(monthKey, {
+            month: monthKey,
+            Consultations: 0
+          })
+        }
+
+        therapyRequestsSnapshot.docs.forEach(doc => {
+          const data = doc.data()
+          const date = data.createdAt.toDate()
+          const monthKey = date.toLocaleString('default', { month: 'short' })
+          
+          const monthData = monthlyData.get(monthKey)
+          if (monthData) {
+            // Add consultation fee to monthly total
+            if (data.fee) {
+              monthData.Consultations += Number(data.fee)
+            }
+          }
+        })
+
+        const revenueChartData: RevenueData[] = Array.from(monthlyData.values()).reverse()
+        const userDistribution: UserDistribution[] = [
+          { name: "Mothers", value: mothersCount },
+          { name: "Doctors", value: doctorsCount },
+          { name: "Caretakers", value: caretakersCount }
+        ]
+
+        // Update all states
+        setTotalUsers(totalUsersCount)
+        setActiveUsers(activeUsersCount)
+        setDoctors(doctorsCount)
+        setCaretakers(caretakersCount)
+        setMothers(mothersCount)
+        setChartData(revenueChartData)
+        setUserDistributionData(userDistribution)
+        setLoading(false)
+      } catch (error) {
+        console.error('Error fetching data:', error)
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
+
+    const stats = [
+    { label: "Total Users", value: totalUsers, change: "Total registered users", status: "positive" },
+    { label: "Active", value: activeUsers, change: "Currently active users", status: "positive" },
+    { label: "Mothers", value: mothers, change: "Registered mothers", status: "positive" },
+    { label: "Doctors", value: doctors, change: "Registered doctors", status: "positive" },
+    { label: "Caretakers", value: caretakers, change: "Available caretakers", status: "positive" }
   ]
 
   const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981"]
@@ -46,24 +488,35 @@ export default function DashboardOverview() {
   return (
     <div className="space-y-8">
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="bg-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-end justify-between">
-                <div>
-                  <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                  <p className={`text-xs mt-1 ${stat.status === "positive" ? "text-green-500" : "text-amber-500"}`}>
-                    {stat.change}
-                  </p>
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        {stats.map((stat, index) => {
+          const colors = [
+            'text-blue-500',   // Total Users
+            'text-green-500',  // Active
+            'text-purple-500', // Doctors
+            'text-pink-500',   // Caretakers
+            'text-orange-500'  // Vendors
+          ]
+          return (
+            <Card key={stat.label} className="bg-card border-border">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-end justify-between">
+                  <div>
+                    <p className={`text-4xl font-bold ${colors[index]}`}>
+                      {stat.value}
+                    </p>
+                    <p className="text-xs mt-1 text-muted-foreground">
+                      {stat.change}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+              </CardContent>
+            </Card>
+          )
+        })}
       </div>
 
       {/* Charts Grid */}
@@ -76,7 +529,7 @@ export default function DashboardOverview() {
           </CardHeader>
           <CardContent className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={revenueData}>
+                <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" />
                 <XAxis dataKey="month" stroke="#666" />
                 <YAxis stroke="#666" />
@@ -89,9 +542,14 @@ export default function DashboardOverview() {
                   cursor={{ stroke: "#666" }}
                 />
                 <Legend />
-                <Line type="monotone" dataKey="Consultations" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Marketplace" stroke="#8b5cf6" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Caretakers" stroke="#ec4899" strokeWidth={2} dot={false} />
+                <Line 
+                  type="monotone" 
+                  dataKey="Consultations" 
+                  name="Consultation Fees" 
+                  stroke="#3b82f6" 
+                  strokeWidth={2} 
+                  dot={false} 
+                />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -101,22 +559,25 @@ export default function DashboardOverview() {
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle>User Distribution</CardTitle>
-            <CardDescription>Total: 2,430 active users</CardDescription>
+            <CardDescription>Active users by category</CardDescription>
           </CardHeader>
           <CardContent className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={userDistribution}
+                  data={userDistributionData}
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={(entry) => `${entry.name}: ${entry.value}`}
+                  label={(props) => {
+                    const payload = props.payload as UserDistribution
+                    return `${payload.name}: ${payload.value}`
+                  }}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
                 >
-                  {userDistribution.map((entry, index) => (
+                  {userDistributionData.map((entry: UserDistribution, index: number) => (
                     <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
                   ))}
                 </Pie>
@@ -135,42 +596,127 @@ export default function DashboardOverview() {
 
       {/* Recent Activity */}
       <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-          <CardDescription>Latest system events and transactions</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <div>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest system events and transactions</CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Show:</span>
+            <div className="flex gap-1 bg-secondary/20 p-1 rounded-lg">
+              <button
+                onClick={() => setTimeRange('24h')}
+                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                  timeRange === '24h'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-secondary/50'
+                }`}
+              >
+                24h
+              </button>
+              <button
+                onClick={() => setTimeRange('7d')}
+                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                  timeRange === '7d'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-secondary/50'
+                }`}
+              >
+                7d
+              </button>
+              <button
+                onClick={() => setTimeRange('15d')}
+                className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
+                  timeRange === '15d'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-secondary/50'
+                }`}
+              >
+                15d
+              </button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {[
-              {
-                event: "New Doctor Registration",
-                user: "Dr. Fatima Ahmed",
-                time: "2 hours ago",
-              },
-              {
-                event: "Marketplace Order Placed",
-                user: "Order #12847",
-                time: "4 hours ago",
-              },
-              {
-                event: "Consultation Completed",
-                user: "Session #5623",
-                time: "6 hours ago",
-              },
-              {
-                event: "Caretaker Bid Accepted",
-                user: "Bid #8934",
-                time: "8 hours ago",
-              },
-            ].map((activity, i) => (
-              <div key={i} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                <div>
-                  <p className="text-sm font-medium text-foreground">{activity.event}</p>
-                  <p className="text-xs text-muted-foreground">{activity.user}</p>
+            {loading ? (
+              <div className="text-center py-4">Loading activities...</div>
+            ) : recentActivities.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground">No recent activities</div>
+            ) : (
+              recentActivities.map((activity) => (
+                <div key={activity.id} className="flex items-center justify-between py-3 border-b border-border last:border-0">
+                  <div className="flex items-start space-x-4">
+                    {/* Activity Icon */}
+                    <div className={`p-2 rounded-full ${
+                      activity.event.toLowerCase().includes('payment') || 
+                      activity.event.toLowerCase().includes('earnings') ||
+                      activity.event.toLowerCase().includes('purchase')
+                        ? 'bg-green-500/10 text-green-500' 
+                        : activity.event.toLowerCase().includes('therapy') ||
+                          activity.event.toLowerCase().includes('consultation')
+                        ? 'bg-blue-500/10 text-blue-500'
+                        : activity.event.toLowerCase().includes('plan') ||
+                          activity.event.toLowerCase().includes('revision')
+                        ? 'bg-purple-500/10 text-purple-500'
+                        : activity.event.toLowerCase().includes('feedback') ||
+                          activity.event.toLowerCase().includes('rating')
+                        ? 'bg-yellow-500/10 text-yellow-500'
+                        : activity.event.toLowerCase().includes('health') ||
+                          activity.event.toLowerCase().includes('check')
+                        ? 'bg-red-500/10 text-red-500'
+                        : 'bg-gray-500/10 text-gray-500'
+                    }`}>
+                      {activity.event.toLowerCase().includes('payment') || 
+                       activity.event.toLowerCase().includes('earnings') ||
+                       activity.event.toLowerCase().includes('purchase') ? (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      ) : activity.event.toLowerCase().includes('therapy') ||
+                         activity.event.toLowerCase().includes('consultation') ? (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                      ) : activity.event.toLowerCase().includes('plan') ||
+                         activity.event.toLowerCase().includes('revision') ? (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                      ) : activity.event.toLowerCase().includes('feedback') ||
+                         activity.event.toLowerCase().includes('rating') ? (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                        </svg>
+                      ) : activity.event.toLowerCase().includes('health') ||
+                         activity.event.toLowerCase().includes('check') ? (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      )}
+                    </div>
+                    
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{activity.event}</p>
+                      <p className="text-xs text-muted-foreground">{activity.user}</p>
+                    </div>
+                  </div>
+                  
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">{activity.time}</p>
+                    {activity.event.toLowerCase().includes('payment') && (
+                      <p className="text-xs font-medium text-green-500">
+                        {activity.user.split('$')[1]}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground">{activity.time}</p>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>

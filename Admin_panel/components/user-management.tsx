@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, Search, MoreVertical, Edit2, Trash2, Lock, Unlock } from "lucide-react"
+import { Plus, Search, MoreVertical, Edit2, Trash2, Lock, Unlock, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -13,57 +13,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { useUsers, User } from "@/hooks/use-users"
+import { toast } from "sonner"
 
 export default function UserManagement() {
-  const [users, setUsers] = useState([
-    {
-      id: 1,
-      name: "Dr. Fatima Ahmed",
-      email: "dr.fatima@pbmc.com",
-      role: "Doctor",
-      status: "Active",
-      joinDate: "2024-01-15",
-    },
-    {
-      id: 2,
-      name: "Amina Hassan",
-      email: "amina.hassan@pbmc.com",
-      role: "Mother",
-      status: "Active",
-      joinDate: "2024-02-20",
-    },
-    {
-      id: 3,
-      name: "Mohammed Ibrahim",
-      email: "m.ibrahim@pbmc.com",
-      role: "Caretaker",
-      status: "Active",
-      joinDate: "2024-01-10",
-    },
-    {
-      id: 4,
-      name: "Dr. Sarah Wilson",
-      email: "dr.sarah@pbmc.com",
-      role: "Nutritionist",
-      status: "Inactive",
-      joinDate: "2023-12-01",
-    },
-    {
-      id: 5,
-      name: "Hassan Ahmed",
-      email: "hassan.ahmed@pbmc.com",
-      role: "Vendor",
-      status: "Active",
-      joinDate: "2024-03-05",
-    },
-  ])
+  const { users, loading, updateUser, deleteUser, createUser } = useUsers()
 
   const [searchTerm, setSearchTerm] = useState("")
-  const [selectedUser, setSelectedUser] = useState<(typeof users)[0] | null>(null)
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
+  const [formData, setFormData] = useState({ name: "", email: "", role: "Mother" as User["role"] })
 
-  const roles = ["Mother", "Doctor", "Caretaker", "Nutritionist", "Vendor", "Admin"]
+  const roles: User["role"][] = ["Mother", "Doctor", "Caretaker", "Nutritionist", "Vendor", "Admin"]
 
   const filteredUsers = users.filter(
     (user) =>
@@ -72,28 +34,66 @@ export default function UserManagement() {
       user.role.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
-  const handleDeleteUser = (id: number) => {
-    setUsers(users.filter((user) => user.id !== id))
+  const handleDeleteUser = async (id: string) => {
+    const result = await deleteUser(id)
+    if (result.success) {
+      toast.success("User deleted successfully")
+    } else {
+      toast.error("Failed to delete user")
+    }
   }
 
-  const handleStatusToggle = (id: number) => {
-    setUsers(
-      users.map((user) =>
-        user.id === id ? { ...user, status: user.status === "Active" ? "Inactive" : "Active" } : user,
-      ),
-    )
+  const handleStatusToggle = async (id: string, currentStatus: string) => {
+    const newStatus = currentStatus === "Active" ? "Inactive" : "Active"
+    const result = await updateUser(id, { status: newStatus as "Active" | "Inactive" })
+    if (result.success) {
+      toast.success(`User ${newStatus === "Active" ? "activated" : "deactivated"}`)
+    } else {
+      toast.error("Failed to update user status")
+    }
   }
 
-  const handleEditUser = (user: (typeof users)[0]) => {
+  const handleEditUser = (user: User) => {
     setSelectedUser(user)
+    setFormData({ name: user.name, email: user.email, role: user.role })
     setIsCreating(false)
     setDialogOpen(true)
   }
 
   const handleCreateUser = () => {
     setSelectedUser(null)
+    setFormData({ name: "", email: "", role: "Mother" })
     setIsCreating(true)
     setDialogOpen(true)
+  }
+
+  const handleSaveUser = async () => {
+    if (!formData.name || !formData.email) {
+      toast.error("Please fill in all required fields")
+      return
+    }
+
+    if (isCreating) {
+      const result = await createUser({
+        ...formData,
+        status: "Active",
+        joinDate: new Date().toISOString().split('T')[0],
+      })
+      if (result.success) {
+        toast.success("User created successfully")
+        setDialogOpen(false)
+      } else {
+        toast.error("Failed to create user")
+      }
+    } else if (selectedUser) {
+      const result = await updateUser(selectedUser.id, formData)
+      if (result.success) {
+        toast.success("User updated successfully")
+        setDialogOpen(false)
+      } else {
+        toast.error("Failed to update user")
+      }
+    }
   }
 
   return (
@@ -105,38 +105,44 @@ export default function UserManagement() {
       </div>
 
       {/* Role Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        {[
-          { label: "Total Users", count: users.length, color: "bg-blue-500/10 text-blue-500" },
-          {
-            label: "Active",
-            count: users.filter((u) => u.status === "Active").length,
-            color: "bg-green-500/10 text-green-500",
-          },
-          {
-            label: "Doctors",
-            count: users.filter((u) => u.role === "Doctor").length,
-            color: "bg-purple-500/10 text-purple-500",
-          },
-          {
-            label: "Caretakers",
-            count: users.filter((u) => u.role === "Caretaker").length,
-            color: "bg-pink-500/10 text-pink-500",
-          },
-          {
-            label: "Vendors",
-            count: users.filter((u) => u.role === "Vendor").length,
-            color: "bg-orange-500/10 text-orange-500",
-          },
-        ].map((stat) => (
-          <Card key={stat.label} className="bg-card border-border">
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
-              <p className={`text-2xl font-bold mt-2 ${stat.color}`}>{stat.count}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {loading ? (
+        <div className="flex justify-center items-center py-8">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          {[
+            { label: "Total Users", count: users.length, color: "bg-blue-500/10 text-blue-500" },
+            {
+              label: "Active",
+              count: users.filter((u) => u.status === "Active").length,
+              color: "bg-green-500/10 text-green-500",
+            },
+            {
+              label: "Doctors",
+              count: users.filter((u) => u.role === "Doctor").length,
+              color: "bg-purple-500/10 text-purple-500",
+            },
+            {
+              label: "Caretakers",
+              count: users.filter((u) => u.role === "Caretaker").length,
+              color: "bg-pink-500/10 text-pink-500",
+            },
+            {
+              label: "Vendors",
+              count: users.filter((u) => u.role === "Vendor").length,
+              color: "bg-orange-500/10 text-orange-500",
+            },
+          ].map((stat) => (
+            <Card key={stat.label} className="bg-card border-border">
+              <CardContent className="pt-6">
+                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className={`text-2xl font-bold mt-2 ${stat.color}`}>{stat.count}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {/* Users Table */}
       <Card className="bg-card border-border">
@@ -166,7 +172,8 @@ export default function UserManagement() {
                     <input
                       type="text"
                       placeholder="Full name"
-                      defaultValue={selectedUser?.name || ""}
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="w-full px-3 py-2 mt-1 bg-background border border-border rounded-md text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                   </div>
@@ -175,14 +182,16 @@ export default function UserManagement() {
                     <input
                       type="email"
                       placeholder="user@pbmc.com"
-                      defaultValue={selectedUser?.email || ""}
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full px-3 py-2 mt-1 bg-background border border-border rounded-md text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-foreground">Role</label>
                     <select
-                      defaultValue={selectedUser?.role || "Mother"}
+                      value={formData.role}
+                      onChange={(e) => setFormData({ ...formData, role: e.target.value as User["role"] })}
                       className="w-full px-3 py-2 mt-1 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-accent"
                     >
                       {roles.map((role) => (
@@ -196,7 +205,7 @@ export default function UserManagement() {
                     <Button variant="outline" onClick={() => setDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button onClick={() => setDialogOpen(false)}>{isCreating ? "Create User" : "Save Changes"}</Button>
+                    <Button onClick={handleSaveUser}>{isCreating ? "Create User" : "Save Changes"}</Button>
                   </div>
                 </div>
               </DialogContent>
@@ -263,7 +272,7 @@ export default function UserManagement() {
                             <Edit2 className="w-4 h-4 mr-2" />
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleStatusToggle(user.id)} className="text-foreground">
+                          <DropdownMenuItem onClick={() => handleStatusToggle(user.id, user.status)} className="text-foreground">
                             {user.status === "Active" ? (
                               <>
                                 <Lock className="w-4 h-4 mr-2" />

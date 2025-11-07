@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus, Search, MoreVertical, Edit2, Trash2, CheckCircle, Clock, AlertCircle } from "lucide-react"
+import { Plus, Search, MoreVertical, Edit2, Trash2, CheckCircle, Clock, AlertCircle, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -14,102 +14,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { useAppointments, useDoctors, useNutritionists, useCaretakers } from "@/hooks/use-services"
 
 export default function ServiceManagement() {
-  const [consultations, setConsultations] = useState([
-    {
-      id: 1,
-      patient: "Amina Hassan",
-      doctor: "Dr. Fatima Ahmed",
-      type: "Post-Natal Checkup",
-      date: "2024-03-15",
-      status: "Completed",
-      fee: "$50",
-    },
-    {
-      id: 2,
-      patient: "Zainab Ali",
-      doctor: "Dr. Sarah Wilson",
-      type: "Mental Health Consultation",
-      date: "2024-03-20",
-      status: "Pending",
-      fee: "$75",
-    },
-    {
-      id: 3,
-      patient: "Layla Mohammed",
-      doctor: "Dr. Fatima Ahmed",
-      type: "Breastfeeding Support",
-      date: "2024-03-22",
-      status: "In Progress",
-      fee: "$40",
-    },
-    {
-      id: 4,
-      patient: "Noor Hassan",
-      doctor: "Dr. Sara Khan",
-      type: "Emergency Consultation",
-      date: "2024-03-18",
-      status: "Completed",
-      fee: "$100",
-    },
-  ])
-
-  const [caretakers, setCaretakers] = useState([
-    {
-      id: 1,
-      name: "Mohammed Ibrahim",
-      specialization: "Postpartum Care",
-      rating: 4.8,
-      reviews: 145,
-      hourlyRate: "$25",
-      status: "Available",
-      activeBookings: 3,
-    },
-    {
-      id: 2,
-      name: "Amara Okafor",
-      specialization: "Home Care",
-      rating: 4.9,
-      reviews: 89,
-      hourlyRate: "$28",
-      status: "Busy",
-      activeBookings: 5,
-    },
-    {
-      id: 3,
-      name: "Hassan Ahmed",
-      specialization: "Emergency Support",
-      rating: 4.7,
-      reviews: 92,
-      hourlyRate: "$32",
-      status: "Available",
-      activeBookings: 2,
-    },
-  ])
-
-  const [nutritionists, setNutritionists] = useState([
-    {
-      id: 1,
-      name: "Dr. Priya Sharma",
-      specialization: "Post-Natal Nutrition",
-      rating: 4.9,
-      reviews: 67,
-      consultationFee: "$60",
-      status: "Active",
-      monthlyClients: 12,
-    },
-    {
-      id: 2,
-      name: "Elena Rodriguez",
-      specialization: "Lactation & Diet",
-      rating: 4.8,
-      reviews: 54,
-      consultationFee: "$55",
-      status: "Active",
-      monthlyClients: 15,
-    },
-  ])
+  const { appointments, loading: appointmentsLoading } = useAppointments()
+  const { doctors, loading: doctorsLoading } = useDoctors()
+  const { nutritionists, loading: nutritionistsLoading } = useNutritionists()
+  const { caretakers, loading: caretakersLoading } = useCaretakers()
 
   const [searchTerm, setSearchTerm] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -155,42 +66,48 @@ export default function ServiceManagement() {
       </div>
 
       {/* Service Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-card border-border">
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total Consultations</p>
-            <p className="text-2xl font-bold mt-2 text-blue-500">{consultations.length}</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {consultations.filter((c) => c.status === "Completed").length} completed
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-card border-border">
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Active Caretakers</p>
-            <p className="text-2xl font-bold mt-2 text-purple-500">{caretakers.length}</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {caretakers.filter((c) => c.status === "Available").length} available now
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-card border-border">
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Nutritionists</p>
-            <p className="text-2xl font-bold mt-2 text-pink-500">{nutritionists.length}</p>
-            <p className="text-xs text-muted-foreground mt-1">All actively serving clients</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-card border-border">
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Active Bookings</p>
-            <p className="text-2xl font-bold mt-2 text-orange-500">
-              {caretakers.reduce((sum, c) => sum + c.activeBookings, 0)}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">Across all caretakers</p>
-          </CardContent>
-        </Card>
-      </div>
+      {appointmentsLoading || caretakersLoading || nutritionistsLoading ? (
+        <div className="flex justify-center items-center py-8">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Total Consultations</p>
+              <p className="text-2xl font-bold mt-2 text-blue-500">{appointments.length}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {appointments.filter((c) => c.status === "Completed").length} completed
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Active Caretakers</p>
+              <p className="text-2xl font-bold mt-2 text-purple-500">{caretakers.length}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {caretakers.filter((c) => c.status === "Available").length} available now
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Nutritionists</p>
+              <p className="text-2xl font-bold mt-2 text-pink-500">{nutritionists.length}</p>
+              <p className="text-xs text-muted-foreground mt-1">All actively serving clients</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <p className="text-sm text-muted-foreground">Active Bookings</p>
+              <p className="text-2xl font-bold mt-2 text-orange-500">
+                {caretakers.reduce((sum, c) => sum + c.activeBookings, 0)}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">Across all caretakers</p>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Tabs for Different Services */}
       <Card className="bg-card border-border">
@@ -298,42 +215,50 @@ export default function ServiceManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {consultations.map((consultation) => (
-                    <tr key={consultation.id} className="border-b border-border hover:bg-muted/50 transition-colors">
-                      <td className="px-6 py-3 text-sm text-foreground">{consultation.patient}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.doctor}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.type}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.date}</td>
-                      <td className="px-6 py-3 text-sm">
-                        <div
-                          className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${getStatusColor(consultation.status)}`}
-                        >
-                          {getStatusIcon(consultation.status)}
-                          {consultation.status}
-                        </div>
-                      </td>
-                      <td className="px-6 py-3 text-sm text-foreground font-medium">{consultation.fee}</td>
-                      <td className="px-6 py-3 text-sm">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm">
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="bg-card border-border">
-                            <DropdownMenuItem className="text-foreground">
-                              <Edit2 className="w-4 h-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                  {appointments.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
+                        No consultations found
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    appointments.map((consultation) => (
+                      <tr key={consultation.id} className="border-b border-border hover:bg-muted/50 transition-colors">
+                        <td className="px-6 py-3 text-sm text-foreground">{consultation.patient}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.doctor}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.type}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{consultation.date}</td>
+                        <td className="px-6 py-3 text-sm">
+                          <div
+                            className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1 w-fit ${getStatusColor(consultation.status)}`}
+                          >
+                            {getStatusIcon(consultation.status)}
+                            {consultation.status}
+                          </div>
+                        </td>
+                        <td className="px-6 py-3 text-sm text-foreground font-medium">{consultation.fee}</td>
+                        <td className="px-6 py-3 text-sm">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="sm">
+                                <MoreVertical className="w-4 h-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="bg-card border-border">
+                              <DropdownMenuItem className="text-foreground">
+                                <Edit2 className="w-4 h-4 mr-2" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem className="text-destructive">
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

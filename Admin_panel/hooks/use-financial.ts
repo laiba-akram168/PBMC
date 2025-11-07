@@ -1,0 +1,306 @@
+import { useEffect, useState } from 'react';
+import { collection, onSnapshot, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+
+export interface Transaction {
+  id: string;
+  type: 'Payment' | 'Marketplace' | 'Refund' | 'Withdrawal' | 'Commission';
+  description: string;
+  amount: string;
+  from: string;
+  fromId?: string;
+  to: string;
+  toId?: string;
+  date: string;
+  status: 'Completed' | 'Pending' | 'Failed';
+  method: string;
+}
+
+export interface DoctorEarning {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  totalEarnings: number;
+  pendingAmount: number;
+  paidAmount: number;
+  transactionCount: number;
+  lastPaymentDate?: string;
+}
+
+export interface PurchasedPlan {
+  id: string;
+  userId: string;
+  userName: string;
+  planName: string;
+  amount: number;
+  doctorId?: string;
+  doctorName?: string;
+  purchaseDate: string;
+  status: string;
+}
+
+export function useTransactions() {
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchTransactions = async () => {
+      try {
+        // Fetch from doctor_earnings transactions subcollection
+        const earningsSnapshot = await getDocs(collection(db, 'doctor_earnings'));
+        const allTransactions: Transaction[] = [];
+
+        for (const earningDoc of earningsSnapshot.docs) {
+          const transactionsSnapshot = await getDocs(
+            collection(db, 'doctor_earnings', earningDoc.id, 'transactions')
+          );
+
+          for (const txDoc of transactionsSnapshot.docs) {
+            const data = txDoc.data();
+
+            // Fetch doctor name
+            let doctorName = 'Unknown';
+            try {
+              const doctorDoc = await getDoc(doc(db, 'Doctors', earningDoc.id));
+              if (doctorDoc.exists()) {
+                const doctorData = doctorDoc.data();
+                doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+              }
+            } catch (err) {
+              console.error('Error fetching doctor:', err);
+            }
+
+            allTransactions.push({
+              id: txDoc.id,
+              type: data.type || 'Payment',
+              description: data.description || `Transaction with ${doctorName}`,
+              amount: `$${data.amount || 0}`,
+              from: data.fromName || 'Customer',
+              fromId: data.fromId,
+              to: doctorName,
+              toId: earningDoc.id,
+              date: data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
+                    data.date?.toDate?.()?.toISOString().split('T')[0] ||
+                    new Date().toISOString().split('T')[0],
+              status: data.status || 'Completed',
+              method: data.paymentMethod || 'Online',
+            });
+          }
+        }
+
+        // Also fetch from purchased_plans
+        const plansSnapshot = await getDocs(collection(db, 'purchased_plans'));
+        for (const planDoc of plansSnapshot.docs) {
+          const data = planDoc.data();
+
+          let userName = 'Unknown';
+          let doctorName = 'Unknown';
+
+          // Fetch user name
+          if (data.userId) {
+            try {
+              const userDoc = await getDoc(doc(db, 'users', data.userId));
+              if (userDoc.exists()) {
+                const userData = userDoc.data();
+                userName = userData.name || userData.displayName || 'Unknown';
+              }
+            } catch (err) {
+              console.error('Error fetching user:', err);
+            }
+          }
+
+          // Fetch doctor name
+          if (data.doctorId) {
+            try {
+              const doctorDoc = await getDoc(doc(db, 'Doctors', data.doctorId));
+              if (doctorDoc.exists()) {
+                const doctorData = doctorDoc.data();
+                doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+              }
+            } catch (err) {
+              console.error('Error fetching doctor:', err);
+            }
+          }
+
+          allTransactions.push({
+            id: planDoc.id,
+            type: 'Payment',
+            description: `Plan Purchase - ${data.planName || 'Recovery Plan'}`,
+            amount: `$${data.amount || 0}`,
+            from: userName,
+            fromId: data.userId,
+            to: doctorName,
+            toId: data.doctorId,
+            date: data.purchaseDate?.toDate?.()?.toISOString().split('T')[0] ||
+                  data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
+                  new Date().toISOString().split('T')[0],
+            status: data.paymentStatus || 'Completed',
+            method: data.paymentMethod || 'Stripe',
+          });
+        }
+
+        // Sort by date
+        allTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        setTransactions(allTransactions);
+        setLoading(false);
+      } catch (error) {
+        console.error('Error fetching transactions:', error);
+        setTransactions([]);
+        setLoading(false);
+      }
+    };
+
+    fetchTransactions();
+  }, []);
+
+  return { transactions, loading };
+}
+
+export function useDoctorEarnings() {
+  const [earnings, setEarnings] = useState<DoctorEarning[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, 'doctor_earnings'),
+      async (snapshot) => {
+        const earningsData: DoctorEarning[] = [];
+
+        for (const docSnap of snapshot.docs) {
+          const data = docSnap.data();
+
+          // Fetch doctor name
+          let doctorName = 'Unknown';
+          try {
+            const doctorDoc = await getDoc(doc(db, 'Doctors', docSnap.id));
+            if (doctorDoc.exists()) {
+              const doctorData = doctorDoc.data();
+              doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+            }
+          } catch (err) {
+            console.error('Error fetching doctor:', err);
+          }
+
+          earningsData.push({
+            id: docSnap.id,
+            doctorId: docSnap.id,
+            doctorName,
+            totalEarnings: data.totalEarnings || 0,
+            pendingAmount: data.pendingAmount || 0,
+            paidAmount: data.paidAmount || 0,
+            transactionCount: data.transactionCount || 0,
+            lastPaymentDate: data.lastPaymentDate?.toDate?.()?.toISOString().split('T')[0],
+          });
+        }
+
+        setEarnings(earningsData);
+        setLoading(false);
+      },
+      (err) => {
+        console.error('Error fetching doctor earnings:', err);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  return { earnings, loading };
+}
+
+export function usePurchasedPlans() {
+  const [plans, setPlans] = useState<PurchasedPlan[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      collection(db, 'purchased_plans'),
+      async (snapshot) => {
+        const plansData: PurchasedPlan[] = [];
+
+        for (const docSnap of snapshot.docs) {
+          const data = docSnap.data();
+
+          let userName = 'Unknown';
+          let doctorName = 'Unknown';
+
+          // Fetch user name
+          if (data.userId) {
+            try {
+              const userDoc = await getDoc(doc(db, 'users', data.userId));
+              if (userDoc.exists()) {
+                const userData = userDoc.data();
+                userName = userData.name || userData.displayName || 'Unknown';
+              }
+            } catch (err) {
+              console.error('Error fetching user:', err);
+            }
+          }
+
+          // Fetch doctor name
+          if (data.doctorId) {
+            try {
+              const doctorDoc = await getDoc(doc(db, 'Doctors', data.doctorId));
+              if (doctorDoc.exists()) {
+                const doctorData = doctorDoc.data();
+                doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+              }
+            } catch (err) {
+              console.error('Error fetching doctor:', err);
+            }
+          }
+
+          plansData.push({
+            id: docSnap.id,
+            userId: data.userId || '',
+            userName,
+            planName: data.planName || 'Recovery Plan',
+            amount: data.amount || 0,
+            doctorId: data.doctorId,
+            doctorName,
+            purchaseDate: data.purchaseDate?.toDate?.()?.toISOString().split('T')[0] ||
+                         data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
+                         new Date().toISOString().split('T')[0],
+            status: data.paymentStatus || 'Completed',
+          });
+        }
+
+        setPlans(plansData);
+        setLoading(false);
+      },
+      (err) => {
+        console.error('Error fetching purchased plans:', err);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  return { plans, loading };
+}
+
+// Hook to get financial statistics
+export function useFinancialStats() {
+  const { transactions } = useTransactions();
+  const { plans } = usePurchasedPlans();
+
+  const totalRevenue = transactions
+    .filter(t => t.status === 'Completed' && !t.amount.startsWith('-'))
+    .reduce((sum, t) => sum + parseFloat(t.amount.replace('$', '')), 0);
+
+  const totalRefunds = transactions
+    .filter(t => t.type === 'Refund')
+    .reduce((sum, t) => sum + Math.abs(parseFloat(t.amount.replace('$', ''))), 0);
+
+  const totalPlanSales = plans.reduce((sum, p) => sum + p.amount, 0);
+
+  return {
+    totalRevenue,
+    totalRefunds,
+    totalPlanSales,
+    transactionCount: transactions.length,
+    planCount: plans.length,
+  };
+}
