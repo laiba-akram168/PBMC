@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot, query, getDocs, doc, getDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 export interface Product {
@@ -35,13 +35,15 @@ export function useProducts() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if products collection exists
-    const fetchProducts = async () => {
-      try {
-        const productsSnapshot = await getDocs(collection(db, 'products'));
+    const productsRef = collection(db, 'products');
+
+    // Set up real-time listener
+    const unsubscribe = onSnapshot(
+      productsRef,
+      (snapshot) => {
         const productsData: Product[] = [];
 
-        productsSnapshot.forEach((doc) => {
+        snapshot.forEach((doc) => {
           const data = doc.data();
           productsData.push({
             id: doc.id,
@@ -61,14 +63,16 @@ export function useProducts() {
 
         setProducts(productsData);
         setLoading(false);
-      } catch (error) {
+      },
+      (error) => {
         console.log('Products collection not found or error:', error);
         setProducts([]);
         setLoading(false);
       }
-    };
+    );
 
-    fetchProducts();
+    // Cleanup listener on unmount
+    return () => unsubscribe();
   }, []);
 
   return { products, loading };
@@ -79,13 +83,15 @@ export function useOrders() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if orders collection exists
-    const fetchOrders = async () => {
-      try {
-        const ordersSnapshot = await getDocs(collection(db, 'orders'));
+    const ordersRef = collection(db, 'orders');
+
+    // Set up real-time listener
+    const unsubscribe = onSnapshot(
+      ordersRef,
+      async (snapshot) => {
         const ordersData: Order[] = [];
 
-        for (const docSnap of ordersSnapshot.docs) {
+        for (const docSnap of snapshot.docs) {
           const data = docSnap.data();
 
           // Fetch customer name
@@ -118,14 +124,16 @@ export function useOrders() {
 
         setOrders(ordersData);
         setLoading(false);
-      } catch (error) {
+      },
+      (error) => {
         console.log('Orders collection not found or error:', error);
         setOrders([]);
         setLoading(false);
       }
-    };
+    );
 
-    fetchOrders();
+    // Cleanup listener on unmount
+    return () => unsubscribe();
   }, []);
 
   return { orders, loading };

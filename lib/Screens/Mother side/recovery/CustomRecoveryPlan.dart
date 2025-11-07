@@ -165,14 +165,12 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
     }
   }
 
-  void _goToRevision(String nutritionistId, [String? planId]) {
+  void _goToRevision(String nutritionistId) {
     Navigator.push(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, a, __) => MotherPlanRevisionScreen(
-          nutritionistId: nutritionistId,
-          planId: planId ?? '',
-        ),
+        pageBuilder: (_, a, __) =>
+            MotherPlanRevisionScreen(nutritionistId: nutritionistId),
         transitionsBuilder: (_, a, __, child) => SlideTransition(
           position: Tween<Offset>(
             begin: const Offset(1, 0),
@@ -427,7 +425,6 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                     child: ElevatedButton.icon(
                       onPressed: () => _goToRevision(
                         (plan['nutritionistId'] ?? '').toString(),
-                        (plan['id'] ?? '').toString(),
                       ),
                       icon: const Icon(Icons.edit, color: Colors.white),
                       label: const Text(

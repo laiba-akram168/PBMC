@@ -28,354 +28,289 @@ class _SpecialistRegistrationScreenState
   bool _confirmPasswordVisible = false;
   bool _isLoading = false;
   String? _selectedSpecialty;
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  final TextEditingController _experienceController = TextEditingController();
+
   Uint8List? fileBytes;
   String? _fileName;
-
-  // Controllers
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _experienceController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    _experienceController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
-    super.dispose();
-  }
-
-  void _showSnackBar(String message, {bool isError = false}) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : Colors.green,
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-
-  Future<void> _pickFile() async {
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-      );
-
-      if (result != null) {
-        setState(() {
-          fileBytes = result.files.first.bytes;
-          _fileName = result.files.first.name;
-        });
-        _showSnackBar('File selected: ${result.files.first.name}');
-      }
-    } catch (e) {
-      _showSnackBar('Error selecting file: ${e.toString()}', isError: true);
-    }
-  }
-
-  void _showSuccessSnackBar(String message) {
-    if (!mounted) return;
-
-    final snackBar = SnackBar(
-      content: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              PBMCTheme.successColor.withOpacity(0.95),
-              PBMCTheme.successColor.withOpacity(0.85),
-            ],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: Colors.white),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: Colors.white, fontSize: 16),
-              ),
-            ),
-          ],
-        ),
-      ),
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      duration: Duration(seconds: 4),
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-  }
-
-  void _showErrorSnackBar(String message) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red,
-        duration: Duration(seconds: 3),
-      ),
-    );
-  }
 
   // Cloudinary
   static const String _cloudName = 'dnxnnhrag';
   static const String _unsignedPreset = 'pbmc_unsigned';
 
-  Future<void> _submitForm() async {
+  Future<void> _pickFile() async {
     try {
-      if (!_formKey.currentState!.validate()) {
-        _showSnackBar('Please fill all required fields', isError: true);
-        return;
-      }
-
-      if (_selectedSpecialty == null) {
-        _showSnackBar('Please select your specialty', isError: true);
-        return;
-      }
-
-      if (!agreedToTerms) {
-        _showSnackBar('Please accept the terms and conditions', isError: true);
-        return;
-      }
-
-      if (fileBytes == null || _fileName == null) {
-        _showSnackBar('Please upload your medical certificate', isError: true);
-        return;
-      }
-
-      // Set loading state
-      setState(() => _isLoading = true);
-
-      // Create user account
-      UserCredential credentials;
-      try {
-        credentials = await FirebaseAuth.instance
-            .createUserWithEmailAndPassword(
-              email: _emailController.text.trim(),
-              password: _passwordController.text.trim(),
-            );
-
-        if (credentials.user == null) {
-          throw Exception('Failed to create user account');
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+        withData: true,
+      );
+      if (result != null && result.files.isNotEmpty) {
+        final pickedFile = result.files.first;
+        if (pickedFile.bytes != null) {
+          setState(() {
+            fileBytes = pickedFile.bytes;
+            _fileName = pickedFile.name;
+          });
+        } else {
+          _showSnackBar("Invalid file selected.");
         }
-      } on FirebaseAuthException catch (e) {
-        String message;
-        switch (e.code) {
-          case 'email-already-in-use':
-            message =
-                'This email is already registered. Please use a different email or try logging in.';
-            break;
-          case 'weak-password':
-            message =
-                'The password is too weak. Please choose a stronger password.';
-            break;
-          case 'invalid-email':
-            message =
-                'The email address is not valid. Please check and try again.';
-            break;
-          default:
-            message = 'Failed to create account: ${e.message}';
-        }
-        _showSnackBar(message, isError: true);
-        return;
-      } catch (e) {
-        _showSnackBar(
-          'An unexpected error occurred. Please try again.',
-          isError: true,
-        );
-        return;
-      } finally {
-        setState(() => _isLoading = false);
       }
+    } catch (e) {
+      _showSnackBar("Failed to pick file: $e");
+    }
+  }
 
-      // Send email verification and proceed with document upload
-      try {
-        await credentials.user!.sendEmailVerification();
-        final uuid = const Uuid().v4();
-        final safeFileName = 'cert_${uuid}_$_fileName';
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please fill all required fields'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
-        // Show loading dialog
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            backgroundColor: PBMCTheme.cardColor,
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text(
-                  'Uploading your documents...',
-                  style: TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
+    if (_selectedSpecialty == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please select your specialty'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (!agreedToTerms) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please accept the terms and conditions'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (fileBytes == null || _fileName == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please upload your certification file'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      // 1) Create Firebase account
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+          );
+      final user = credential.user;
+      if (user == null) throw Exception('Signup failed');
+
+      // 2) Send email verification
+      await user.sendEmailVerification();
+
+      // 3) Prepare file name (same style as recovery plan)
+      final uuid = const Uuid().v4();
+      final safeFileName = 'cert_${uuid}_$_fileName';
+
+      // Show loading dialog (same UI as recovery plan)
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          backgroundColor: PBMCTheme.cardColor,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: PBMCTheme.primaryColor),
+              const SizedBox(height: 20),
+              const Text(
+                'Uploading file...',
+                style: TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // 4) ✅ Cloudinary Upload (raw type for any file)
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/$_cloudName/raw/upload',
+      );
+
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['upload_preset'] = _unsignedPreset
+        ..fields['folder'] = 'doctor-certificate'
+        ..files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            fileBytes!,
+            filename: safeFileName,
           ),
         );
 
-        // Upload to Cloudinary
-        final uri = Uri.parse(
-          'https://api.cloudinary.com/v1_1/$_cloudName/raw/upload',
-        );
-        final request = http.MultipartRequest('POST', uri)
-          ..fields['upload_preset'] = _unsignedPreset
-          ..fields['folder'] = 'doctor-certificates'
-          ..files.add(
-            http.MultipartFile.fromBytes(
-              'file',
-              fileBytes!,
-              filename: safeFileName,
-            ),
-          );
+      final uploadResponse = await request.send();
 
-        final response = await request.send();
-        final responseData = jsonDecode(await response.stream.bytesToString());
+      if (uploadResponse.statusCode != 200) {
+        Navigator.of(context).pop(); // Close loading
+        final errorBody = await uploadResponse.stream.bytesToString();
+        throw Exception('Cloudinary upload failed: $errorBody');
+      }
 
-        if (response.statusCode != 200 || responseData['secure_url'] == null) {
-          Navigator.pop(context); // Close loading dialog
-          throw Exception('Failed to upload certificate');
-        }
+      final responseData = await uploadResponse.stream.bytesToString();
+      final jsonData = json.decode(responseData) as Map<String, dynamic>;
+      final certificateUrl = jsonData['secure_url'] as String?;
 
-        final certificateUrl = responseData['secure_url'] as String;
+      if (certificateUrl == null || certificateUrl.isEmpty) {
+        Navigator.of(context).pop();
+        throw Exception('Upload succeeded but secure_url missing.');
+      }
 
-        // Save to Firestore using batch write
-        try {
-          final batch = FirebaseFirestore.instance.batch();
-          final userId = credentials.user!.uid;
+      // 5) Save profile to Firestore
+      await FirebaseFirestore.instance.collection('Doctors').doc(user.uid).set({
+        'uid': user.uid,
+        'name': _nameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'experience': _experienceController.text.trim(),
+        'specialty': _selectedSpecialty,
+        'certificateUrl': certificateUrl,
+        'role': 'doctor',
+        'isVerified': false,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'certificateFileName': _fileName,
+        'certificateFileSize': fileBytes?.lengthInBytes,
+      });
 
-          // Doctor profile
-          batch.set(
-            FirebaseFirestore.instance.collection('Doctors').doc(userId),
-            {
-              'uid': userId,
-              'name': _nameController.text.trim(),
-              'email': _emailController.text.trim(),
-              'phone': _phoneController.text.trim(),
-              'specialty': _selectedSpecialty,
-              'experience': _experienceController.text.trim(),
-              'certificateUrl': certificateUrl,
-              'certificateFileName': _fileName,
-              'role': 'doctor',
-              'isVerified': false,
-              'verificationStatus': 'pending',
-              'createdAt': FieldValue.serverTimestamp(),
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
-          );
+      Navigator.of(context).pop(); // close loading
 
-          // Verification request
-          batch.set(
-            FirebaseFirestore.instance
-                .collection('doctor_verifications')
-                .doc(userId),
-            {
-              'doctorId': userId,
-              'doctorName': _nameController.text.trim(),
-              'doctorEmail': _emailController.text.trim(),
-              'specialty': _selectedSpecialty,
-              'experience': _experienceController.text.trim(),
-              'certificateUrl': certificateUrl,
-              'certificateFileName': _fileName,
-              'status': 'pending',
-              'submittedAt': FieldValue.serverTimestamp(),
-              'reviewedAt': null,
-              'reviewedBy': null,
-              'adminComments': null,
-            },
-          );
-
-          await batch.commit();
-
-          // Close loading dialog
-          Navigator.pop(context);
-
-          // Show success dialog
-          await showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (context) => AlertDialog(
-              backgroundColor: PBMCTheme.cardColor,
-              title: const Text(
-                'Registration Successful!',
-                style: TextStyle(color: Colors.white),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Text(
-                    'Your account has been created and verification is pending. '
-                    'Please check your email to verify your account.',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'Your documents will be reviewed by our admin team. '
-                    'You will be notified once verified.',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  child: const Text('Continue'),
-                  onPressed: () {
-                    // Navigate to appropriate navbar based on specialty
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            _selectedSpecialty == 'Psychiatrist'
-                            ? pDoctorNavBar()
-                            : const DoctorNavBar(),
-                      ),
-                      (route) => false,
-                    );
-                  },
-                ),
+      // ✅ Success Snackbar (same fancy style)
+      final successSnackBar = SnackBar(
+        content: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                PBMCTheme.successColor.withOpacity(0.95),
+                PBMCTheme.successColor.withOpacity(0.85),
               ],
             ),
-          );
-        } on FirebaseException catch (e) {
-          Navigator.pop(context); // Close loading dialog
-          _showSnackBar('Failed to save profile: ${e.message}', isError: true);
-          // Clean up by deleting the created auth user
-          await credentials.user?.delete();
-        } catch (e) {
-          Navigator.pop(context); // Close loading dialog
-          _showSnackBar('An unexpected error occurred', isError: true);
-          // Clean up by deleting the created auth user
-          await credentials.user?.delete();
-        }
-      } catch (e) {
-        _showSnackBar(
-          'Failed to complete registration: ${e.toString()}',
-          isError: true,
-        );
-        // Clean up created user if it exists
-        await credentials.user?.delete();
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 15,
+                spreadRadius: 3,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.check_circle_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Registration Successful!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Verification email sent. Please verify to continue.',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.close,
+                  color: Colors.white.withOpacity(0.8),
+                  size: 20,
+                ),
+                onPressed: () =>
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar(),
+              ),
+            ],
+          ),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(
+          bottom: MediaQuery.of(context).size.height * 0.15,
+          left: 20,
+          right: 20,
+        ),
+        padding: EdgeInsets.zero,
+        duration: const Duration(seconds: 4),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+      );
+
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(successSnackBar);
+
+      // Clear form
+      _formKey.currentState!.reset();
+      setState(() {
+        _selectedSpecialty = null;
+        agreedToTerms = false;
+        fileBytes = null;
+        _fileName = null;
+      });
+
+      // 🚫 DO NOT navigate yet — wait for email verification
+      _showEmailVerificationDialog(user);
+    } catch (e) {
+      // Ensure any loading dialog is closed
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
       }
-      return;
-    } on Exception catch (e) {
-      _showSnackBar('Error: ${e.toString()}', isError: true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Signup/Upload failed: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -476,6 +411,27 @@ class _SpecialistRegistrationScreenState
         ],
       ),
     );
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.deepPurple,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _experienceController.dispose();
+    super.dispose();
   }
 
   @override

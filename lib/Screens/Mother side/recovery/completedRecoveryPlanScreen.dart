@@ -158,10 +158,7 @@ class _CompletedRecoveryPlansScreenState
       context,
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            MotherPlanRevisionScreen(
-              nutritionistId: nutritionistId,
-              planId: planId,
-            ),
+            MotherPlanRevisionScreen(nutritionistId: nutritionistId),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(

@@ -1,11 +1,6 @@
-import 'dart:convert';
-import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/services/stripe_payment_service.dart';
-import 'package:flutter_stripe/flutter_stripe.dart' hide Card;
-import 'package:http/http.dart' as http;
-import 'PurchasedPlan.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 class PaymentConfirmationScreen extends StatefulWidget {
@@ -60,113 +55,46 @@ class _PaymentConfirmationScreenState extends State<PaymentConfirmationScreen>
 
   Future<void> _processPayment() async {
     if (_isProcessing) return;
+
     setState(() => _isProcessing = true);
 
     try {
       final price = (widget.planData['price'] ?? 0).toDouble();
-      final amountMinor = (price * 100).round().toString();
+      final planId = widget.planData['planId'] ?? '';
+      final nutritionistId = widget.planData['doctorId'] ?? '';
+      final planTitle = widget.planData['planTitle'] ?? 'Recovery Plan';
 
-      // Create PaymentIntent on Stripe (for testing only - move to server in prod)
-      final pi = await _createPaymentIntent(
-        amountMinor: amountMinor,
+      // Convert PKR to cents (paisa)
+      final amountInCents = (price * 100).toInt();
+
+      final success = await StripePaymentService.makePayment(
+        context: context,
+        amount: amountInCents,
         currency: 'pkr',
-        description:
-            'Purchase: ${widget.planData['planTitle'] ?? 'Recovery Plan'}',
-        metadata: {'planId': widget.planData['planId'] ?? ''},
+        planId: planId,
+        nutritionistId: nutritionistId,
+        planTitle: planTitle,
+        planData: {...widget.planData, 'doctorName': widget.nutritionistName},
       );
 
-      final clientSecret = pi['client_secret'] as String?;
-      if (clientSecret == null || !clientSecret.contains('_secret_')) {
-        throw Exception('Invalid PaymentIntent client_secret');
-      }
-
-      // Initialize and present payment sheet
-      await Stripe.instance.initPaymentSheet(
-        paymentSheetParameters: SetupPaymentSheetParameters(
-          paymentIntentClientSecret: clientSecret,
-          merchantDisplayName: 'PBMC',
-          style: ThemeMode.system,
-          googlePay: const PaymentSheetGooglePay(
-            merchantCountryCode: 'PK',
-            currencyCode: 'PKR',
-            testEnv: true,
-          ),
-          allowsDelayedPaymentMethods: true,
-        ),
-      );
-
-      await Stripe.instance.presentPaymentSheet();
-
-      // Record the purchase in Firestore so PurchasedPlansScreen will show it.
-      final paymentIntentId = pi['id'] as String? ?? '';
-      await StripePaymentService.savePurchaseRecord(
-        planId: widget.planData['planId'] ?? '',
-        nutritionistId: widget.planData['doctorId'] ?? '',
-        planTitle: widget.planData['planTitle'] ?? '',
-        amount: price,
-        planData: widget.planData,
-        paymentMethodId: paymentIntentId,
-      );
-
-      // On success
-      if (mounted) {
+      if (success && mounted) {
+        // Show success dialog
         _showSuccessDialog();
       }
-    } on StripeException catch (e) {
-      log('StripeException: $e');
-      if (mounted) {
-        final msg = e.error.localizedMessage ?? 'Payment cancelled or failed';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: PBMCTheme.errorColor),
-        );
-      }
-    } catch (e, st) {
-      log('Payment error: $e\n$st');
+    } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Payment failed: ${e.toString()}'),
+            content: Text('Payment failed: $e'),
             backgroundColor: PBMCTheme.errorColor,
           ),
         );
       }
     } finally {
-      if (mounted) setState(() => _isProcessing = false);
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
     }
-  }
-
-  Future<Map<String, dynamic>> _createPaymentIntent({
-    required String amountMinor,
-    required String currency,
-    String? description,
-    Map<String, String>? metadata,
-  }) async {
-    // NOTE: For production do NOT use secret key on client. Use a secure server or cloud function.
-    const secretKey =
-        'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
-
-    final body = {
-      'amount': amountMinor,
-      'currency': currency,
-      'automatic_payment_methods[enabled]': 'true',
-      if (description != null) 'description': description,
-      if (metadata != null)
-        for (final e in metadata.entries) 'metadata[${e.key}]': e.value,
-    };
-
-    final resp = await http.post(
-      Uri.parse('https://api.stripe.com/v1/payment_intents'),
-      headers: {
-        'Authorization': 'Bearer $secretKey',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: body,
-    );
-
-    if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      throw Exception('Stripe PI failed: ${resp.body}');
-    }
-    return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 
   void _showSuccessDialog() {
@@ -231,15 +159,10 @@ class _PaymentConfirmationScreenState extends State<PaymentConfirmationScreen>
                     ),
                   ),
                   onPressed: () {
-                    // Close dialog first
-                    Navigator.of(context).pop();
-                    // Close the payment screen and then navigate to Purchased Plans
-                    Navigator.of(context).pop();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PurchasedPlansScreen(),
-                      ),
-                    );
+                    // Go back to purchased plans screen
+                    Navigator.of(context).pop(); // Close dialog
+                    Navigator.of(context).pop(); // Close payment screen
+                    Navigator.of(context).pop(); // Close plans list screen
                   },
                   child: const Text(
                     'View My Plans',

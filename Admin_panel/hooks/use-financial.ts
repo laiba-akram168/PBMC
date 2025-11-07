@@ -44,114 +44,122 @@ export function useTransactions() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchTransactions = async () => {
-      try {
-        // Fetch from doctor_earnings transactions subcollection
-        const earningsSnapshot = await getDocs(collection(db, 'doctor_earnings'));
-        const allTransactions: Transaction[] = [];
+    const unsubscribers: (() => void)[] = [];
+    let plansData: Transaction[] = [];
+    let paymentsData: Transaction[] = [];
 
-        for (const earningDoc of earningsSnapshot.docs) {
-          const transactionsSnapshot = await getDocs(
-            collection(db, 'doctor_earnings', earningDoc.id, 'transactions')
-          );
+    const updateTransactions = () => {
+      const allTransactions = [...plansData, ...paymentsData];
+      allTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      setTransactions(allTransactions);
+      setLoading(false);
+    };
 
-          for (const txDoc of transactionsSnapshot.docs) {
-            const data = txDoc.data();
+    // Real-time listener for purchased plans
+    const plansRef = collection(db, 'purchased_plans');
+    unsubscribers.push(
+      onSnapshot(
+        plansRef,
+        async (snapshot) => {
+          const planTransactions: Transaction[] = [];
 
-            // Fetch doctor name
+          for (const planDoc of snapshot.docs) {
+            const data = planDoc.data();
+
+            let userName = 'Unknown';
             let doctorName = 'Unknown';
-            try {
-              const doctorDoc = await getDoc(doc(db, 'Doctors', earningDoc.id));
-              if (doctorDoc.exists()) {
-                const doctorData = doctorDoc.data();
-                doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+
+            // Fetch user name
+            if (data.userId) {
+              try {
+                const userDoc = await getDoc(doc(db, 'users', data.userId));
+                if (userDoc.exists()) {
+                  const userData = userDoc.data();
+                  userName = userData.name || userData.displayName || 'Unknown';
+                }
+              } catch (err) {
+                console.error('Error fetching user:', err);
               }
-            } catch (err) {
-              console.error('Error fetching doctor:', err);
             }
 
-            allTransactions.push({
-              id: txDoc.id,
-              type: data.type || 'Payment',
-              description: data.description || `Transaction with ${doctorName}`,
+            // Fetch doctor name
+            if (data.doctorId) {
+              try {
+                const doctorDoc = await getDoc(doc(db, 'Doctors', data.doctorId));
+                if (doctorDoc.exists()) {
+                  const doctorData = doctorDoc.data();
+                  doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
+                }
+              } catch (err) {
+                console.error('Error fetching doctor:', err);
+              }
+            }
+
+            planTransactions.push({
+              id: planDoc.id,
+              type: 'Payment',
+              description: `Plan Purchase - ${data.planName || 'Recovery Plan'}`,
               amount: `$${data.amount || 0}`,
-              from: data.fromName || 'Customer',
-              fromId: data.fromId,
+              from: userName,
+              fromId: data.userId,
               to: doctorName,
-              toId: earningDoc.id,
-              date: data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
-                    data.date?.toDate?.()?.toISOString().split('T')[0] ||
+              toId: data.doctorId,
+              date: data.purchaseDate?.toDate?.()?.toISOString().split('T')[0] ||
+                    data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
+                    new Date().toISOString().split('T')[0],
+              status: data.paymentStatus || 'Completed',
+              method: data.paymentMethod || 'Stripe',
+            });
+          }
+
+          plansData = planTransactions;
+          updateTransactions();
+        },
+        (error) => {
+          console.error('Error fetching purchased plans:', error);
+          setLoading(false);
+        }
+      )
+    );
+
+    // Real-time listener for payments
+    const paymentsRef = collection(db, 'payments');
+    unsubscribers.push(
+      onSnapshot(
+        paymentsRef,
+        (snapshot) => {
+          const paymentTransactions: Transaction[] = snapshot.docs.map(paymentDoc => {
+            const data = paymentDoc.data();
+            return {
+              id: paymentDoc.id,
+              type: data.type || 'Payment',
+              description: data.description || 'Payment Transaction',
+              amount: `$${data.amount || 0}`,
+              from: data.fromName || data.userName || 'Customer',
+              fromId: data.fromId || data.userId,
+              to: data.toName || data.doctorName || 'Service Provider',
+              toId: data.toId || data.doctorId,
+              date: data.timestamp?.toDate?.()?.toISOString().split('T')[0] ||
+                    data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
                     new Date().toISOString().split('T')[0],
               status: data.status || 'Completed',
               method: data.paymentMethod || 'Online',
-            });
-          }
-        }
-
-        // Also fetch from purchased_plans
-        const plansSnapshot = await getDocs(collection(db, 'purchased_plans'));
-        for (const planDoc of plansSnapshot.docs) {
-          const data = planDoc.data();
-
-          let userName = 'Unknown';
-          let doctorName = 'Unknown';
-
-          // Fetch user name
-          if (data.userId) {
-            try {
-              const userDoc = await getDoc(doc(db, 'users', data.userId));
-              if (userDoc.exists()) {
-                const userData = userDoc.data();
-                userName = userData.name || userData.displayName || 'Unknown';
-              }
-            } catch (err) {
-              console.error('Error fetching user:', err);
-            }
-          }
-
-          // Fetch doctor name
-          if (data.doctorId) {
-            try {
-              const doctorDoc = await getDoc(doc(db, 'Doctors', data.doctorId));
-              if (doctorDoc.exists()) {
-                const doctorData = doctorDoc.data();
-                doctorName = doctorData.name || doctorData.displayName || 'Dr. Unknown';
-              }
-            } catch (err) {
-              console.error('Error fetching doctor:', err);
-            }
-          }
-
-          allTransactions.push({
-            id: planDoc.id,
-            type: 'Payment',
-            description: `Plan Purchase - ${data.planName || 'Recovery Plan'}`,
-            amount: `$${data.amount || 0}`,
-            from: userName,
-            fromId: data.userId,
-            to: doctorName,
-            toId: data.doctorId,
-            date: data.purchaseDate?.toDate?.()?.toISOString().split('T')[0] ||
-                  data.createdAt?.toDate?.()?.toISOString().split('T')[0] ||
-                  new Date().toISOString().split('T')[0],
-            status: data.paymentStatus || 'Completed',
-            method: data.paymentMethod || 'Stripe',
+            };
           });
+
+          paymentsData = paymentTransactions;
+          updateTransactions();
+        },
+        (error) => {
+          console.error('Error fetching payments:', error);
+          setLoading(false);
         }
+      )
+    );
 
-        // Sort by date
-        allTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-        setTransactions(allTransactions);
-        setLoading(false);
-      } catch (error) {
-        console.error('Error fetching transactions:', error);
-        setTransactions([]);
-        setLoading(false);
-      }
+    return () => {
+      unsubscribers.forEach(unsub => unsub());
     };
-
-    fetchTransactions();
   }, []);
 
   return { transactions, loading };

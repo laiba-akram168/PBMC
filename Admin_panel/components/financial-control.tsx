@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { Plus, Search, MoreVertical, Download, TrendingUp, DollarSign, CreditCard, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,67 +15,14 @@ import {
 } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { useTransactions, useDoctorEarnings, useFinancialStats } from "@/hooks/use-financial"
 
 export default function FinancialControl() {
-  const [transactions, setTransactions] = useState([
-    {
-      id: "TXN-001",
-      type: "Payment",
-      description: "Consultation Fee - Dr. Fatima Ahmed",
-      amount: "$50.00",
-      from: "Amina Hassan",
-      to: "Dr. Fatima Ahmed",
-      date: "2024-03-21",
-      status: "Completed",
-      method: "Credit Card",
-    },
-    {
-      id: "TXN-002",
-      type: "Marketplace",
-      description: "Product Sale - Prenatal Vitamins",
-      amount: "$49.98",
-      from: "Zainab Ali",
-      to: "Health Plus",
-      date: "2024-03-20",
-      status: "Completed",
-      method: "Online",
-    },
-    {
-      id: "TXN-003",
-      type: "Refund",
-      description: "Refund - Cancelled Appointment",
-      amount: "-$75.00",
-      from: "PBMC",
-      to: "Layla Mohammed",
-      date: "2024-03-19",
-      status: "Completed",
-      method: "Refund",
-    },
-    {
-      id: "TXN-004",
-      type: "Caretaker",
-      description: "Caretaker Service Payment",
-      amount: "$150.00",
-      from: "Noor Hassan",
-      to: "Mohammed Ibrahim",
-      date: "2024-03-18",
-      status: "Pending",
-      method: "Bank Transfer",
-    },
-    {
-      id: "TXN-005",
-      type: "Payment",
-      description: "Nutrition Consultation",
-      amount: "$60.00",
-      from: "Hana Khan",
-      to: "Dr. Priya Sharma",
-      date: "2024-03-17",
-      status: "Completed",
-      method: "Digital Wallet",
-    },
-  ])
+  const { transactions, loading: transactionsLoading } = useTransactions()
+  const { earnings, loading: earningsLoading } = useDoctorEarnings()
+  const { totalRevenue, totalRefunds } = useFinancialStats()
 
-  const [payouts, setPayouts] = useState([
+  const [payouts] = useState([
     {
       id: 1,
       vendor: "Health Plus",
@@ -150,16 +97,40 @@ export default function FinancialControl() {
       case "Pending":
         return "bg-yellow-500/20 text-yellow-500"
       case "Overdue":
+      case "Failed":
         return "bg-red-500/20 text-red-500"
       default:
         return "bg-gray-500/20 text-gray-500"
     }
   }
 
-  const totalRevenue = "$87,245.50"
-  const totalPayouts = "$11,281.25"
-  const netIncome = "$75,964.25"
-  const pendingPayments = "$1,396.98"
+  // Calculate financial stats from real-time data
+  const stats = useMemo(() => {
+    const totalPayout = earnings.reduce((sum, e) => sum + (e.paidAmount || 0), 0)
+    const pending = transactions.filter(t => t.status === 'Pending').reduce((sum, t) =>
+      sum + parseFloat(t.amount.replace('$', '').replace(/,/g, '')), 0
+    )
+    const netIncome = totalRevenue - totalPayout - totalRefunds
+
+    return {
+      totalRevenue: `$${totalRevenue.toFixed(2)}`,
+      totalPayouts: `$${totalPayout.toFixed(2)}`,
+      netIncome: `$${netIncome.toFixed(2)}`,
+      pendingPayments: `$${pending.toFixed(2)}`
+    }
+  }, [transactions, earnings, totalRevenue, totalRefunds])
+
+  // Filter transactions based on search term
+  const filteredTransactions = useMemo(() => {
+    if (!searchTerm) return transactions
+    const term = searchTerm.toLowerCase()
+    return transactions.filter(t =>
+      t.id.toLowerCase().includes(term) ||
+      t.description.toLowerCase().includes(term) ||
+      t.from.toLowerCase().includes(term) ||
+      t.to.toLowerCase().includes(term)
+    )
+  }, [transactions, searchTerm])
 
   return (
     <div className="space-y-6">
@@ -176,8 +147,10 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold mt-2 text-green-500">{totalRevenue}</p>
-                <p className="text-xs text-muted-foreground mt-1">This month</p>
+                <p className="text-2xl font-bold mt-2 text-green-500">
+                  {transactionsLoading ? "..." : stats.totalRevenue}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">All time</p>
               </div>
               <DollarSign className="w-8 h-8 text-green-500/20" />
             </div>
@@ -188,8 +161,10 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Payouts</p>
-                <p className="text-2xl font-bold mt-2 text-blue-500">{totalPayouts}</p>
-                <p className="text-xs text-muted-foreground mt-1">Vendor payments</p>
+                <p className="text-2xl font-bold mt-2 text-blue-500">
+                  {earningsLoading ? "..." : stats.totalPayouts}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">Doctor payments</p>
               </div>
               <CreditCard className="w-8 h-8 text-blue-500/20" />
             </div>
@@ -200,7 +175,9 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Net Income</p>
-                <p className="text-2xl font-bold mt-2 text-purple-500">{netIncome}</p>
+                <p className="text-2xl font-bold mt-2 text-purple-500">
+                  {transactionsLoading ? "..." : stats.netIncome}
+                </p>
                 <p className="text-xs text-muted-foreground mt-1">Profit</p>
               </div>
               <TrendingUp className="w-8 h-8 text-purple-500/20" />
@@ -212,7 +189,9 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending Payments</p>
-                <p className="text-2xl font-bold mt-2 text-orange-500">{pendingPayments}</p>
+                <p className="text-2xl font-bold mt-2 text-orange-500">
+                  {transactionsLoading ? "..." : stats.pendingPayments}
+                </p>
                 <p className="text-xs text-muted-foreground mt-1">Awaiting completion</p>
               </div>
               <AlertCircle className="w-8 h-8 text-orange-500/20" />
@@ -308,24 +287,38 @@ export default function FinancialControl() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions.map((transaction) => (
-                    <tr key={transaction.id} className="border-b border-border hover:bg-muted/50 transition-colors">
-                      <td className="px-6 py-3 text-sm font-medium text-foreground">{transaction.id}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.type}</td>
-                      <td className="px-6 py-3 text-sm text-foreground">{transaction.description}</td>
-                      <td className="px-6 py-3 text-sm font-semibold text-foreground">{transaction.amount}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.from}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.to}</td>
-                      <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.date}</td>
-                      <td className="px-6 py-3 text-sm">
-                        <span
-                          className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(transaction.status)}`}
-                        >
-                          {transaction.status}
-                        </span>
+                  {transactionsLoading ? (
+                    <tr>
+                      <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground">
+                        Loading transactions...
                       </td>
                     </tr>
-                  ))}
+                  ) : filteredTransactions.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-6 py-8 text-center text-muted-foreground">
+                        No transactions found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredTransactions.map((transaction) => (
+                      <tr key={transaction.id} className="border-b border-border hover:bg-muted/50 transition-colors">
+                        <td className="px-6 py-3 text-sm font-medium text-foreground">{transaction.id}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.type}</td>
+                        <td className="px-6 py-3 text-sm text-foreground">{transaction.description}</td>
+                        <td className="px-6 py-3 text-sm font-semibold text-foreground">{transaction.amount}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.from}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.to}</td>
+                        <td className="px-6 py-3 text-sm text-muted-foreground">{transaction.date}</td>
+                        <td className="px-6 py-3 text-sm">
+                          <span
+                            className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(transaction.status)}`}
+                          >
+                            {transaction.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

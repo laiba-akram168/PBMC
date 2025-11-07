@@ -18,14 +18,6 @@ class _NutritionistChatListScreenState
     extends State<NutritionistChatListScreen> {
   final String nutritionistId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-  @override
-  void initState() {
-    super.initState();
-    debugPrint(
-      'ChatListScreen: Initializing for nutritionistId: $nutritionistId',
-    );
-  }
-
   String _formatTime(Timestamp? timestamp) {
     if (timestamp == null) return '';
     final dt = timestamp.toDate();
@@ -294,22 +286,6 @@ class _NutritionistChatListScreenState
               .where('nutritionistId', isEqualTo: nutritionistId)
               .snapshots(),
           builder: (context, snapshot) {
-            // Log query results
-            if (snapshot.hasData) {
-              debugPrint(
-                'ChatListScreen: Found ${snapshot.data!.docs.length} chats for nutritionist: $nutritionistId',
-              );
-              for (var doc in snapshot.data!.docs) {
-                final data = doc.data() as Map<String, dynamic>;
-                debugPrint(
-                  'Chat ${doc.id}: motherId=${data['motherId']}, lastMessage=${data['lastMessage']}, lastMessageTime=${data['lastMessageTime']}',
-                );
-              }
-            } else if (snapshot.hasError) {
-              debugPrint(
-                'ChatListScreen: Error loading chats: ${snapshot.error}',
-              );
-            }
             if (snapshot.hasError) {
               return Center(
                 child: Column(

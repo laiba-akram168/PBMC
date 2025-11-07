@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore, collection, onSnapshot, doc } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
 
@@ -21,4 +21,18 @@ export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 
+// Function to handle connectivity status
+export const handleConnectivity = () => {
+  const connectedRef = doc(db, 'info', 'connected');
+  return new Promise<boolean>((resolve) => {
+    const unsubscribe = onSnapshot(connectedRef, (snap) => {
+      if (snap.exists() && snap.data()?.connected === true) {
+        resolve(true);
+      } else {
+        resolve(false);
+      }
+      unsubscribe();
+    });
+  });
+};
 export default app;

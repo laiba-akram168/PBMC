@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -24,44 +23,15 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
     with SingleTickerProviderStateMixin {
   List<Map<String, dynamic>> _purchasedPlans = [];
   bool _isLoading = true;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _purchasedSub;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
-  // Removed unused editing flag - kept UI simple and focused on purchased plans
+  bool _isEditing = false;
 
   @override
   void initState() {
     super.initState();
-    // Use a real-time listener so purchases show up immediately after they're saved
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      _purchasedSub = FirebaseFirestore.instance
-          .collection('purchased_plans')
-          .where('motherId', isEqualTo: user.uid)
-          .snapshots()
-          .listen(
-            (snapshot) {
-              final data = snapshot.docs.map((doc) {
-                final docData = doc.data();
-                return {...docData, 'id': doc.id};
-              }).toList();
-
-              if (mounted) {
-                setState(() {
-                  _purchasedPlans = data.cast<Map<String, dynamic>>();
-                  _isLoading = false;
-                });
-              }
-            },
-            onError: (e) {
-              debugPrint('Purchased plans listener error: $e');
-              if (mounted) setState(() => _isLoading = false);
-            },
-          );
-    } else {
-      _loadPurchasedPlans();
-    }
+    _loadPurchasedPlans();
 
     _animationController = AnimationController(
       vsync: this,
@@ -86,7 +56,6 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
 
   @override
   void dispose() {
-    _purchasedSub?.cancel();
     _animationController.dispose();
     super.dispose();
   }
@@ -152,23 +121,8 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
         return;
       }
 
-      final uri = Uri.tryParse(url);
-      if (uri == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text("Invalid file URL"),
-            backgroundColor: PBMCTheme.errorColor,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        );
-        return;
-      }
-
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (await canLaunchUrl(Uri.parse(url))) {
+        await launchUrl(Uri.parse(url));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -196,10 +150,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
       context,
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            MotherPlanRevisionScreen(
-              nutritionistId: nutritionistId,
-              planId: planId,
-            ),
+            MotherPlanRevisionScreen(nutritionistId: nutritionistId),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(

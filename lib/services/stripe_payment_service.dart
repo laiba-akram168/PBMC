@@ -217,27 +217,6 @@ class StripePaymentService {
     await batch.commit();
   }
 
-  /// Public helper to save a purchase record. Useful when Payment is handled outside
-  /// this service (for example using PaymentSheet). This simply delegates to the
-  /// private `_savePurchaseToFirestore` implementation.
-  static Future<void> savePurchaseRecord({
-    required String planId,
-    required String nutritionistId,
-    required String planTitle,
-    required double amount,
-    required Map<String, dynamic> planData,
-    required String paymentMethodId,
-  }) async {
-    await _savePurchaseToFirestore(
-      planId: planId,
-      nutritionistId: nutritionistId,
-      planTitle: planTitle,
-      amount: amount,
-      planData: planData,
-      paymentMethodId: paymentMethodId,
-    );
-  }
-
   /// Check if a plan has been purchased by the current user.
   static Future<bool> isPlanPurchased(String planId) async {
     try {

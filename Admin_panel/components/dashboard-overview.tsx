@@ -70,22 +70,24 @@ type PieLabelRenderProps = {
 }
 
 export default function DashboardOverview() {
-  const [totalUsers, setTotalUsers] = useState(0)
-  const [activeUsers, setActiveUsers] = useState(0)
-  const [doctors, setDoctors] = useState(0)
-  const [caretakers, setCaretakers] = useState(0)
-  const [mothers, setMothers] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [chartData, setChartData] = useState<RevenueData[]>([])
-  const [userDistributionData, setUserDistributionData] = useState<UserDistribution[]>([])
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([])
-  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '15d'>('24h')
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [activeUsers, setActiveUsers] = useState(0);
+  const [doctors, setDoctors] = useState(0);
+  const [caretakers, setCaretakers] = useState(0);
+  const [mothers, setMothers] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [chartData, setChartData] = useState<RevenueData[]>([]);
+  const [userDistributionData, setUserDistributionData] = useState<UserDistribution[]>([]);
+  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([]);
+  const [timeRange, setTimeRange] = useState<'24h' | '7d' | '15d'>('24h');
+  const [error, setError] = useState<string | null>(null);
 
   const fetchRecentActivities = async () => {
-    const activities: RecentActivity[] = []
-    const now = new Date()
-    const startDate = new Date()
-    console.log('Fetching activities for time range:', timeRange)
+    const activities: RecentActivity[] = [];
+    const now = new Date();
+    const startDate = new Date();
+    console.log('Fetching activities for time range:', timeRange);
     
     // Set the time range based on selection
     switch (timeRange) {
@@ -300,56 +302,41 @@ export default function DashboardOverview() {
   }
 
   // Helper function to format time ago
-  const getTimeAgo = (date: Date) => {
-    const now = new Date()
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+  const getTimeAgo = useCallback((date: Date) => {
+    const now = new Date();
+    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
     
-    if (diffInSeconds < 60) return 'just now'
-    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`
-    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`
-    return `${Math.floor(diffInSeconds / 86400)} days ago`
-  }
+    if (diffInSeconds < 60) return 'just now';
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+    return `${Math.floor(diffInSeconds / 86400)} days ago`;
+  }, []);
 
   // Fetch activities when time range changes
   useEffect(() => {
     const fetchActivities = async () => {
-      setLoading(true)
       try {
-        await fetchRecentActivities()
+        await fetchRecentActivities();
       } catch (error) {
-        console.error('Error fetching activities:', error)
-      } finally {
-        setLoading(false)
+        console.error('Error fetching activities:', error);
       }
-    }
-    fetchActivities()
-  }, [timeRange])
+    };
+    fetchActivities();
+  }, [timeRange]);
 
-  // Fetch activities whenever timeRange changes
+  // Initial data load
   useEffect(() => {
-    const loadActivities = async () => {
-      setLoading(true)
+    const fetchInitialData = async () => {
       try {
-        await fetchRecentActivities()
-      } catch (error) {
-        console.error('Error fetching activities:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-    loadActivities()
-  }, [timeRange])
+        setLoading(true);
+        setError(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true)
-      try
         // Initialize counters
-        let doctorsCount = 0
-        let caretakersCount = 0
-        let mothersCount = 0
-        let activeUsersCount = 0
-        let totalUsersCount = 0
+        let doctorsCount = 0;
+        let caretakersCount = 0;
+        let mothersCount = 0;
+        let activeUsersCount = 0;
+        let totalUsersCount = 0;
         
         // Fetch recent activities
         await fetchRecentActivities()
@@ -472,7 +459,7 @@ export default function DashboardOverview() {
       }
     }
 
-    fetchData()
+    fetchInitialData();
   }, [])
 
     const stats = [

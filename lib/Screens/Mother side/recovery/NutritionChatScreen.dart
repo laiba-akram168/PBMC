@@ -71,10 +71,6 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
 
   Future<void> _markMessagesAsRead() async {
     try {
-      debugPrint(
-        'NutritionChatScreen: Marking messages as read for chat $chatId',
-      );
-
       final unreadMessages = await FirebaseFirestore.instance
           .collection('nutrition_chats')
           .doc(chatId)
@@ -98,11 +94,6 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
     setState(() => _isSending = true);
 
     try {
-      debugPrint(
-        'NutritionChatScreen: Sending message from mother $motherId to nutritionist ${widget.nutritionistId}',
-      );
-      debugPrint('NutritionChatScreen: Using chat ID: $chatId');
-
       final message = {
         'senderId': motherId,
         'receiverId': widget.nutritionistId,

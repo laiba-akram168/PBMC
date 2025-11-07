@@ -10,12 +10,12 @@ try {
   admin.initializeApp();
 }
 
-// Configure Nodemailer with environment variables
+// Configure Nodemailer (use environment variables for credentials in production)
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_PASS
+    user: 'your_gmail_address@gmail.com', // replace with your email
+    pass: 'your_gmail_app_password',      // replace with your app password
   },
 });
 
@@ -47,12 +47,6 @@ async function sendToMany(tokens = [], { title, body, data = {} }) {
   };
   return admin.messaging().sendMulticast(message);
 }
-
-// Import doctor approval function
-const doctorApproval = require('./doctor-approval');
-
-// Export all functions
-exports.onDoctorVerificationUpdate = doctorApproval.onDoctorVerificationUpdate;
 
 // ------------------------------
 // Helper: fetch token from users or Doctors
