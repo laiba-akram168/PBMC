@@ -18,6 +18,15 @@ class _NutritionistChatListScreenState
     extends State<NutritionistChatListScreen> {
   final String nutritionistId = FirebaseAuth.instance.currentUser?.uid ?? '';
 
+  @override
+  void initState() {
+    super.initState();
+    // Debug logging
+    debugPrint('👨‍⚕️ [NUTRITIONIST] Chat list initialized');
+    debugPrint('👨‍⚕️ [NUTRITIONIST] My ID: $nutritionistId');
+    debugPrint('👨‍⚕️ [NUTRITIONIST] Querying: nutrition_chats where nutritionistId == $nutritionistId');
+  }
+
   String _formatTime(Timestamp? timestamp) {
     if (timestamp == null) return '';
     final dt = timestamp.toDate();
@@ -325,6 +334,16 @@ class _NutritionistChatListScreenState
             }
 
             final chats = snapshot.data!.docs;
+
+            // Debug logging
+            debugPrint('👨‍⚕️ [NUTRITIONIST] Found ${chats.length} chats');
+            for (var chat in chats) {
+              final data = chat.data() as Map<String, dynamic>;
+              debugPrint('  📋 Chat ID: ${chat.id}');
+              debugPrint('  📋 Mother ID: ${data['motherId']}');
+              debugPrint('  📋 Nutritionist ID: ${data['nutritionistId']}');
+              debugPrint('  📋 Last Message: ${data['lastMessage']}');
+            }
 
             // Sort chats by lastMessageTime in the app
             chats.sort((a, b) {

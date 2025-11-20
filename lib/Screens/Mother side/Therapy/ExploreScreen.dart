@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'Details.dart';
@@ -279,25 +280,35 @@ class _ExploreScreenState extends State<ExploreScreen>
     Map<String, dynamic> doctorsMap,
   ) async {
     final collNames = [
-      'Psychiatrist',
+      'doctor-profiles',
       'psychiatrist',
+      'Psychiatrist',
       'Psychiatrists',
       'psychiatrists',
     ];
     DocumentSnapshot? found;
     DocumentReference? foundRef;
+    String foundInCollection = '';
+
+    debugPrint(
+      'DEBUG: Searching for doctor $doctorId in profile collections...',
+    );
 
     for (final name in collNames) {
       final ref = FirebaseFirestore.instance.collection(name).doc(doctorId);
       final snap = await ref.get();
+      debugPrint('DEBUG: Checking collection "$name" - exists: ${snap.exists}');
       if (snap.exists) {
         found = snap;
         foundRef = ref;
+        foundInCollection = name;
+        debugPrint('DEBUG: Found doctor in collection "$name"');
         break;
       }
     }
 
     if (found == null) {
+      debugPrint('DEBUG: Doctor not found by ID, trying by doctorId field...');
       for (final name in collNames) {
         final q = await FirebaseFirestore.instance
             .collection(name)
@@ -307,9 +318,19 @@ class _ExploreScreenState extends State<ExploreScreen>
         if (q.docs.isNotEmpty) {
           found = q.docs.first;
           foundRef = q.docs.first.reference;
+          foundInCollection = name;
+          debugPrint(
+            'DEBUG: Found doctor by doctorId field in collection "$name"',
+          );
           break;
         }
       }
+    }
+
+    if (found == null) {
+      debugPrint(
+        'DEBUG: Doctor $doctorId NOT FOUND in any psychiatrist collection',
+      );
     }
 
     double fee = 0;
@@ -318,17 +339,35 @@ class _ExploreScreenState extends State<ExploreScreen>
 
     if (found != null) {
       final m = found.data() as Map<String, dynamic>;
-      fee = (m['fee'] ?? 0).toDouble();
+      debugPrint(
+        'DEBUG: Doctor data from "$foundInCollection": ${m.keys.toList()}',
+      );
+
+      // Safely parse fee from different data types
+      final feeRaw = m['fee'];
+      if (feeRaw is num) {
+        fee = feeRaw.toDouble();
+      } else if (feeRaw is String) {
+        fee = double.tryParse(feeRaw) ?? 0;
+      }
+
+      debugPrint(
+        'DEBUG: Doctor $doctorId - Fee from psychiatrist: $fee (raw: $feeRaw)',
+      );
 
       photoUrl = _firstNonEmpty(m, const [
-        'imageUrl',
         'photoUrl',
+        'imageUrl',
         'photoURL',
         'profileImage',
         'profilePic',
         'avatar',
         'image',
       ]);
+
+      debugPrint(
+        'DEBUG: Doctor $doctorId - PhotoUrl from psychiatrist collection: $photoUrl',
+      );
 
       final candidates = [
         m['availability'],
@@ -341,7 +380,12 @@ class _ExploreScreenState extends State<ExploreScreen>
       ];
       for (final c in candidates) {
         availability = _extractAvailability(c);
-        if (availability.isNotEmpty) break;
+        if (availability.isNotEmpty) {
+          debugPrint(
+            'DEBUG: Doctor $doctorId - Availability found: ${availability.keys.length} days',
+          );
+          break;
+        }
       }
 
       if (availability.isEmpty && foundRef != null) {
@@ -367,23 +411,53 @@ class _ExploreScreenState extends State<ExploreScreen>
       }
     }
 
+    // Fallback to Doctors collection for missing data
+    if (fee == 0) {
+      final feeRaw = doctorsMap['fee'];
+      if (feeRaw is num) {
+        fee = feeRaw.toDouble();
+      } else if (feeRaw is String) {
+        fee = double.tryParse(feeRaw) ?? 0;
+      }
+      if (fee > 0) {
+        debugPrint(
+          'DEBUG: Doctor $doctorId - Fee from Doctors collection: $fee',
+        );
+      }
+    }
+
     if (availability.isEmpty) {
       final fallback = _extractAvailability(
         doctorsMap['availability'] ?? doctorsMap['timeSlots'],
       );
-      if (fallback.isNotEmpty) availability = fallback;
+      if (fallback.isNotEmpty) {
+        availability = fallback;
+        debugPrint(
+          'DEBUG: Doctor $doctorId - Availability from Doctors collection: ${availability.keys.length} days',
+        );
+      }
     }
+
     if (photoUrl.isEmpty) {
       photoUrl = _firstNonEmpty(doctorsMap, const [
-        'imageUrl',
         'photoUrl',
+        'imageUrl',
         'photoURL',
         'profileImage',
         'profilePic',
         'avatar',
         'image',
       ]);
+      if (photoUrl.isNotEmpty) {
+        debugPrint(
+          'DEBUG: Doctor $doctorId - PhotoUrl from Doctors collection: $photoUrl',
+        );
+      }
     }
+
+    debugPrint(
+      'DEBUG: Doctor $doctorId - FINAL: fee=$fee, photoUrl=${photoUrl.isEmpty ? "EMPTY" : "present"}, availability=${availability.keys.length} days',
+    );
 
     return _PsychiatristJoin(
       fee: fee,
@@ -1009,26 +1083,68 @@ class _DoctorCardState extends State<_DoctorCard>
                       style: TextStyle(color: Colors.white),
                     )
                   else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: widget.availability.keys
-                          .where((day) {
-                            if (selectedDate == null) return true;
-                            // Only show day chip if it matches selectedDate's weekday
-                            final weekDays = {
-                              'monday': 1,
-                              'tuesday': 2,
-                              'wednesday': 3,
-                              'thursday': 4,
-                              'friday': 5,
-                              'saturday': 6,
-                              'sunday': 7,
-                            };
-                            final dayNum = weekDays[day.toLowerCase()];
-                            return dayNum == selectedDate!.weekday;
-                          })
-                          .map((day) {
+                    Builder(
+                      builder: (context) {
+                        // Debug: Log available days
+                        debugPrint(
+                          'DEBUG: Available days: ${widget.availability.keys.toList()}',
+                        );
+                        debugPrint(
+                          'DEBUG: Selected date: $selectedDate (weekday: ${selectedDate?.weekday})',
+                        );
+
+                        final weekDays = {
+                          'monday': 1,
+                          'tuesday': 2,
+                          'wednesday': 3,
+                          'thursday': 4,
+                          'friday': 5,
+                          'saturday': 6,
+                          'sunday': 7,
+                        };
+
+                        final filteredDays = widget.availability.keys.where((
+                          day,
+                        ) {
+                          if (selectedDate == null) return true;
+                          // Case-insensitive matching
+                          final dayNum = weekDays[day.toLowerCase()];
+                          final matches = dayNum == selectedDate!.weekday;
+                          debugPrint(
+                            'DEBUG: Day "$day" (num: $dayNum) matches weekday ${selectedDate!.weekday}? $matches',
+                          );
+                          return matches;
+                        }).toList();
+
+                        debugPrint('DEBUG: Filtered days: $filteredDays');
+
+                        if (filteredDays.isEmpty && selectedDate != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'No availability for ${DateFormat('EEEE').format(selectedDate!)}',
+                                style: const TextStyle(
+                                  color: Colors.orangeAccent,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Available days: ${widget.availability.keys.join(", ")}',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: filteredDays.map((day) {
                             return ChoiceChip(
                               label: Text(day),
                               selected: selectedDay == day,
@@ -1046,8 +1162,9 @@ class _DoctorCardState extends State<_DoctorCard>
                                     : Colors.purple,
                               ),
                             );
-                          })
-                          .toList(),
+                          }).toList(),
+                        );
+                      },
                     ),
                   FutureBuilder<List<String>>(
                     key: ValueKey('$selectedDay-$selectedDate'),

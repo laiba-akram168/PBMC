@@ -1,10 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:record/record.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class NutritionistChatScreen extends StatefulWidget {
   final String motherId;
@@ -28,9 +35,13 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     with SingleTickerProviderStateMixin {
   final _textCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
+  final _audioRecorder = AudioRecorder();
+  final _audioPlayer = AudioPlayer();
   late String nutritionistId;
   bool _isSending = false;
   bool _isTyping = false;
+  bool _isRecording = false;
+  String? _currentlyPlayingUrl;
   Timer? _typingDebounce;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -54,8 +65,17 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     );
 
     _animationController.forward();
+    _initializeRecorder();
     _markMessagesAsRead();
     _fetchPlanInfo();
+  }
+
+  Future<void> _initializeRecorder() async {
+    // Check if recorder has permission
+    final hasPermission = await _audioRecorder.hasPermission();
+    if (!hasPermission) {
+      await Permission.microphone.request();
+    }
   }
 
   @override
@@ -64,6 +84,8 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     _textCtrl.dispose();
     _scrollCtrl.dispose();
     _animationController.dispose();
+    _audioRecorder.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
@@ -106,26 +128,41 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     }
   }
 
-  Future<void> _sendMessage() async {
-    final text = _textCtrl.text.trim();
-    if (text.isEmpty || _isSending) return;
+  Future<void> _sendMessage({String? text, String? audioUrl, String? documentUrl, String? documentName}) async {
+    if ((text?.trim().isEmpty ?? true) && audioUrl == null && documentUrl == null) return;
+    if (_isSending) return;
 
     setState(() => _isSending = true);
 
     try {
-      final message = {
+      final messageData = <String, dynamic>{
         'senderId': nutritionistId,
         'receiverId': widget.motherId,
-        'text': text,
         'timestamp': FieldValue.serverTimestamp(),
         'read': false,
       };
+
+      if (text != null && text.trim().isNotEmpty) {
+        messageData['text'] = text.trim();
+        messageData['type'] = 'text';
+      } else if (audioUrl != null) {
+        messageData['audioUrl'] = audioUrl;
+        messageData['type'] = 'audio';
+      } else if (documentUrl != null) {
+        messageData['documentUrl'] = documentUrl;
+        messageData['documentName'] = documentName ?? 'Document';
+        messageData['type'] = 'document';
+      }
+
+      if (_planTitle != null) {
+        messageData['planTitle'] = _planTitle;
+      }
 
       await FirebaseFirestore.instance
           .collection('nutrition_chats')
           .doc(widget.chatId)
           .collection('messages')
-          .add(message);
+          .add(messageData);
 
       // Update chat metadata
       await FirebaseFirestore.instance
@@ -134,7 +171,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
           .set({
         'motherId': widget.motherId,
         'nutritionistId': nutritionistId,
-        'lastMessage': text,
+        'lastMessage': text ?? (audioUrl != null ? '🎵 Audio message' : '📄 Document'),
         'lastMessageTime': FieldValue.serverTimestamp(),
         'lastSenderId': nutritionistId,
       }, SetOptions(merge: true));
@@ -151,7 +188,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
         'read': false,
       });
 
-      _textCtrl.clear();
+      if (text != null) {
+        _textCtrl.clear();
+      }
       setState(() => _isTyping = false);
       _scrollToBottom();
     } catch (e) {
@@ -163,6 +202,141 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
       );
     } finally {
       setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _pickAndSendDocument() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'doc', 'docx', 'txt', 'jpg', 'jpeg', 'png'],
+      );
+
+      if (result != null && result.files.isNotEmpty) {
+        final file = File(result.files.single.path!);
+        final fileName = result.files.single.name;
+
+        setState(() => _isSending = true);
+
+        // Upload to Firebase Storage
+        final storageRef = FirebaseStorage.instance
+            .ref()
+            .child('nutrition_chats')
+            .child(widget.chatId)
+            .child('documents')
+            .child('${DateTime.now().millisecondsSinceEpoch}_$fileName');
+
+        final uploadTask = await storageRef.putFile(file);
+        final downloadUrl = await uploadTask.ref.getDownloadURL();
+
+        await _sendMessage(documentUrl: downloadUrl, documentName: fileName);
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to upload document: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
+    } finally {
+      setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _startRecording() async {
+    try {
+      final hasPermission = await _audioRecorder.hasPermission();
+      if (!hasPermission) {
+        final status = await Permission.microphone.request();
+        if (status != PermissionStatus.granted) {
+          throw Exception('Microphone permission not granted');
+        }
+      }
+
+      final directory = await getTemporaryDirectory();
+      final filePath = '${directory.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+      await _audioRecorder.start(
+        RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 128000,
+          sampleRate: 44100,
+        ),
+        path: filePath,
+      );
+      setState(() => _isRecording = true);
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to start recording: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
+    }
+  }
+
+  Future<void> _stopRecordingAndSend() async {
+    try {
+      final path = await _audioRecorder.stop();
+      setState(() => _isRecording = false);
+
+      if (path != null && path.isNotEmpty) {
+        setState(() => _isSending = true);
+
+        final file = File(path);
+        final fileName = 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+        // Upload to Firebase Storage
+        final storageRef = FirebaseStorage.instance
+            .ref()
+            .child('nutrition_chats')
+            .child(widget.chatId)
+            .child('audio')
+            .child(fileName);
+
+        final uploadTask = await storageRef.putFile(file);
+        final downloadUrl = await uploadTask.ref.getDownloadURL();
+
+        await _sendMessage(audioUrl: downloadUrl);
+
+        // Clean up temp file
+        if (await file.exists()) {
+          await file.delete();
+        }
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to send audio: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
+    } finally {
+      setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _playAudio(String url) async {
+    try {
+      if (_currentlyPlayingUrl == url) {
+        await _audioPlayer.stop();
+        setState(() => _currentlyPlayingUrl = null);
+      } else {
+        await _audioPlayer.stop();
+        await _audioPlayer.play(UrlSource(url));
+        setState(() => _currentlyPlayingUrl = url);
+
+        _audioPlayer.onPlayerComplete.listen((_) {
+          setState(() => _currentlyPlayingUrl = null);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to play audio: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+        ),
+      );
     }
   }
 
@@ -204,6 +378,8 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     bool isMine,
     bool showAvatar,
   ) {
+    final messageType = message['type'] ?? 'text';
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
       child: Row(
@@ -271,14 +447,23 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                 crossAxisAlignment:
                     isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    message['text'] ?? '',
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.4,
-                      color: isMine ? Colors.white : PBMCTheme.textPrimary,
+                  if (messageType == 'text')
+                    Text(
+                      message['text'] ?? '',
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: isMine ? Colors.white : PBMCTheme.textPrimary,
+                      ),
+                    )
+                  else if (messageType == 'audio')
+                    _buildAudioPlayer(message['audioUrl'], isMine)
+                  else if (messageType == 'document')
+                    _buildDocumentPreview(
+                      message['documentUrl'],
+                      message['documentName'] ?? 'Document',
+                      isMine,
                     ),
-                  ),
                   const SizedBox(height: 4),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -311,6 +496,70 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
             ),
           ),
           if (isMine) const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAudioPlayer(String? audioUrl, bool isMine) {
+    if (audioUrl == null) return const SizedBox.shrink();
+
+    final isPlaying = _currentlyPlayingUrl == audioUrl;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: Icon(
+            isPlaying ? Icons.stop : Icons.play_arrow,
+            color: isMine ? Colors.white : PBMCTheme.primaryColor,
+          ),
+          onPressed: () => _playAudio(audioUrl),
+        ),
+        Icon(
+          Iconsax.microphone,
+          color: isMine ? Colors.white.withOpacity(0.8) : PBMCTheme.primaryColor,
+          size: 20,
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Audio message',
+          style: TextStyle(
+            color: isMine ? Colors.white : PBMCTheme.textPrimary,
+            fontSize: 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDocumentPreview(String? documentUrl, String documentName, bool isMine) {
+    if (documentUrl == null) return const SizedBox.shrink();
+
+    return InkWell(
+      onTap: () {
+        // Open document
+        // You can use url_launcher package to open the document
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Iconsax.document,
+            color: isMine ? Colors.white : PBMCTheme.primaryColor,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              documentName,
+              style: TextStyle(
+                color: isMine ? Colors.white : PBMCTheme.textPrimary,
+                fontSize: 14,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );
@@ -597,6 +846,10 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                   top: false,
                   child: Row(
                     children: [
+                      IconButton(
+                        icon: const Icon(Iconsax.document_upload, color: PBMCTheme.primaryColor),
+                        onPressed: _isSending ? null : _pickAndSendDocument,
+                      ),
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -626,43 +879,72 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             maxLines: null,
                             textInputAction: TextInputAction.newline,
                             onChanged: _onTextChanged,
-                            onSubmitted: (_) => _sendMessage(),
+                            onSubmitted: (_) => _sendMessage(text: _textCtrl.text),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: PBMCTheme.primaryGradient,
-                          shape: BoxShape.circle,
-                          boxShadow: _isTyping
-                              ? [
-                                  BoxShadow(
-                                    color: PBMCTheme.primaryColor
-                                        .withOpacity(0.4),
-                                    blurRadius: 12,
-                                    spreadRadius: 2,
-                                  ),
-                                ]
-                              : [],
-                        ),
-                        child: IconButton(
-                          onPressed: _isSending ? null : _sendMessage,
-                          icon: _isSending
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                      if (_isRecording)
+                        Container(
+                          decoration: BoxDecoration(
+                            color: PBMCTheme.errorColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            onPressed: _stopRecordingAndSend,
+                            icon: const Icon(
+                              Icons.stop,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      else if (_textCtrl.text.trim().isEmpty)
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: PBMCTheme.primaryGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            onPressed: _isSending ? null : _startRecording,
+                            icon: const Icon(
+                              Iconsax.microphone,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: PBMCTheme.primaryGradient,
+                            shape: BoxShape.circle,
+                            boxShadow: _isTyping
+                                ? [
+                                    BoxShadow(
+                                      color: PBMCTheme.primaryColor
+                                          .withOpacity(0.4),
+                                      blurRadius: 12,
+                                      spreadRadius: 2,
+                                    ),
+                                  ]
+                                : [],
+                          ),
+                          child: IconButton(
+                            onPressed: _isSending ? null : () => _sendMessage(text: _textCtrl.text),
+                            icon: _isSending
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Iconsax.send_1,
                                     color: Colors.white,
                                   ),
-                                )
-                              : const Icon(
-                                  Iconsax.send_1,
-                                  color: Colors.white,
-                                ),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

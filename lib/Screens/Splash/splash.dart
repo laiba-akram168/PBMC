@@ -7,6 +7,7 @@ import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Navigation/doctorNavBar.dart';
 import '../Navigation/p_docNavbar.dart';
+import '../Navigation/Mothernavbar.dart';
 import '../../constants/pbmc_theme.dart';
 import 'onboarding/RoleSelection.dart';
 import 'onboarding/onboarding.dart';
@@ -90,6 +91,13 @@ class _SplashScreenState extends State<SplashScreen>
       } else if (cachedRole == 'doctor') {
         _goTo(const DoctorNavBar());
         return;
+      } else if (cachedRole == 'mother') {
+        final userId = prefs.getString('userId') ?? authUser.uid;
+        final userEmail = prefs.getString('userEmail') ?? authUser.email ?? '';
+        _goTo(
+          MotherDashboard(userId: userId, email: userEmail, bookingData: {}),
+        );
+        return;
       }
 
       final uid = authUser.uid;
@@ -130,6 +138,30 @@ class _SplashScreenState extends State<SplashScreen>
             (docSnap.data()?['name'] ?? '').toString(),
           );
           _goTo(const DoctorNavBar());
+          return;
+        }
+      }
+
+      // Check for mother users
+      final motherSnap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get();
+      if (motherSnap.exists) {
+        final role = (motherSnap.data()?['role'] ?? 'mother')
+            .toString()
+            .toLowerCase();
+        if (role == 'mother') {
+          await prefs.setString('role', 'mother');
+          await prefs.setString('userId', uid);
+          await prefs.setString('userEmail', authUser.email ?? '');
+          _goTo(
+            MotherDashboard(
+              userId: uid,
+              email: authUser.email ?? '',
+              bookingData: {},
+            ),
+          );
           return;
         }
       }

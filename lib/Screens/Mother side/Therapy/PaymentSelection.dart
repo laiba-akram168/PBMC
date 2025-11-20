@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/services/appointment_validation_service.dart';
+import 'package:pbmc/services/receipt_service.dart';
 import 'package:uuid/uuid.dart';
 
 class PaymentSelectionScreen extends StatefulWidget {
@@ -396,27 +397,10 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       }
 
       await batch.commit();
-      // --- EmailJS Email Logic ---
-      final doctorSnap = await db
-          .collection('Doctors')
-          .doc(widget.doctorId)
-          .get();
-      final doctorEmail = doctorSnap.data()?['email'] ?? '';
-      final doctorName = doctorSnap.data()?['name'] ?? widget.doctorName;
-      final motherSnap = await db.collection('users').doc(user.uid).get();
-      final motherEmail = motherSnap.data()?['email'] ?? '';
-      await sendSessionConfirmationEmailJs(
-        serviceId: 'service_dzwa39t',
-        templateId: 'template_4ewo8lq',
-        publicKey: 'POXlKVTTICiHchmzz',
-        doctorEmail: doctorEmail,
-        motherEmail: motherEmail,
-        doctorName: doctorName,
-        motherName: motherName,
-        slotLabel: widget.slotLabel,
-        method: widget.method,
-        fee: widget.amount,
-      );
+
+      // ✉️ Email notifications (optional - handled by Firebase Cloud Functions)
+      // EmailJS doesn't work on mobile apps, so we rely on push notifications
+      log('✅ Payment recorded, notifications sent via push');
 
       await FirebaseFirestore.instance.collection('notifications').add({
         'toUser': widget.doctorId,
@@ -428,7 +412,29 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       });
 
       if (!mounted) return;
-      _showSuccessSnackbar('Payment successful! Your appointment is confirmed.');
+
+      // 🧾 Generate and download payment receipt
+      log('🔵 Generating payment receipt...');
+      final receiptPath = await ReceiptService.generateAppointmentReceipt(
+        appointmentId: apptRef.id,
+        doctorName: widget.doctorName,
+        motherName: motherName,
+        slotLabel: widget.slotLabel,
+        method: widget.method,
+        fee: widget.amount,
+        paymentDate: DateTime.now(),
+      );
+
+      if (receiptPath != null) {
+        log('✅ Receipt saved: $receiptPath');
+        _showSuccessSnackbar('Payment successful! Receipt downloaded.');
+      } else {
+        log('⚠️ Receipt generation failed');
+        _showSuccessSnackbar(
+          'Payment successful! Your appointment is confirmed.',
+        );
+      }
+
       _navigateToUpcomingSessions();
     } on StripeException catch (e) {
       log('StripeException: $e');
@@ -441,7 +447,7 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       } else {
         if (mounted) {
           _showErrorSnackbar(
-            e.error.localizedMessage ?? 'Payment failed. Please try again.'
+            e.error.localizedMessage ?? 'Payment failed. Please try again.',
           );
         }
       }

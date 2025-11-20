@@ -97,9 +97,8 @@ dependencies:
   flutter_facebook_auth: ^7.1.2
   google_sign_in: ^7.2.0
   googleapis_auth: ^1.4.0
-
-
-
+  record: ^5.2.1
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
@@ -158,3 +157,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+dependency_overrides:
+  # record_linux 0.7.2 is incompatible with the current record_platform_interface
+  # (missing startStream implementation). Force a newer linux implementation that
+  # implements the required API.
+  record_linux: ^1.2.1

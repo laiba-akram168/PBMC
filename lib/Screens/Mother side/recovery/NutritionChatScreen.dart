@@ -94,6 +94,13 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
     setState(() => _isSending = true);
 
     try {
+      // Debug logging
+      debugPrint('💬 [MOTHER] Sending message to nutritionist');
+      debugPrint('💬 [MOTHER] Chat ID: $chatId');
+      debugPrint('💬 [MOTHER] Mother ID: $motherId');
+      debugPrint('💬 [MOTHER] Nutritionist ID: ${widget.nutritionistId}');
+      debugPrint('💬 [MOTHER] Message: $text');
+
       final message = {
         'senderId': motherId,
         'receiverId': widget.nutritionistId,
@@ -110,18 +117,34 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
           .collection('messages')
           .add(message);
 
+      debugPrint('✅ [MOTHER] Message saved to Firestore');
+
+      // Fetch mother's profile info for the chat metadata
+      final motherDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(motherId)
+          .get();
+
+      final motherName = motherDoc.data()?['name'] ?? 'Mother';
+      final motherAvatarUrl = motherDoc.data()?['profileImageUrl'];
+
       // Update chat metadata
       await FirebaseFirestore.instance
           .collection('nutrition_chats')
           .doc(chatId)
           .set({
             'motherId': motherId,
+            'motherName': motherName,
+            'motherAvatarUrl': motherAvatarUrl,
             'nutritionistId': widget.nutritionistId,
             'nutritionistName': widget.nutritionistName,
             'lastMessage': text,
             'lastMessageTime': FieldValue.serverTimestamp(),
             'lastSenderId': motherId,
           }, SetOptions(merge: true));
+
+      debugPrint('✅ [MOTHER] Chat metadata updated');
+      debugPrint('✅ [MOTHER] Nutritionist should see chat with ID: $chatId');
 
       // Store simple notification in Firestore
       await FirebaseFirestore.instance.collection('notifications').add({

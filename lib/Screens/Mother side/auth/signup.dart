@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:pbmc/Screens/Mother%20side/Mother/profile_screen.dart';
 import '../../../constants/pbmc_theme.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -77,6 +76,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
         'createdAt': Timestamp.now(),
       });
 
+      // Save login state for persistent login
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('userId', user.uid);
+      await prefs.setString('userEmail', user.email ?? '');
+      await prefs.setString('role', 'mother');
+
       // ✅ Send custom EmailJS email only (no Firebase verification)
       await sendEmailViaEmailJS(
         firstName: _firstNameController.text.trim(),
@@ -145,7 +150,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   // Create or update Firestore user record after social login
   Future<void> _createOrUpdateUserFromAuth(User user) async {
-    if (user == null) return;
     final parts = (user.displayName ?? '').split(' ');
     final first = parts.isNotEmpty
         ? parts.first
@@ -174,6 +178,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
       final user = userCred.user;
       if (user != null) {
         await _createOrUpdateUserFromAuth(user);
+
+        // Save login state for persistent login
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('userId', user.uid);
+        await prefs.setString('userEmail', user.email ?? '');
+        await prefs.setString('role', 'mother');
+
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
@@ -199,6 +210,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
       final user = userCred.user;
       if (user != null) {
         await _createOrUpdateUserFromAuth(user);
+
+        // Save login state for persistent login
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('userId', user.uid);
+        await prefs.setString('userEmail', user.email ?? '');
+        await prefs.setString('role', 'mother');
+
         if (!mounted) return;
         Navigator.pushReplacement(
           context,
@@ -233,6 +251,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
           final user = userCredential.user;
           if (user != null) {
             await _createOrUpdateUserFromAuth(user);
+
+            // Save login state for persistent login
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('userId', user.uid);
+            await prefs.setString('userEmail', user.email ?? '');
+            await prefs.setString('role', 'mother');
+
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
@@ -285,6 +310,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
             final user = userCredential.user;
             if (user != null) {
               await _createOrUpdateUserFromAuth(user);
+
+              // Save login state for persistent login
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString('userId', user.uid);
+              await prefs.setString('userEmail', user.email ?? '');
+              await prefs.setString('role', 'mother');
+
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
@@ -597,20 +629,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       color: Colors.white,
                     ),
                     const SizedBox(height: 12),
-                    _buildSocialButton(
-                      icon: FontAwesomeIcons.envelope,
-                      label: 'Use Email',
-                      onPressed: _isLoading
-                          ? null
-                          : () {
-                              // focus email field to let user quickly sign up with form
-                              FocusScope.of(
-                                context,
-                              ).requestFocus(_emailFocusNode);
-                            },
-                      color: Colors.white,
-                    ),
-                    const SizedBox(height: 12),
+                    // _buildSocialButton(
+                    //   icon: FontAwesomeIcons.envelope,
+                    //   label: 'Use Email',
+                    //   onPressed: _isLoading
+                    //       ? null
+                    //       : () {
+                    //           // focus email field to let user quickly sign up with form
+                    //           FocusScope.of(
+                    //             context,
+                    //           ).requestFocus(_emailFocusNode);
+                    //         },
+                    //   color: Colors.white,
+                    // ),
+                    // const SizedBox(height: 12),
                     _buildSocialButton(
                       icon: FontAwesomeIcons.phone,
                       label: 'Continue with Phone',
