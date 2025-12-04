@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../Navigation/doctorNavBar.dart';
@@ -58,6 +59,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _boot() async {
     await Future.delayed(const Duration(seconds: 3));
+    // Remove native splash screen now that app splash is ready
+    FlutterNativeSplash.remove();
     try {
       final prefs = await SharedPreferences.getInstance();
 

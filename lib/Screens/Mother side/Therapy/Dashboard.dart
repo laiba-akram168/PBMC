@@ -14,10 +14,12 @@ class MotherTherapyHomeScreen extends StatefulWidget {
   const MotherTherapyHomeScreen({super.key});
 
   @override
-  State<MotherTherapyHomeScreen> createState() => _MotherTherapyHomeScreenState();
+  State<MotherTherapyHomeScreen> createState() =>
+      _MotherTherapyHomeScreenState();
 }
 
-class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with SingleTickerProviderStateMixin {
+class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
@@ -29,19 +31,13 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with 
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-    
+
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
-    
+
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
     );
 
     _animationController.forward();
@@ -60,11 +56,12 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with 
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         backgroundColor: PBMCTheme.accentColor.withOpacity(0.9),
-      ).animate().fadeIn(duration: 300.ms).slideY(begin: 1) as SnackBar,
+      ),
     );
   }
 
-  Future<QueryDocumentSnapshot<Map<String, dynamic>>?> _latestCompletedAppt() async {
+  Future<QueryDocumentSnapshot<Map<String, dynamic>>?>
+  _latestCompletedAppt() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return null;
 
@@ -189,12 +186,15 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with 
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Therapy Dashboard', style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-        )),
-        backgroundColor: PBMCTheme.cardColor,
+        title: const Text(
+          'Therapy Dashboard',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
+          ),
+        ),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? PBMCTheme.cardColor : Colors.white,
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
@@ -212,7 +212,7 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with 
           ),
         ),
       ),
-      body: PBMCTheme.buildBackground(
+      body: PBMCTheme.buildBackground(context: context,
         child: FadeTransition(
           opacity: _fadeAnimation,
           child: ScaleTransition(
@@ -241,10 +241,7 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen> with 
       PageRouteBuilder(
         pageBuilder: (_, __, ___) => screen,
         transitionsBuilder: (_, animation, __, child) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+          return FadeTransition(opacity: animation, child: child);
         },
         transitionDuration: const Duration(milliseconds: 300),
       ),
@@ -323,7 +320,10 @@ class _SectionHeader extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(2),
             gradient: LinearGradient(
-              colors: [PBMCTheme.accentColor, PBMCTheme.accentColor.withOpacity(0.7)],
+              colors: [
+                PBMCTheme.accentColor,
+                PBMCTheme.accentColor.withOpacity(0.7),
+              ],
             ),
           ),
         ),
@@ -357,10 +357,7 @@ class _Grid extends StatelessWidget {
         crossAxisSpacing: 16,
         childAspectRatio: 1.1,
       ),
-      itemBuilder: (_, i) => _TileCard(
-        tile: tiles[i],
-        index: i,
-      ),
+      itemBuilder: (_, i) => _TileCard(tile: tiles[i], index: i),
     );
   }
 }
@@ -462,7 +459,7 @@ class _QuickTile {
   final Color color;
   final Gradient gradient;
   final VoidCallback onTap;
-  
+
   _QuickTile({
     required this.title,
     required this.icon,
@@ -482,7 +479,8 @@ class _TileCard extends StatefulWidget {
   State<_TileCard> createState() => _TileCardState();
 }
 
-class _TileCardState extends State<_TileCard> with SingleTickerProviderStateMixin {
+class _TileCardState extends State<_TileCard>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
 
@@ -493,9 +491,10 @@ class _TileCardState extends State<_TileCard> with SingleTickerProviderStateMixi
       vsync: this,
       duration: const Duration(milliseconds: 200),
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.95,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -525,68 +524,73 @@ class _TileCardState extends State<_TileCard> with SingleTickerProviderStateMixi
         onTapDown: _onTapDown,
         onTapUp: _onTapUp,
         onTapCancel: _onTapCancel,
-        child: Card(
-          elevation: 6,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: widget.tile.gradient,
-              boxShadow: [
-                BoxShadow(
-                  color: widget.tile.color.withOpacity(0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(20),
-                onTap: widget.tile.onTap,
-                splashColor: Colors.white.withOpacity(0.2),
-                highlightColor: Colors.white.withOpacity(0.1),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          widget.tile.icon,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        widget.tile.title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+        child:
+            Card(
+                  elevation: 6,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                ),
-              ),
-            ),
-          ),
-        ).animate()
-          .fadeIn(delay: (500 + (widget.index * 100)).ms)
-          .scale(delay: (500 + (widget.index * 100)).ms)
-          .slideY(begin: 0.5, delay: (500 + (widget.index * 100)).ms),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      gradient: widget.tile.gradient,
+                      boxShadow: [
+                        BoxShadow(
+                          color: widget.tile.color.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: widget.tile.onTap,
+                        splashColor: Colors.white.withOpacity(0.2),
+                        highlightColor: Colors.white.withOpacity(0.1),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  widget.tile.icon,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                widget.tile.title,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+                .animate()
+                .fadeIn(delay: (500 + (widget.index * 100)).ms)
+                .scale(delay: (500 + (widget.index * 100)).ms)
+                .slideY(begin: 0.5, delay: (500 + (widget.index * 100)).ms),
       ),
     );
   }
 }
+
+
+

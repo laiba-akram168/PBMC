@@ -3,7 +3,7 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pbmc/Screens/Mother%20side/caretaker/profile.dart';
 import '../../../constants/pbmc_theme.dart';
-import 'audio_call.dart';
+
 import 'chat_Screen.dart';
 
 class FindCaretakerScreen extends StatefulWidget {
@@ -103,15 +103,12 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
     );
   }
 
-
   Widget _buildBody() {
     return Column(
       children: [
         _buildSearchBar(),
         _buildFilterChips(),
-        Expanded(
-          child: _buildCaretakerList(),
-        ),
+        Expanded(child: _buildCaretakerList()),
       ],
     );
   }
@@ -133,12 +130,12 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
             icon: Icon(Icons.search, color: Colors.white),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-              icon: Icon(Icons.close, color: Colors.white),
-              onPressed: () {
-                _searchController.clear();
-                setState(() {});
-              },
-            )
+                    icon: Icon(Icons.close, color: Colors.white),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                  )
                 : null,
             hintText: 'Search caretakers...',
             hintStyle: TextStyle(color: Colors.white.withOpacity(0.7)),
@@ -152,7 +149,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   Widget _buildFilterChips() {
     final locations = [
       'All',
-      ..._caretakers.map((c) => c['location'] as String).toSet().toList()
+      ..._caretakers.map((c) => c['location'] as String).toSet().toList(),
     ];
 
     return SizedBox(
@@ -186,7 +183,8 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
               backgroundColor: PBMCTheme.cardColor,
               side: BorderSide.none,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.r)),
+                borderRadius: BorderRadius.circular(16.r),
+              ),
             ),
           );
         },
@@ -201,9 +199,9 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
       itemBuilder: (context, index) {
         final caretaker = _caretakers[index];
         if (_searchController.text.isNotEmpty &&
-            !caretaker['name']
-                .toLowerCase()
-                .contains(_searchController.text.toLowerCase())) {
+            !caretaker['name'].toLowerCase().contains(
+              _searchController.text.toLowerCase(),
+            )) {
           return const SizedBox.shrink();
         }
         if (_selectedFilter != 'All' &&
@@ -219,8 +217,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
     return Card(
       elevation: 2,
       margin: EdgeInsets.only(bottom: 16.h),
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       color: PBMCTheme.cardColor,
       child: InkWell(
         borderRadius: BorderRadius.circular(16.r),
@@ -279,10 +276,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
               decoration: BoxDecoration(
                 color: PBMCTheme.onlineColor,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: PBMCTheme.cardColor,
-                  width: 2.r,
-                ),
+                border: Border.all(color: PBMCTheme.cardColor, width: 2.r),
               ),
             ),
           ),
@@ -304,11 +298,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
         if (caretaker['verified'])
           Padding(
             padding: EdgeInsets.only(left: 8.w),
-            child: Icon(
-              Icons.verified,
-              color: Colors.blue[400],
-              size: 18.r,
-            ),
+            child: Icon(Icons.verified, color: Colors.blue[400], size: 18.r),
           ),
       ],
     );
@@ -317,10 +307,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   Widget _buildPriceAndLocation(Map<String, dynamic> caretaker) {
     return Text(
       'PKR ${caretaker['price']}/hr • ${caretaker['location']}',
-      style: TextStyle(
-        fontSize: 14.sp,
-        color: Colors.white70,
-      ),
+      style: TextStyle(fontSize: 14.sp, color: Colors.white70),
     );
   }
 
@@ -334,20 +321,15 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
           allowHalfRating: true,
           itemCount: 5,
           itemSize: 16.r,
-          itemBuilder: (context, _) => const Icon(
-            Icons.star,
-            color: Colors.amber,
-          ),
+          itemBuilder: (context, _) =>
+              const Icon(Icons.star, color: Colors.amber),
           onRatingUpdate: (rating) {},
           ignoreGestures: true,
         ),
         SizedBox(width: 4.w),
         Text(
           '${caretaker['rating']} (${caretaker['reviews']} reviews)',
-          style: TextStyle(
-            fontSize: 12.sp,
-            color: Colors.white70,
-          ),
+          style: TextStyle(fontSize: 12.sp, color: Colors.white70),
         ),
       ],
     );
@@ -358,17 +340,16 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
       spacing: 6.w,
       runSpacing: 6.h,
       children: (caretaker['skills'] as List<String>)
-          .map((skill) => Chip(
-        label: Text(
-          skill,
-          style: TextStyle(fontSize: 12.sp),
-        ),
-        backgroundColor: PBMCTheme.secondaryColor.withOpacity(0.2),
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.r),
-        ),
-      ))
+          .map(
+            (skill) => Chip(
+              label: Text(skill, style: TextStyle(fontSize: 12.sp)),
+              backgroundColor: PBMCTheme.secondaryColor.withOpacity(0.2),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          )
           .toList(),
     );
   }
@@ -388,10 +369,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
             onPressed: () => _startChat(caretaker),
             child: Text(
               'Message',
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: Colors.white,
-              ),
+              style: TextStyle(fontSize: 14.sp, color: Colors.white),
             ),
           ),
         ),
@@ -413,10 +391,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                 SizedBox(width: 4.w),
                 Text(
                   'Call',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color: Colors.white,
-                  ),
+                  style: TextStyle(fontSize: 14.sp, color: Colors.white),
                 ),
               ],
             ),
@@ -429,13 +404,11 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   void _viewProfile(Map<String, dynamic> caretaker) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => CaretakerProfile(caretaker: caretaker),
-      ),
+      MaterialPageRoute(builder: (_) => CaretakerProfile(caretaker: caretaker)),
     );
   }
 
-// Add this new method in the _FindCaretakerScreenState class
+  // Add this new method in the _FindCaretakerScreenState class
   void _bookCaretaker(Map<String, dynamic> caretaker) {
     showDialog(
       context: context,
@@ -451,10 +424,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: TextStyle(fontSize: 14.sp),
-            ),
+            child: Text('Cancel', style: TextStyle(fontSize: 14.sp)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -469,33 +439,33 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                 ),
               );
             },
-            child: Text(
-              'Confirm',
-              style: TextStyle(fontSize: 14.sp),
-            ),
+            child: Text('Confirm', style: TextStyle(fontSize: 14.sp)),
           ),
         ],
       ),
     );
   }
 
-
   void _startChat(Map<String, dynamic> caretaker) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => ChatScreen(caretaker: caretaker),
-      ),
+      MaterialPageRoute(builder: (context) => ChatScreen(caretaker: caretaker)),
     );
   }
 
   void _startCall(Map<String, dynamic> caretaker) {
+    // Audio call feature coming soon
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Audio call feature coming soon')),
+    );
+    /*
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => AudioCallScreen(caretaker: caretaker),
       ),
     );
+    */
   }
 
   void _showFilterDialog() {
@@ -527,23 +497,25 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                 child: ListView(
                   shrinkWrap: true,
                   children: filters.keys
-                      .map((key) => CheckboxListTile(
-                    title: Text(
-                      key,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                    value: filters[key],
-                    onChanged: (value) {
-                      setState(() {
-                        filters[key] = value ?? false;
-                      });
-                    },
-                    activeColor: PBMCTheme.secondaryColor,
-                    checkColor: Colors.white,
-                  ))
+                      .map(
+                        (key) => CheckboxListTile(
+                          title: Text(
+                            key,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                          value: filters[key],
+                          onChanged: (value) {
+                            setState(() {
+                              filters[key] = value ?? false;
+                            });
+                          },
+                          activeColor: PBMCTheme.secondaryColor,
+                          checkColor: Colors.white,
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -557,10 +529,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   },
                   child: Text(
                     'Reset',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14.sp,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14.sp),
                   ),
                 ),
                 ElevatedButton(
@@ -570,12 +539,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   onPressed: () {
                     Navigator.pop(context);
                   },
-                  child: Text(
-                    'Apply',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                    ),
-                  ),
+                  child: Text('Apply', style: TextStyle(fontSize: 14.sp)),
                 ),
               ],
             );

@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'Dashboard.dart';
@@ -102,7 +105,9 @@ class _RatingScreenState extends State<RatingScreen> {
       _canRate = _status == 'completed';
 
       if (!_canRate) {
-        _toast('This session is not completed yet. You can only rate completed sessions.');
+        _toast(
+          'This session is not completed yet. You can only rate completed sessions.',
+        );
       }
 
       _alreadyRated = (appt['rated'] == true);
@@ -191,11 +196,14 @@ class _RatingScreenState extends State<RatingScreen> {
 
       if (!mounted) return;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final didPop = await Navigator.of(context, rootNavigator: true).maybePop(true);
+        final didPop = await Navigator.of(
+          context,
+          rootNavigator: true,
+        ).maybePop(true);
         if (!didPop && context.mounted) {
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const MotherTherapyHomeScreen()),
-                (route) => false,
+            (route) => false,
           );
         }
       });
@@ -220,225 +228,311 @@ class _RatingScreenState extends State<RatingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Rate Your Session',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
+    return Consumer<AppSettings>(
+      builder: (context, settings, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              'Rate Your Session',
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
+            ),
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? PBMCTheme.cardColor
+                : Colors.white,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
+              onPressed: () => Navigator.pop(context),
+            ),
+            centerTitle: true,
           ),
-        ),
-        backgroundColor: PBMCTheme.cardColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-      ),
-      body: PBMCTheme.buildBackground(child:Container(
-        // decoration: BoxDecoration(
-        //   gradient: LinearGradient(
-        //     begin: Alignment.topCenter,
-        //     end: Alignment.bottomCenter,
-        //     colors: [
-        //       PBMCTheme.cardColor.withOpacity(0.9),
-        //       PBMCTheme.cardColor.withOpacity(0.7),
-        //       PBMCTheme.cardColor.withOpacity(0.5),
-        //     ],
-        //   ),
-        // ),
-        child: SafeArea(
-          child: _loading
-              ? Center(
-            child: CircularProgressIndicator(
-              color: PBMCTheme.primaryColor,
-              strokeWidth: 2,
-            ).animate(
-              onPlay: (controller) => controller.repeat(),
-            ).rotate(duration: 1.seconds),
-          )
-              : Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                // Doctor Card
-                _DoctorCard(
-                  name: _doctorName ?? widget.doctorNameHint ?? 'Doctor',
-                  imageUrl: _doctorImage,
-                  specialization: _doctorSpecialization,
-                  hospital: _doctorHospital,
-                ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1),
+          body: PBMCTheme.buildBackground(
+            context: context,
+            child: Container(
+              // decoration: BoxDecoration(
+              //   gradient: LinearGradient(
+              //     begin: Alignment.topCenter,
+              //     end: Alignment.bottomCenter,
+              //     colors: [
+              //       PBMCTheme.cardColor.withOpacity(0.9),
+              //       PBMCTheme.cardColor.withOpacity(0.7),
+              //       PBMCTheme.cardColor.withOpacity(0.5),
+              //     ],
+              //   ),
+              // ),
+              child: SafeArea(
+                child: _loading
+                    ? Center(
+                        child:
+                            CircularProgressIndicator(
+                                  color: PBMCTheme.primaryColor,
+                                  strokeWidth: 2,
+                                )
+                                .animate(
+                                  onPlay: (controller) => controller.repeat(),
+                                )
+                                .rotate(duration: 1.seconds),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            // Doctor Card
+                            _DoctorCard(
+                                  name:
+                                      _doctorName ??
+                                      widget.doctorNameHint ??
+                                      'Doctor',
+                                  imageUrl: _doctorImage,
+                                  specialization: _doctorSpecialization,
+                                  hospital: _doctorHospital,
+                                )
+                                .animate()
+                                .fadeIn(duration: 500.ms)
+                                .slideY(begin: 0.1),
 
-                const SizedBox(height: 24),
+                            const SizedBox(height: 24),
 
-                if (!_canRate)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.info, color: Colors.red[300], size: 20),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'You can only rate sessions that are marked as completed.',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ).animate().fadeIn(),
+                            if (!_canRate)
+                              Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withOpacity(0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.redAccent.withOpacity(0.3),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info,
+                                      color: Colors.red[300],
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        'You can only rate sessions that are marked as completed.',
+                                        style: TextStyle(
+                                          color:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ).animate().fadeIn(),
 
-                const SizedBox(height: 24),
+                            const SizedBox(height: 24),
 
-                // Rating Section
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.2)),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'How was your session?',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                            // Rating Section
+                            Container(
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.2),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'How was your session?',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w600,
+                                          color:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+
+                                      // Star Rating
+                                      StarRating(
+                                        value: _rating,
+                                        onChanged: (v) =>
+                                            setState(() => _rating = v),
+                                        size: 40,
+                                        allowHalf: true,
+                                        semanticLabel:
+                                            'Rating for ${_doctorName}',
+                                      ),
+
+                                      const SizedBox(height: 16),
+
+                                      // Rating Value
+                                      Text(
+                                        '${_rating.toStringAsFixed(1)}/5.0',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.amber,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                                .animate()
+                                .fadeIn(delay: 200.ms)
+                                .slideY(begin: 0.1),
+
+                            const SizedBox(height: 24),
+
+                            // Feedback Section
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.2),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Share your experience (optional)',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color:
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: _feedback,
+                                    maxLines: 4,
+                                    style: TextStyle(
+                                      color:
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          'What did you like about the session? How can we improve?',
+                                      hintStyle: TextStyle(
+                                        color: Colors.white70,
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white.withOpacity(0.05),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                      contentPadding: const EdgeInsets.all(16),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
+
+                            const Spacer(),
+
+                            // Submit Button
+                            SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed:
+                                        (_saving || _alreadyRated || !_canRate)
+                                        ? null
+                                        : _submit,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: PBMCTheme.primaryColor,
+                                      foregroundColor:
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                      elevation: 2,
+                                    ),
+                                    child: _saving
+                                        ? SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color:
+                                                  Theme.of(
+                                                        context,
+                                                      ).brightness ==
+                                                      Brightness.dark
+                                                  ? Colors.white
+                                                  : Colors.black87,
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                _alreadyRated
+                                                    ? Icons.check_circle
+                                                    : Icons.star,
+                                                size: 20,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                _alreadyRated
+                                                    ? 'Feedback Submitted'
+                                                    : (!_canRate
+                                                          ? 'Cannot Rate Now'
+                                                          : 'Submit Feedback'),
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                )
+                                .animate()
+                                .fadeIn(delay: 600.ms)
+                                .slideY(begin: 0.1),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Star Rating
-                      StarRating(
-                        value: _rating,
-                        onChanged: (v) => setState(() => _rating = v),
-                        size: 40,
-                        allowHalf: true,
-                        semanticLabel: 'Rating for ${_doctorName}',
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Rating Value
-                      Text(
-                        '${_rating.toStringAsFixed(1)}/5.0',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.amber,
-                        ),
-                      ),
-                    ],
-                  ),
-                ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.1),
-
-                const SizedBox(height: 24),
-
-                // Feedback Section
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.2)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Share your experience (optional)',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _feedback,
-                        maxLines: 4,
-                        style: TextStyle(color: Colors.white),
-                        decoration: InputDecoration(
-                          hintText: 'What did you like about the session? How can we improve?',
-                          hintStyle: TextStyle(color: Colors.white70),
-                          filled: true,
-                          fillColor: Colors.white.withOpacity(0.05),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.all(16),
-                        ),
-                      ),
-                    ],
-                  ),
-                ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
-
-                const Spacer(),
-
-                // Submit Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: (_saving || _alreadyRated || !_canRate) ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PBMCTheme.primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      elevation: 2,
-                    ),
-                    child: _saving
-                        ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                        : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          _alreadyRated ? Icons.check_circle : Icons.star,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _alreadyRated
-                              ? 'Feedback Submitted'
-                              : (!_canRate ? 'Cannot Rate Now' : 'Submit Feedback'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
-    ));
+        );
+      },
+    );
   }
 }
 
@@ -491,19 +585,23 @@ class _DoctorCard extends StatelessWidget {
             child: ClipOval(
               child: (imageUrl != null && imageUrl!.isNotEmpty)
                   ? Image.network(
-                imageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Icon(
-                  Icons.person,
-                  color: Colors.white,
-                  size: 30,
-                ),
-              )
+                      imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Icon(
+                        Icons.person,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
+                        size: 30,
+                      ),
+                    )
                   : Icon(
-                Icons.person,
-                color: Colors.white,
-                size: 30,
-              ),
+                      Icons.person,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
+                      size: 30,
+                    ),
             ),
           ),
           const SizedBox(width: 16),
@@ -518,7 +616,9 @@ class _DoctorCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -540,10 +640,7 @@ class _DoctorCard extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       hospital!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[500],
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                     ),
                   ),
               ],

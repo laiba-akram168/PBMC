@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/constants/api_constants.dart';
+import 'package:google_generative_ai/google_generative_ai.dart';
 
 class PpdChatScreen extends StatefulWidget {
   const PpdChatScreen({super.key});
@@ -15,6 +17,10 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   bool _isTyping = false;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  // Gemini API setup
+  late final GenerativeModel _model;
+  late final ChatSession _chat;
 
   List<Map<String, dynamic>> _messages = [
     {
@@ -32,6 +38,29 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   @override
   void initState() {
     super.initState();
+
+    // Initialize Gemini
+    _model = GenerativeModel(
+      model: 'gemini-pro',
+      apiKey: ApiConstants.geminiApiKey,
+      safetySettings: [
+        SafetySetting(HarmCategory.harassment, HarmBlockThreshold.medium),
+        SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.medium),
+        SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.medium),
+        SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.medium),
+      ],
+      systemInstruction: Content.system(
+        'You are a compassionate mental health support assistant specializing in Postpartum Depression (PPD). '
+        'Your role is to provide empathetic, supportive, and evidence-based guidance to new mothers. '
+        'Always be kind, understanding, and non-judgmental. Offer coping strategies, emotional support, '
+        'and helpful resources. If someone expresses thoughts of self-harm or severe crisis, '
+        'immediately encourage them to contact emergency services or crisis hotlines. '
+        'Keep responses concise, warm, and supportive. Use emojis occasionally to convey warmth.',
+      ),
+    );
+
+    _chat = _model.startChat();
+
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -60,7 +89,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     super.dispose();
   }
 
-  void _sendMessage(String text) {
+  void _sendMessage(String text) async {
     if (text.trim().isEmpty) return;
 
     setState(() {
@@ -71,20 +100,35 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     _messageController.clear();
     _scrollToBottom();
 
-    // Simulated bot response
-    Future.delayed(const Duration(seconds: 2), () {
+    try {
+      // Send message to Gemini API
+      final response = await _chat.sendMessage(Content.text(text));
+      final botResponse =
+          response.text ?? "I'm here to help. Could you please rephrase that?";
+
+      if (mounted) {
+        setState(() {
+          _messages.add({'text': botResponse, 'isBot': true});
+          _isTyping = false;
+        });
+        _scrollToBottom();
+      }
+    } catch (e) {
+      // Handle errors gracefully
       if (mounted) {
         setState(() {
           _messages.add({
             'text':
-                "Thank you for sharing. I'm here to listen and help you. Can you tell me more about how you're feeling?",
+                "I'm having trouble connecting right now. Please try again in a moment. "
+                "If you need immediate help, please contact a crisis hotline. 💜",
             'isBot': true,
           });
           _isTyping = false;
         });
         _scrollToBottom();
       }
-    });
+      debugPrint('Gemini API Error: $e');
+    }
   }
 
   void _scrollToBottom() {

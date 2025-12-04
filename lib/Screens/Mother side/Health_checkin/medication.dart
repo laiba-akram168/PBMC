@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 
@@ -20,7 +23,7 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
     'Prenatal Vitamin',
     'Iron Supplement',
     'Stool Softener',
-    'Antibiotic'
+    'Antibiotic',
   ];
   final Map<String, bool> _scheduleTimes = {
     'Morning': false,
@@ -38,23 +41,30 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
   bool _loading = true;
   bool _saving = false;
 
-
   static const Map<String, int> _labelToHour = {
-    'Morning': 8,   // 8:00 AM
-    'Noon': 12,     // 12:00 PM
-    'Night': 20,    // 8:00 PM
+    'Morning': 8, // 8:00 AM
+    'Noon': 12, // 12:00 PM
+    'Night': 20, // 8:00 PM
   };
 
   @override
   void initState() {
     super.initState();
-    _animationController =
-        AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: const Interval(0, 0.5, curve: Curves.easeInOut)),
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0, 0.5, curve: Curves.easeInOut),
+      ),
     );
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: const Interval(0.3, 1, curve: Curves.elasticOut)),
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.3, 1, curve: Curves.elasticOut),
+      ),
     );
     _bootstrap();
   }
@@ -110,183 +120,265 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
-        title: const Text(
-          'Medications & Reminders',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(2)),
-        ),
-        actions: [
-          if (_saving)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Center(
-                child: SizedBox(
-                  width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                ),
+    return Consumer<AppSettings>(
+      builder: (context, settings, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? PBMCTheme.cardColor
+                : Colors.white,
+            title: Text(
+              'Medications & Reminders',
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+                fontWeight: FontWeight.bold,
               ),
             ),
-        ],
-      ),
-      body: PBMCTheme.buildBackground(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : FadeTransition(
-          opacity: _fadeAnimation,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSectionHeader('Add Medication'),
-                        const SizedBox(height: 16),
-                        Autocomplete<String>(
-                          optionsBuilder: (TextEditingValue tev) {
-                            if (tev.text.isEmpty) return const Iterable<String>.empty();
-                            return _suggestions.where(
-                                  (opt) => opt.toLowerCase().contains(tev.text.toLowerCase()),
-                            );
-                          },
-                          onSelected: (String selection) {
-                            _medNameController.text = selection;
-                          },
-                          fieldViewBuilder: (
-                              BuildContext context,
-                              TextEditingController controller,
-                              FocusNode focusNode,
-                              VoidCallback onFieldSubmitted,
-                              ) {
-                            return TextField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: InputDecoration(
-                                labelText: 'Medication Name',
-                                labelStyle: TextStyle(
-                                  color: Colors.white.withOpacity(0.7),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: Colors.white.withOpacity(0.5),
-                                    width: 1.5,
+            elevation: 0,
+            iconTheme: IconThemeData(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black87,
+            ),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(2)),
+            ),
+            actions: [
+              if (_saving)
+                Padding(
+                  padding: EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          body: PBMCTheme.buildBackground(
+            context: context,
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: ScaleTransition(
+                      scale: _scaleAnimation,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildSectionHeader('Add Medication'),
+                                  const SizedBox(height: 16),
+                                  Autocomplete<String>(
+                                    optionsBuilder: (TextEditingValue tev) {
+                                      if (tev.text.isEmpty)
+                                        return const Iterable<String>.empty();
+                                      return _suggestions.where(
+                                        (opt) => opt.toLowerCase().contains(
+                                          tev.text.toLowerCase(),
+                                        ),
+                                      );
+                                    },
+                                    onSelected: (String selection) {
+                                      _medNameController.text = selection;
+                                    },
+                                    fieldViewBuilder:
+                                        (
+                                          BuildContext context,
+                                          TextEditingController controller,
+                                          FocusNode focusNode,
+                                          VoidCallback onFieldSubmitted,
+                                        ) {
+                                          return TextField(
+                                            controller: controller,
+                                            focusNode: focusNode,
+                                            style: TextStyle(
+                                              color:
+                                                  Theme.of(
+                                                        context,
+                                                      ).brightness ==
+                                                      Brightness.dark
+                                                  ? Colors.white
+                                                  : Colors.black87,
+                                            ),
+                                            decoration: InputDecoration(
+                                              labelText: 'Medication Name',
+                                              labelStyle: TextStyle(
+                                                color: Colors.white.withOpacity(
+                                                  0.7,
+                                                ),
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                borderSide: BorderSide(
+                                                  color: Colors.white
+                                                      .withOpacity(0.5),
+                                                  width: 1.5,
+                                                ),
+                                              ),
+                                              enabledBorder: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                borderSide: BorderSide(
+                                                  color: Colors.white
+                                                      .withOpacity(0.3),
+                                                  width: 1,
+                                                ),
+                                              ),
+                                              suffixIcon: AnimatedButton(
+                                                onTap: () {
+                                                  if (controller.text
+                                                      .trim()
+                                                      .isNotEmpty) {
+                                                    _addCustomMedication(
+                                                      controller.text.trim(),
+                                                    );
+                                                  }
+                                                },
+                                                child: Container(
+                                                  margin: const EdgeInsets.all(
+                                                    8,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).primaryColor,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.add,
+                                                    color:
+                                                        Theme.of(
+                                                              context,
+                                                            ).brightness ==
+                                                            Brightness.dark
+                                                        ? Colors.white
+                                                        : Colors.black87,
+                                                    size: 20,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
                                   ),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: Colors.white.withOpacity(0.3),
-                                    width: 1,
+                                  const SizedBox(height: 24),
+
+                                  // Schedule Section
+                                  _buildSectionHeader('Schedule'),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: _scheduleTimes.entries
+                                        .map(
+                                          (entry) => AnimatedChip(
+                                            label: entry.key,
+                                            selected: entry.value,
+                                            onSelected: (selected) {
+                                              HapticFeedback.lightImpact();
+                                              setState(() {
+                                                _scheduleTimes[entry.key] =
+                                                    selected;
+                                              });
+                                            },
+                                          ),
+                                        )
+                                        .toList(),
                                   ),
-                                ),
-                                suffixIcon: AnimatedButton(
-                                  onTap: () {
-                                    if (controller.text.trim().isNotEmpty) {
-                                      _addCustomMedication(controller.text.trim());
-                                    }
-                                  },
-                                  child: Container(
-                                    margin: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).primaryColor,
-                                      borderRadius: BorderRadius.circular(8),
+                                  const SizedBox(height: 32),
+
+                                  // Today's Medications
+                                  _buildSectionHeader("Today's Medications"),
+                                  if (_medications.isEmpty) _buildEmptyState(),
+                                  ..._medications.map(
+                                    (med) => AnimatedMedicationCard(
+                                      key: ValueKey(med.id ?? med.name),
+                                      medication: med,
+                                      onStatusChanged: (taken) =>
+                                          _toggleTaken(med, taken),
+                                      onDelete: () => _deleteMedication(med),
                                     ),
-                                    child: const Icon(Icons.add, color: Colors.white, size: 20),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // Save Button
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: AnimatedButton(
+                              onTap: _saveMedications,
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                  vertical: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      PBMCTheme.cardColor,
+                                      PBMCTheme.primaryColor,
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(
+                                        context,
+                                      ).primaryColor.withOpacity(0.3),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    'Save Medications',
+                                    style: TextStyle(
+                                      color:
+                                          Theme.of(context).brightness ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black87,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Schedule Section
-                        _buildSectionHeader('Schedule'),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: _scheduleTimes.entries
-                              .map((entry) => AnimatedChip(
-                            label: entry.key,
-                            selected: entry.value,
-                            onSelected: (selected) {
-                              HapticFeedback.lightImpact();
-                              setState(() {
-                                _scheduleTimes[entry.key] = selected;
-                              });
-                            },
-                          ))
-                              .toList(),
-                        ),
-                        const SizedBox(height: 32),
-
-                        // Today's Medications
-                        _buildSectionHeader("Today's Medications"),
-                        if (_medications.isEmpty) _buildEmptyState(),
-                        ..._medications.map(
-                              (med) => AnimatedMedicationCard(
-                            key: ValueKey(med.id ?? med.name),
-                            medication: med,
-                            onStatusChanged: (taken) => _toggleTaken(med, taken),
-                            onDelete: () => _deleteMedication(med),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Save Button
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: AnimatedButton(
-                    onTap: _saveMedications,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: LinearGradient(
-                          colors: [PBMCTheme.cardColor, PBMCTheme.primaryColor],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Theme.of(context).primaryColor.withOpacity(0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
+                            ),
                           ),
                         ],
                       ),
-                      child: const Center(
-                        child: Text(
-                          'Save Medications',
-                          style: TextStyle(
-                              color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -296,9 +388,17 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 0.5)),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black87,
+              letterSpacing: 0.5,
+            ),
+          ),
           const SizedBox(height: 8),
           Container(
             height: 2,
@@ -325,13 +425,27 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         children: [
-          Icon(Icons.medication_outlined, size: 64, color: Colors.white.withOpacity(0.3)),
+          Icon(
+            Icons.medication_outlined,
+            size: 64,
+            color: Colors.white.withOpacity(0.3),
+          ),
           const SizedBox(height: 16),
-          Text('No medications added yet',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 16)),
+          Text(
+            'No medications added yet',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.7),
+              fontSize: 16,
+            ),
+          ),
           const SizedBox(height: 8),
-          Text('Add your first medication above',
-              style: TextStyle(color: Colors.white.withOpacity(0.5), fontSize: 14)),
+          Text(
+            'Add your first medication above',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.5),
+              fontSize: 14,
+            ),
+          ),
         ],
       ),
     );
@@ -340,8 +454,10 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
   // Actions
 
   void _addCustomMedication(String name) {
-    final selectedTimes =
-    _scheduleTimes.entries.where((e) => e.value).map((e) => e.key).toList();
+    final selectedTimes = _scheduleTimes.entries
+        .where((e) => e.value)
+        .map((e) => e.key)
+        .toList();
 
     if (selectedTimes.isEmpty) {
       _snack('Please select at least one schedule time', error: true);
@@ -349,7 +465,9 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
     }
 
     setState(() {
-      _medications.add(Medication(name: name, schedule: selectedTimes, taken: false));
+      _medications.add(
+        Medication(name: name, schedule: selectedTimes, taken: false),
+      );
       _medNameController.clear();
       _scheduleTimes.updateAll((key, value) => false);
     });
@@ -361,8 +479,14 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
 
     setState(() => _saving = true);
     try {
-      final medsCol = _db.collection('users').doc(uid).collection('medications');
-      final queueCol = _db.collection('users').doc(uid).collection('notificationQueue');
+      final medsCol = _db
+          .collection('users')
+          .doc(uid)
+          .collection('medications');
+      final queueCol = _db
+          .collection('users')
+          .doc(uid)
+          .collection('notificationQueue');
 
       // Save any "unsaved" meds (without id)
       for (final med in _medications.where((m) => m.id == null)) {
@@ -383,12 +507,13 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
           await jobRef.set({
             'title': 'Medication Reminder',
             'body': "It's time to take your ${med.name} ($label)",
-            'type': 'medication',           // for your NotificationScreen filtering
+            'type': 'medication', // for your NotificationScreen filtering
             'medicationId': med.id,
             'scheduleLabel': label,
             'sendAt': Timestamp.fromDate(sendAt), // when to push
             'createdAt': FieldValue.serverTimestamp(),
-            'processed': false,             // Cloud Function flips this to true after sending
+            'processed':
+                false, // Cloud Function flips this to true after sending
           });
         }
       }
@@ -416,7 +541,10 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
             .doc(uid)
             .collection('medications')
             .doc(med.id)
-            .set({'taken': taken, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+            .set({
+              'taken': taken,
+              'updatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
       }
     } catch (e) {
       _snack('Failed to update: $e', error: true);
@@ -429,7 +557,9 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
 
     final removeLocally = () {
       setState(() {
-        _medications.removeWhere((m) => (m.id ?? m.name) == (med.id ?? med.name));
+        _medications.removeWhere(
+          (m) => (m.id ?? m.name) == (med.id ?? med.name),
+        );
       });
     };
 
@@ -481,12 +611,13 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
         content: Text(msg),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        backgroundColor: error ? Theme.of(context).colorScheme.error : Theme.of(context).primaryColor,
+        backgroundColor: error
+            ? Theme.of(context).colorScheme.error
+            : Theme.of(context).primaryColor,
       ),
     );
   }
 }
-
 
 class Medication {
   String? id;
@@ -502,7 +633,8 @@ class Medication {
   });
 
   @override
-  String toString() => 'Medication(id: $id, name: $name, schedule: $schedule, taken: $taken)';
+  String toString() =>
+      'Medication(id: $id, name: $name, schedule: $schedule, taken: $taken)';
 }
 
 class AnimatedMedicationCard extends StatelessWidget {
@@ -524,9 +656,18 @@ class AnimatedMedicationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
         gradient: LinearGradient(
-          colors: [Colors.white.withOpacity(0.1), Colors.white.withOpacity(0.05)],
+          colors: [
+            Colors.white.withOpacity(0.1),
+            Colors.white.withOpacity(0.05),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -541,34 +682,64 @@ class AnimatedMedicationCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(medication.name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
-              AnimatedButton(
-                onTap: onDelete,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                  child: Icon(Icons.delete_outline, color: Colors.white.withOpacity(0.7), size: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    medication.name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
+                    ),
+                  ),
+                  AnimatedButton(
+                    onTap: onDelete,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.delete_outline,
+                        color: Colors.white.withOpacity(0.7),
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Schedule: ${medication.schedule.join(", ")}',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.7),
+                  fontSize: 14,
                 ),
               ),
-            ]),
-            const SizedBox(height: 8),
-            Text(
-              'Schedule: ${medication.schedule.join(", ")}',
-              style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14),
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              title: Text('Taken', style: TextStyle(color: Colors.white.withOpacity(0.9), fontWeight: FontWeight.w500)),
-              value: medication.taken,
-              onChanged: onStatusChanged,
-              contentPadding: EdgeInsets.zero,
-              activeThumbColor: Theme.of(context).primaryColor,
-              inactiveTrackColor: Colors.grey[600],
-            ),
-          ]),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                title: Text(
+                  'Taken',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.9),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                value: medication.taken,
+                onChanged: onStatusChanged,
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: Theme.of(context).primaryColor,
+                inactiveTrackColor: Colors.grey[600],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -580,7 +751,11 @@ class AnimatedChip extends StatelessWidget {
   final bool selected;
   final Function(bool) onSelected;
 
-  const AnimatedChip({required this.label, required this.selected, required this.onSelected});
+  const AnimatedChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -589,19 +764,30 @@ class AnimatedChip extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         boxShadow: selected
-            ? [BoxShadow(color: Theme.of(context).primaryColor.withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2))]
+            ? [
+                BoxShadow(
+                  color: Theme.of(context).primaryColor.withOpacity(0.3),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ]
             : null,
       ),
       child: FilterChip(
         label: Text(
           label,
-          style: TextStyle(fontWeight: FontWeight.w500, color: selected ? Colors.white : Colors.white.withOpacity(0.8)),
+          style: TextStyle(
+            fontWeight: FontWeight.w500,
+            color: selected ? Colors.white : Colors.white.withOpacity(0.8),
+          ),
         ),
         selected: selected,
         onSelected: onSelected,
         selectedColor: Theme.of(context).primaryColor,
         backgroundColor: Colors.white.withOpacity(0.1),
-        checkmarkColor: Colors.white,
+        checkmarkColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.white
+            : Colors.black87,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: Colors.white.withOpacity(0.2), width: 1),
@@ -640,7 +826,11 @@ class _AnimatedButtonState extends State<AnimatedButton> {
         widget.onTap();
         setState(() => _isPressed = false);
       },
-      child: AnimatedScale(duration: widget.duration, scale: _isPressed ? 0.9 : 1, child: widget.child),
+      child: AnimatedScale(
+        duration: widget.duration,
+        scale: _isPressed ? 0.9 : 1,
+        child: widget.child,
+      ),
     );
   }
 }

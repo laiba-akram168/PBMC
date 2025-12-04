@@ -67,15 +67,13 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       ),
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.2),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.2, 0.8, curve: Curves.easeOutQuad),
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: const Interval(0.2, 0.8, curve: Curves.easeOutQuad),
+          ),
+        );
 
     _bootstrap();
   }
@@ -146,8 +144,9 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
   int? _toInt(dynamic n) =>
       (n == null) ? null : (n is int ? n : int.tryParse(n.toString()));
-  double? _toDouble(dynamic n) =>
-      (n == null) ? null : (n is num ? n.toDouble() : double.tryParse(n.toString()));
+  double? _toDouble(dynamic n) => (n == null)
+      ? null
+      : (n is num ? n.toDouble() : double.tryParse(n.toString()));
   Future<void> _saveField(String field, dynamic value) async {
     if (_uid == null) return;
     setState(() => _saving = true);
@@ -221,7 +220,10 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Daily Health Dashboard', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Daily Health Dashboard',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: primaryColor,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -240,8 +242,12 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
               padding: EdgeInsets.only(right: 16),
               child: Center(
                 child: SizedBox(
-                  width: 18, height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -250,147 +256,171 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : PBMCTheme.buildBackground(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return FadeTransition(
-              opacity: _fadeAnimation,
-              child: Transform.scale(
-                scale: _scaleAnimation.value,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SlideTransition(
-                        position: _slideAnimation,
-                        child: _buildWelcomeHeader(context),
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  return FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: Transform.scale(
+                      scale: _scaleAnimation.value,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SlideTransition(
+                              position: _slideAnimation,
+                              child: _buildWelcomeHeader(context),
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Vitals Summary
+                            _buildSectionTitle(
+                              'Vitals Summary',
+                              animation: _controller,
+                            ),
+                            GridView.count(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisCount: 2,
+                              childAspectRatio: 1.5,
+                              mainAxisSpacing: 1,
+                              crossAxisSpacing: 1,
+                              children: [
+                                _buildAnimatedVitalCard(
+                                  context,
+                                  title: 'Blood Pressure',
+                                  value: _bpSys != null && _bpDia != null
+                                      ? '${_bpSys!}/${_bpDia!}'
+                                      : '—',
+                                  icon: Icons.monitor_heart_outlined,
+                                  onTap: () => _navigateToVitals(context),
+                                  color: primaryColor,
+                                  delay: 0,
+                                ),
+                                _buildAnimatedVitalCard(
+                                  context,
+                                  title: 'Temperature',
+                                  value: _tempC != null
+                                      ? '${_tempC!.toStringAsFixed(1)}°C'
+                                      : '—',
+                                  icon: Icons.thermostat_outlined,
+                                  onTap: () => _navigateToVitals(context),
+                                  color: primaryColor,
+                                  delay: 100,
+                                ),
+                                _buildAnimatedVitalCard(
+                                  context,
+                                  title: 'Heart Rate',
+                                  value: _heartRate != null
+                                      ? '${_heartRate!} bpm'
+                                      : '—',
+                                  icon: Icons.favorite_outline,
+                                  onTap: () => _navigateToVitals(context),
+                                  color: primaryColor,
+                                  delay: 200,
+                                ),
+                                _buildAnimatedVitalCard(
+                                  context,
+                                  title: 'Respiratory',
+                                  value: _respRate != null
+                                      ? '${_respRate!} rpm'
+                                      : '—',
+                                  icon: Icons.air_outlined,
+                                  onTap: () => _navigateToVitals(context),
+                                  color: primaryColor,
+                                  delay: 300,
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Mood
+                            _buildSectionTitle(
+                              'How are you feeling today?',
+                              animation: _controller,
+                            ),
+                            SlideTransition(
+                              position: _slideAnimation,
+                              child: _buildMoodSelector(context, primaryColor),
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            _buildSectionTitle(
+                              'Health Trackers',
+                              animation: _controller,
+                            ),
+                            GridView.count(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              crossAxisCount: 2,
+                              childAspectRatio: 1.3,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              children: [
+                                _buildAnimatedTrackerCard(
+                                  context,
+                                  title: 'Pain & Bleeding',
+                                  icon: Icons.healing_outlined,
+                                  onTap: () => _navigateToPainTracker(context),
+                                  color: primaryColor,
+                                  delay: 0,
+                                ),
+                                _buildAnimatedTrackerCard(
+                                  context,
+                                  title: 'Sleep & Meals',
+                                  icon: Icons.local_dining_outlined,
+                                  onTap: () => _navigateToWellness(context),
+                                  color: primaryColor,
+                                  delay: 100,
+                                ),
+                                _buildAnimatedTrackerCard(
+                                  context,
+                                  title: 'Medications',
+                                  icon: Icons.medical_services_outlined,
+                                  onTap: () => _navigateToMedications(context),
+                                  color: primaryColor,
+                                  delay: 200,
+                                ),
+                                _buildAnimatedTrackerCard(
+                                  context,
+                                  title: 'Mental Health',
+                                  icon: Icons.psychology_outlined,
+                                  onTap: () => _navigateToMoodTracker(context),
+                                  color: primaryColor,
+                                  delay: 300,
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // Checklist
+                            _buildSectionTitle(
+                              'Today\'s Checklist',
+                              animation: _controller,
+                            ),
+                            ...todaysChecklist.entries.map(
+                              (entry) => _buildAnimatedChecklistItem(
+                                context,
+                                key: entry.key,
+                                value: entry.value,
+                                color: primaryColor,
+                                index: todaysChecklist.keys.toList().indexOf(
+                                  entry.key,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 24),
-
-                      // Vitals Summary
-                      _buildSectionTitle('Vitals Summary', animation: _controller),
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        childAspectRatio: 1.5,
-                        mainAxisSpacing: 1,
-                        crossAxisSpacing: 1,
-                        children: [
-                          _buildAnimatedVitalCard(
-                            context,
-                            title: 'Blood Pressure',
-                            value: _bpSys != null && _bpDia != null ? '${_bpSys!}/${_bpDia!}' : '—',
-                            icon: Icons.monitor_heart_outlined,
-                            onTap: () => _navigateToVitals(context),
-                            color: primaryColor,
-                            delay: 0,
-                          ),
-                          _buildAnimatedVitalCard(
-                            context,
-                            title: 'Temperature',
-                            value: _tempC != null ? '${_tempC!.toStringAsFixed(1)}°C' : '—',
-                            icon: Icons.thermostat_outlined,
-                            onTap: () => _navigateToVitals(context),
-                            color: primaryColor,
-                            delay: 100,
-                          ),
-                          _buildAnimatedVitalCard(
-                            context,
-                            title: 'Heart Rate',
-                            value: _heartRate != null ? '${_heartRate!} bpm' : '—',
-                            icon: Icons.favorite_outline,
-                            onTap: () => _navigateToVitals(context),
-                            color: primaryColor,
-                            delay: 200,
-                          ),
-                          _buildAnimatedVitalCard(
-                            context,
-                            title: 'Respiratory',
-                            value: _respRate != null ? '${_respRate!} rpm' : '—',
-                            icon: Icons.air_outlined,
-                            onTap: () => _navigateToVitals(context),
-                            color: primaryColor,
-                            delay: 300,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Mood
-                      _buildSectionTitle('How are you feeling today?', animation: _controller),
-                      SlideTransition(
-                        position: _slideAnimation,
-                        child: _buildMoodSelector(context, primaryColor),
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      _buildSectionTitle('Health Trackers', animation: _controller),
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        childAspectRatio: 1.3,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        children: [
-                          _buildAnimatedTrackerCard(
-                            context,
-                            title: 'Pain & Bleeding',
-                            icon: Icons.healing_outlined,
-                            onTap: () => _navigateToPainTracker(context),
-                            color: primaryColor,
-                            delay: 0,
-                          ),
-                          _buildAnimatedTrackerCard(
-                            context,
-                            title: 'Sleep & Meals',
-                            icon: Icons.local_dining_outlined,
-                            onTap: () => _navigateToWellness(context),
-                            color: primaryColor,
-                            delay: 100,
-                          ),
-                          _buildAnimatedTrackerCard(
-                            context,
-                            title: 'Medications',
-                            icon: Icons.medical_services_outlined,
-                            onTap: () => _navigateToMedications(context),
-                            color: primaryColor,
-                            delay: 200,
-                          ),
-                          _buildAnimatedTrackerCard(
-                            context,
-                            title: 'Mental Health',
-                            icon: Icons.psychology_outlined,
-                            onTap: () => _navigateToMoodTracker(context),
-                            color: primaryColor,
-                            delay: 300,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      // Checklist
-                      _buildSectionTitle('Today\'s Checklist', animation: _controller),
-                      ...todaysChecklist.entries.map((entry) => _buildAnimatedChecklistItem(
-                        context,
-                        key: entry.key,
-                        value: entry.value,
-                        color: primaryColor,
-                        index: todaysChecklist.keys.toList().indexOf(entry.key),
-                      )),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ),
+            ),
     );
   }
 
@@ -425,6 +455,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       ),
     );
   }
+
   Future<String> _ensureTodayCheckin() async {
     if (_uid == null) {
       final user = _auth.currentUser;
@@ -456,7 +487,6 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
     return _docId;
   }
 
-
   void _navigateToPainTracker(BuildContext context) async {
     try {
       final checkinId = await _ensureTodayCheckin();
@@ -473,7 +503,6 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       _snack('Unable to open Pain & Bleeding: $e', error: true);
     }
   }
-
 
   void _navigateToWellness(BuildContext context) {
     Navigator.push(
@@ -515,7 +544,11 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 ),
               ],
             ),
-            child: const Icon(Icons.health_and_safety, color: Colors.white, size: 24),
+            child: const Icon(
+              Icons.health_and_safety,
+              color: Colors.white,
+              size: 24,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -525,12 +558,18 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 const Text(
                   'Hello there!',
                   style: TextStyle(
-                      fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   DateFormat('EEEE, MMMM d').format(DateTime.now()),
-                  style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.8)),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white.withOpacity(0.8),
+                  ),
                 ),
               ],
             ),
@@ -541,21 +580,26 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   }
 
   Widget _buildAnimatedVitalCard(
-      BuildContext context, {
-        required String title,
-        required String value,
-        required IconData icon,
-        required VoidCallback onTap,
-        required Color color,
-        required int delay,
-      }) {
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+    required int delay,
+  }) {
     return SlideTransition(
-      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(0.1 + (delay / 1000), 1.0, curve: Curves.easeOutBack),
-        ),
-      ),
+      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero)
+          .animate(
+            CurvedAnimation(
+              parent: _controller,
+              curve: Interval(
+                0.1 + (delay / 1000),
+                1.0,
+                curve: Curves.easeOutBack,
+              ),
+            ),
+          ),
       child: FadeTransition(
         opacity: Tween<double>(begin: 0, end: 1).animate(
           CurvedAnimation(
@@ -564,19 +608,25 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
           ),
         ),
         child: _buildVitalCard(
-            context, title: title, value: value, icon: icon, onTap: onTap, color: color),
+          context,
+          title: title,
+          value: value,
+          icon: icon,
+          onTap: onTap,
+          color: color,
+        ),
       ),
     );
   }
 
   Widget _buildVitalCard(
-      BuildContext context, {
-        required String title,
-        required String value,
-        required IconData icon,
-        required VoidCallback onTap,
-        required Color color,
-      }) {
+    BuildContext context, {
+    required String title,
+    required String value,
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+  }) {
     return PBMCTheme.modernCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -601,7 +651,10 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 child: Text(
                   title,
                   style: const TextStyle(
-                      fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500),
+                    fontSize: 13,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -609,7 +662,11 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
           const SizedBox(height: 14),
           Text(
             value,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
           ),
           const SizedBox(height: 6),
           ClipRRect(
@@ -627,20 +684,25 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   }
 
   Widget _buildAnimatedTrackerCard(
-      BuildContext context, {
-        required String title,
-        required IconData icon,
-        required VoidCallback onTap,
-        required Color color,
-        required int delay,
-      }) {
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+    required int delay,
+  }) {
     return SlideTransition(
-      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(0.2 + (delay / 1000), 1.0, curve: Curves.easeOutBack),
-        ),
-      ),
+      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero)
+          .animate(
+            CurvedAnimation(
+              parent: _controller,
+              curve: Interval(
+                0.2 + (delay / 1000),
+                1.0,
+                curve: Curves.easeOutBack,
+              ),
+            ),
+          ),
       child: FadeTransition(
         opacity: Tween<double>(begin: 0, end: 1).animate(
           CurvedAnimation(
@@ -648,18 +710,24 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
             curve: Interval(0.2 + (delay / 1000), 1.0, curve: Curves.easeIn),
           ),
         ),
-        child: _buildTrackerCard(context, title: title, icon: icon, onTap: onTap, color: color),
+        child: _buildTrackerCard(
+          context,
+          title: title,
+          icon: icon,
+          onTap: onTap,
+          color: color,
+        ),
       ),
     );
   }
 
   Widget _buildTrackerCard(
-      BuildContext context, {
-        required String title,
-        required IconData icon,
-        required VoidCallback onTap,
-        required Color color,
-      }) {
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color color,
+  }) {
     return PBMCTheme.modernCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -689,28 +757,45 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-                fontWeight: FontWeight.w600, fontSize: 14, color: Colors.white),
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title, {required AnimationController animation}) {
+  Widget _buildSectionTitle(
+    String title, {
+    required AnimationController animation,
+  }) {
     return FadeTransition(
       opacity: Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(parent: animation, curve: const Interval(0.1, 0.3, curve: Curves.easeIn)),
+        CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.1, 0.3, curve: Curves.easeIn),
+        ),
       ),
       child: SlideTransition(
-        position:
-        Tween<Offset>(begin: const Offset(-0.2, 0), end: Offset.zero).animate(
-          CurvedAnimation(parent: animation, curve: const Interval(0.1, 0.3, curve: Curves.easeOut)),
-        ),
+        position: Tween<Offset>(begin: const Offset(-0.2, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: const Interval(0.1, 0.3, curve: Curves.easeOut),
+              ),
+            ),
         child: Padding(
           padding: const EdgeInsets.only(bottom: 12),
-          child: Text(title,
-              style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w600, color: Colors.white)),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );
@@ -746,33 +831,45 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
             duration: const Duration(milliseconds: 300),
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: selectedMood == label ? activeColor.withOpacity(0.3) : Colors.transparent,
+              color: selectedMood == label
+                  ? activeColor.withOpacity(0.3)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Text(emoji, style: const TextStyle(fontSize: 28)),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9))),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.white.withOpacity(0.9),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildAnimatedChecklistItem(
-      BuildContext context, {
-        required String key,
-        required bool value,
-        required Color color,
-        required int index,
-      }) {
+    BuildContext context, {
+    required String key,
+    required bool value,
+    required Color color,
+    required int index,
+  }) {
     return SlideTransition(
-      position:
-      Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero).animate(
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(0.3 + (index * 0.1), 1.0, curve: Curves.easeOutBack),
-        ),
-      ),
+      position: Tween<Offset>(begin: const Offset(0, 0.5), end: Offset.zero)
+          .animate(
+            CurvedAnimation(
+              parent: _controller,
+              curve: Interval(
+                0.3 + (index * 0.1),
+                1.0,
+                curve: Curves.easeOutBack,
+              ),
+            ),
+          ),
       child: FadeTransition(
         opacity: Tween<double>(begin: 0, end: 1).animate(
           CurvedAnimation(
@@ -790,8 +887,13 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: EdgeInsets.zero,
       child: CheckboxListTile(
-        title: Text(key,
-            style: const TextStyle(fontWeight: FontWeight.w500, color: Colors.white)),
+        title: Text(
+          key,
+          style: const TextStyle(
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+          ),
+        ),
         value: value,
         onChanged: (bool? newValue) async {
           setState(() {

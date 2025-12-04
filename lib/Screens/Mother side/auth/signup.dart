@@ -24,6 +24,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _hideConfirmPassword = true;
   bool _isAgreed = false;
   bool _isLoading = false;
+  String _selectedCountryCode = '+92'; // Default Pakistan
 
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
@@ -33,6 +34,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
+
+  // Common country codes
+  final List<Map<String, String>> _countryCodes = [
+    {'code': '+92', 'name': 'Pakistan', 'flag': '🇵🇰'},
+    {'code': '+1', 'name': 'USA/Canada', 'flag': '🇺🇸'},
+    {'code': '+44', 'name': 'UK', 'flag': '🇬🇧'},
+    {'code': '+91', 'name': 'India', 'flag': '🇮🇳'},
+    {'code': '+86', 'name': 'China', 'flag': '🇨🇳'},
+    {'code': '+971', 'name': 'UAE', 'flag': '🇦🇪'},
+    {'code': '+966', 'name': 'Saudi Arabia', 'flag': '🇸🇦'},
+    {'code': '+61', 'name': 'Australia', 'flag': '🇦🇺'},
+    {'code': '+81', 'name': 'Japan', 'flag': '🇯🇵'},
+    {'code': '+82', 'name': 'South Korea', 'flag': '🇰🇷'},
+  ];
 
   @override
   void dispose() {
@@ -53,9 +68,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
+    // Save form to combine country code with phone
+    _formKey.currentState!.save();
+
     setState(() => _isLoading = true);
 
     try {
+      // Combine country code with phone number
+      final fullPhoneNumber =
+          _selectedCountryCode + _phoneController.text.trim();
+
       final userCredential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(
             email: _emailController.text.trim(),
@@ -65,14 +87,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
       final user = userCredential.user;
       if (user == null) throw Exception("User creation failed");
 
-      // Store additional user info in Firestore
+      // Send Firebase email verification
+      try {
+        await user.sendEmailVerification();
+        debugPrint("✅ Firebase verification email sent to ${user.email}");
+      } catch (emailError) {
+        debugPrint("❌ Failed to send verification email: $emailError");
+        // Continue with signup even if email fails
+      }
+
       await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
         'firstName': _firstNameController.text.trim(),
         'lastName': _lastNameController.text.trim(),
         'email': _emailController.text.trim(),
-        'phone': _phoneController.text.trim(),
+        'phone': fullPhoneNumber,
         'role': 'mother',
         'uid': user.uid,
+        'emailVerified': false,
         'createdAt': Timestamp.now(),
       });
 
@@ -82,21 +113,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
       await prefs.setString('userEmail', user.email ?? '');
       await prefs.setString('role', 'mother');
 
-      // ✅ Send custom EmailJS email only (no Firebase verification)
-      await sendEmailViaEmailJS(
-        firstName: _firstNameController.text.trim(),
-        lastName: _lastNameController.text.trim(),
-        email: _emailController.text.trim(),
+      // ✅ Send custom EmailJS welcome email
+      try {
+        await sendEmailViaEmailJS(
+          firstName: _firstNameController.text.trim(),
+          lastName: _lastNameController.text.trim(),
+          email: _emailController.text.trim(),
+        );
+      } catch (emailJsError) {
+        debugPrint("❌ EmailJS failed: $emailJsError");
+        // Continue with signup even if welcome email fails
+      }
+
+      _showSnackbar(
+        "Signup successful! Please check your email (${user.email}) to verify your account.",
       );
 
-      _showSnackbar("Signup successful! Welcome email sent to ${user.email}");
+      // Sign out user until they verify email
+      await FirebaseAuth.instance.signOut();
 
+      // Navigate to login screen
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) =>
-              MotherProfileScreen(userId: user.uid, email: user.email ?? ''),
-        ),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     } on FirebaseAuthException catch (e) {
       String error = 'Signup failed';
@@ -120,31 +159,42 @@ class _SignUpScreenState extends State<SignUpScreen> {
     required String lastName,
     required String email,
   }) async {
-    const serviceId = 'service_dzwa39t';
-    const templateId = 'template_a58c5sb';
-    const userId = "POXlKVTTICiHchmzz";
+    try {
+      const serviceId = 'service_dzwa39t';
+      const templateId = 'template_a58c5sb';
+      const userId = "POXlKVTTICiHchmzz";
 
-    final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
+      final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
 
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'service_id': serviceId,
-        'template_id': templateId,
-        'user_id': userId,
-        'template_params': {
-          'firstName': firstName,
-          'lastName': lastName,
-          'email': email,
-        },
-      }),
-    );
+      debugPrint("📧 Sending welcome email to $email via EmailJS...");
 
-    if (response.statusCode == 200) {
-      debugPrint("✅ Email sent via EmailJS");
-    } else {
-      debugPrint("❌ EmailJS failed: ${response.body}");
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'service_id': serviceId,
+          'template_id': templateId,
+          'user_id': userId,
+          'template_params': {
+            'firstName': firstName,
+            'lastName': lastName,
+            'email': email,
+            'to_email': email,
+          },
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        debugPrint("✅ Welcome email sent successfully via EmailJS to $email");
+      } else {
+        debugPrint(
+          "❌ EmailJS failed with status ${response.statusCode}: ${response.body}",
+        );
+        throw Exception("EmailJS failed: ${response.body}");
+      }
+    } catch (e) {
+      debugPrint("❌ EmailJS error: $e");
+      rethrow;
     }
   }
 
@@ -432,21 +482,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Phone Field
-                _buildCleanTextFormField(
-                  "Phone Number",
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your phone number';
-                    }
-                    if (value.length < 10) {
-                      return 'Phone number must be at least 10 digits';
-                    }
-                    return null;
-                  },
-                ),
+                // Phone Field with Country Code
+                _buildPhoneFieldWithCountryCode(),
                 const SizedBox(height: 16),
 
                 // Password Fields
@@ -693,6 +730,151 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
+  Widget _buildPhoneFieldWithCountryCode() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Phone Number",
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Country Code Dropdown
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  border: Border(
+                    right: BorderSide(color: Colors.grey.shade300, width: 1),
+                  ),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _selectedCountryCode,
+                    icon: Icon(Icons.arrow_drop_down, color: Colors.grey[700]),
+                    style: GoogleFonts.poppins(
+                      color: Colors.black87,
+                      fontSize: 15,
+                    ),
+                    onChanged: (String? newValue) {
+                      setState(() {
+                        _selectedCountryCode = newValue!;
+                      });
+                    },
+                    items: _countryCodes.map((country) {
+                      return DropdownMenuItem<String>(
+                        value: country['code'],
+                        child: Row(
+                          children: [
+                            Text(
+                              country['flag']!,
+                              style: const TextStyle(fontSize: 20),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(country['code']!),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+              // Phone Number Input
+              Expanded(
+                child: TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 12,
+                  style: GoogleFonts.poppins(
+                    color: Colors.black87,
+                    fontSize: 15,
+                  ),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.white,
+                    hintText: _selectedCountryCode == '+92'
+                        ? '3001234567'
+                        : 'Phone number',
+                    hintStyle: GoogleFonts.poppins(
+                      color: Colors.grey[600],
+                      fontSize: 15,
+                    ),
+                    counterText: "",
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF9E85C4),
+                        width: 2,
+                      ),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Colors.redAccent),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(
+                        color: Colors.redAccent,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Enter phone number';
+                    }
+                    if (!RegExp(r'^\d+$').hasMatch(value)) {
+                      return 'Only digits allowed';
+                    }
+                    if (value.length < 10) {
+                      return 'Must be at least 10 digits';
+                    }
+                    return null;
+                  },
+                  onSaved: (value) {
+                    // Combine country code with phone number
+                    if (value != null && value.isNotEmpty) {
+                      _phoneController.text = _selectedCountryCode + value;
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildCleanTextFormField(
     String label, {
     required TextEditingController controller,
@@ -700,6 +882,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
     String? Function(String?)? validator,
     FocusNode? focusNode,
     Widget? suffixIcon,
+    int? maxLength,
+    String? hintText,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,10 +913,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
             controller: controller,
             focusNode: focusNode,
             keyboardType: keyboardType,
+            maxLength: maxLength,
             style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15),
             decoration: InputDecoration(
               filled: true,
               fillColor: Colors.white,
+              hintText: hintText,
+              hintStyle: GoogleFonts.poppins(
+                color: Colors.grey[600],
+                fontSize: 15,
+              ),
+              counterText: maxLength != null ? "" : null,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 14,

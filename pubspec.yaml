@@ -92,7 +92,7 @@ dependencies:
   zego_express_engine: ^3.22.0
   get: ^4.7.2
   flutter_ai_toolkit: ^0.6.8
-  google_generative_ai: ^0.4.6
+  google_generative_ai: ^0.4.7
   llm_chat: ^1.0.0+1
   flutter_facebook_auth: ^7.1.2
   google_sign_in: ^7.2.0

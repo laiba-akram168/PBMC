@@ -4,6 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -584,9 +587,11 @@ class _ChatScreenState extends State<ChatScreen>
               color: PBMCTheme.primaryColor,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(
+            child: Icon(
               Iconsax.document_text,
-              color: Colors.white,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black87,
               size: 20,
             ),
           ),
@@ -623,304 +628,362 @@ class _ChatScreenState extends State<ChatScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PBMCTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Row(
-          children: [
-            Hero(
-              tag: 'nutritionist_${widget.nutritionistId}',
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: PBMCTheme.primaryColor,
-                backgroundImage:
-                    (widget.nutritionistAvatarUrl != null &&
-                        widget.nutritionistAvatarUrl!.isNotEmpty)
-                    ? NetworkImage(widget.nutritionistAvatarUrl!)
-                    : null,
-                child:
-                    (widget.nutritionistAvatarUrl == null ||
-                        widget.nutritionistAvatarUrl!.isEmpty)
-                    ? Text(
-                        widget.nutritionistName.isNotEmpty
-                            ? widget.nutritionistName[0].toUpperCase()
-                            : '?',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      )
-                    : null,
+    return Consumer<AppSettings>(
+      builder: (context, settings, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+
+        return Scaffold(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? PBMCTheme.scaffoldBackground
+              : const Color(0xFFF5F5F5),
+          appBar: AppBar(
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? PBMCTheme.cardColor
+                : Colors.white,
+            elevation: 0,
+            leading: IconButton(
+              icon: Icon(
+                Icons.arrow_back,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
               ),
+              onPressed: () => Navigator.pop(context),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.nutritionistName,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            title: Row(
+              children: [
+                Hero(
+                  tag: 'nutritionist_${widget.nutritionistId}',
+                  child: CircleAvatar(
+                    radius: 20,
+                    backgroundColor: PBMCTheme.primaryColor,
+                    backgroundImage:
+                        (widget.nutritionistAvatarUrl != null &&
+                            widget.nutritionistAvatarUrl!.isNotEmpty)
+                        ? NetworkImage(widget.nutritionistAvatarUrl!)
+                        : null,
+                    child:
+                        (widget.nutritionistAvatarUrl == null ||
+                            widget.nutritionistAvatarUrl!.isEmpty)
+                        ? Text(
+                            widget.nutritionistName.isNotEmpty
+                                ? widget.nutritionistName[0].toUpperCase()
+                                : '?',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black87,
+                            ),
+                          )
+                        : null,
                   ),
-                  Text(
-                    'Nutritionist',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: PBMCTheme.accentColor.withOpacity(0.8),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.nutritionistName,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white
+                              : Colors.black87,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        'Nutritionist',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PBMCTheme.accentColor.withOpacity(0.8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          body: PBMCTheme.buildBackground(
+            context: context,
+            withDecorations: true,
+            withSafeArea: false,
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: Column(
+                children: [
+                  _buildPlanContext(),
+                  Expanded(
+                    child: StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('nutrition_chats')
+                          .doc(widget.chatId)
+                          .collection('messages')
+                          .orderBy('timestamp', descending: false)
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Text(
+                              'Error loading messages',
+                              style: TextStyle(color: PBMCTheme.errorColor),
+                            ),
+                          );
+                        }
+
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              color: PBMCTheme.primaryColor,
+                            ),
+                          );
+                        }
+
+                        final messages = snapshot.data!.docs;
+
+                        if (messages.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: PBMCTheme.primaryColor.withOpacity(
+                                      0.2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Iconsax.message,
+                                    size: 60,
+                                    color: PBMCTheme.primaryColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                Text(
+                                  'Start the conversation',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? PBMCTheme.textPrimary
+                                        : const Color(0xFF2A1E33),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Send a message to ${widget.nutritionistName}',
+                                  style: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => _scrollToBottom(),
+                        );
+
+                        return ListView.builder(
+                          controller: _scrollCtrl,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: messages.length,
+                          itemBuilder: (context, index) {
+                            final message =
+                                messages[index].data() as Map<String, dynamic>;
+                            final isMine = message['senderId'] == motherId;
+
+                            final showAvatar =
+                                index == messages.length - 1 ||
+                                (messages[index + 1].data()
+                                        as Map<String, dynamic>)['senderId'] !=
+                                    message['senderId'];
+
+                            return _buildMessageBubble(
+                              message,
+                              isMine,
+                              showAvatar,
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: PBMCTheme.cardColor,
+                      border: Border(
+                        top: BorderSide(
+                          color: PBMCTheme.primaryColor.withOpacity(0.3),
+                          width: 1,
+                        ),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 10,
+                          offset: const Offset(0, -2),
+                        ),
+                      ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                              Iconsax.document_upload,
+                              color: PBMCTheme.primaryColor,
+                            ),
+                            onPressed: _isSending ? null : _pickAndSendDocument,
+                          ),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: PBMCTheme.scaffoldBackground,
+                                borderRadius: BorderRadius.circular(25),
+                                border: Border.all(
+                                  color: _isTyping
+                                      ? PBMCTheme.primaryColor
+                                      : PBMCTheme.dividerColor,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: TextField(
+                                controller: _textCtrl,
+                                style: TextStyle(
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? PBMCTheme.textPrimary
+                                      : const Color(0xFF2A1E33),
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Type your message...',
+                                  hintStyle: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                    fontSize: 14,
+                                  ),
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                ),
+                                maxLines: null,
+                                textInputAction: TextInputAction.newline,
+                                onChanged: _onTextChanged,
+                                onSubmitted: (_) =>
+                                    _sendMessage(text: _textCtrl.text),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (_isRecording)
+                            Container(
+                              decoration: BoxDecoration(
+                                color: PBMCTheme.errorColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: IconButton(
+                                onPressed: _stopRecordingAndSend,
+                                icon: Icon(
+                                  Icons.stop,
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : Colors.black87,
+                                ),
+                              ),
+                            )
+                          else if (_textCtrl.text.trim().isEmpty)
+                            Container(
+                              decoration: BoxDecoration(
+                                gradient: PBMCTheme.primaryGradient,
+                                shape: BoxShape.circle,
+                              ),
+                              child: IconButton(
+                                onPressed: _isSending ? null : _startRecording,
+                                icon: Icon(
+                                  Iconsax.microphone,
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white
+                                      : Colors.black87,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              decoration: BoxDecoration(
+                                gradient: PBMCTheme.primaryGradient,
+                                shape: BoxShape.circle,
+                                boxShadow: _isTyping
+                                    ? [
+                                        BoxShadow(
+                                          color: PBMCTheme.primaryColor
+                                              .withOpacity(0.4),
+                                          blurRadius: 12,
+                                          spreadRadius: 2,
+                                        ),
+                                      ]
+                                    : [],
+                              ),
+                              child: IconButton(
+                                onPressed: _isSending
+                                    ? null
+                                    : () => _sendMessage(text: _textCtrl.text),
+                                icon: _isSending
+                                    ? SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color:
+                                              Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? Colors.white
+                                              : Colors.black87,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Iconsax.send_1,
+                                        color:
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
+                                      ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      body: PBMCTheme.buildBackground(
-        withDecorations: true,
-        withSafeArea: false,
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: Column(
-            children: [
-              _buildPlanContext(),
-              Expanded(
-                child: StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('nutrition_chats')
-                      .doc(widget.chatId)
-                      .collection('messages')
-                      .orderBy('timestamp', descending: false)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Text(
-                          'Error loading messages',
-                          style: TextStyle(color: PBMCTheme.errorColor),
-                        ),
-                      );
-                    }
-
-                    if (!snapshot.hasData) {
-                      return const Center(
-                        child: CircularProgressIndicator(
-                          color: PBMCTheme.primaryColor,
-                        ),
-                      );
-                    }
-
-                    final messages = snapshot.data!.docs;
-
-                    if (messages.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(24),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: PBMCTheme.primaryColor.withOpacity(0.2),
-                              ),
-                              child: const Icon(
-                                Iconsax.message,
-                                size: 60,
-                                color: PBMCTheme.primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Start the conversation',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: PBMCTheme.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Send a message to ${widget.nutritionistName}',
-                              style: TextStyle(color: PBMCTheme.textSecondary),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    WidgetsBinding.instance.addPostFrameCallback(
-                      (_) => _scrollToBottom(),
-                    );
-
-                    return ListView.builder(
-                      controller: _scrollCtrl,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: messages.length,
-                      itemBuilder: (context, index) {
-                        final message =
-                            messages[index].data() as Map<String, dynamic>;
-                        final isMine = message['senderId'] == motherId;
-
-                        final showAvatar =
-                            index == messages.length - 1 ||
-                            (messages[index + 1].data()
-                                    as Map<String, dynamic>)['senderId'] !=
-                                message['senderId'];
-
-                        return _buildMessageBubble(message, isMine, showAvatar);
-                      },
-                    );
-                  },
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: PBMCTheme.cardColor,
-                  border: Border(
-                    top: BorderSide(
-                      color: PBMCTheme.primaryColor.withOpacity(0.3),
-                      width: 1,
-                    ),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, -2),
-                    ),
-                  ],
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(
-                          Iconsax.document_upload,
-                          color: PBMCTheme.primaryColor,
-                        ),
-                        onPressed: _isSending ? null : _pickAndSendDocument,
-                      ),
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: PBMCTheme.scaffoldBackground,
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(
-                              color: _isTyping
-                                  ? PBMCTheme.primaryColor
-                                  : PBMCTheme.dividerColor,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: TextField(
-                            controller: _textCtrl,
-                            style: const TextStyle(
-                              color: PBMCTheme.textPrimary,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'Type your message...',
-                              hintStyle: TextStyle(
-                                color: PBMCTheme.textSecondary,
-                                fontSize: 14,
-                              ),
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-                            ),
-                            maxLines: null,
-                            textInputAction: TextInputAction.newline,
-                            onChanged: _onTextChanged,
-                            onSubmitted: (_) =>
-                                _sendMessage(text: _textCtrl.text),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (_isRecording)
-                        Container(
-                          decoration: BoxDecoration(
-                            color: PBMCTheme.errorColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: IconButton(
-                            onPressed: _stopRecordingAndSend,
-                            icon: const Icon(Icons.stop, color: Colors.white),
-                          ),
-                        )
-                      else if (_textCtrl.text.trim().isEmpty)
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: PBMCTheme.primaryGradient,
-                            shape: BoxShape.circle,
-                          ),
-                          child: IconButton(
-                            onPressed: _isSending ? null : _startRecording,
-                            icon: const Icon(
-                              Iconsax.microphone,
-                              color: Colors.white,
-                            ),
-                          ),
-                        )
-                      else
-                        Container(
-                          decoration: BoxDecoration(
-                            gradient: PBMCTheme.primaryGradient,
-                            shape: BoxShape.circle,
-                            boxShadow: _isTyping
-                                ? [
-                                    BoxShadow(
-                                      color: PBMCTheme.primaryColor.withOpacity(
-                                        0.4,
-                                      ),
-                                      blurRadius: 12,
-                                      spreadRadius: 2,
-                                    ),
-                                  ]
-                                : [],
-                          ),
-                          child: IconButton(
-                            onPressed: _isSending
-                                ? null
-                                : () => _sendMessage(text: _textCtrl.text),
-                            icon: _isSending
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Iconsax.send_1,
-                                    color: Colors.white,
-                                  ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

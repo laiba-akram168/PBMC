@@ -4,6 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
@@ -132,7 +135,10 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               surface: PBMCTheme.cardColor,
               onSurface: PBMCTheme.textPrimary,
             ),
-            dialogBackgroundColor: PBMCTheme.cardColor,
+            dialogBackgroundColor:
+                Theme.of(context).brightness == Brightness.dark
+                ? PBMCTheme.cardColor
+                : Colors.white,
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
                 foregroundColor: PBMCTheme.primaryColor,
@@ -305,26 +311,26 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     }
   }
 
-  Future<void> _logout() async {
-    try {
-      // Clear SharedPreferences to remove persistent login
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+  // Future<void> _logout() async {
+  //   try {
+  //     // Clear SharedPreferences to remove persistent login
+  //     final prefs = await SharedPreferences.getInstance();
+  //     await prefs.clear();
 
-      // Sign out from Firebase
-      await FirebaseAuth.instance.signOut();
+  //     // Sign out from Firebase
+  //     await FirebaseAuth.instance.signOut();
 
-      // Navigate to login screen
-      if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => LoginScreen()),
-        (route) => false, // Remove all previous routes
-      );
-    } catch (e) {
-      debugPrint('Logout error: $e');
-    }
-  }
+  //     // Navigate to login screen
+  //     if (!mounted) return;
+  //     Navigator.pushAndRemoveUntil(
+  //       context,
+  //       MaterialPageRoute(builder: (context) => LoginScreen()),
+  //       (route) => false, // Remove all previous routes
+  //     );
+  //   } catch (e) {
+  //     debugPrint('Logout error: $e');
+  //   }
+  // }
 
   void _showSuccessDialog() {
     showDialog(
@@ -412,7 +418,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             Expanded(child: Text(message)),
           ],
         ),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? PBMCTheme.cardColor
+            : Colors.white,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -448,7 +456,12 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
+                border: Border.all(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
+                  width: 3,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.2),
@@ -465,7 +478,15 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                   : ClipOval(
                       child: imageProvider != null
                           ? Image(image: imageProvider, fit: BoxFit.cover)
-                          : Icon(Icons.person, size: 50, color: Colors.white),
+                          : Icon(
+                              Icons.person,
+                              size: 50,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black87,
+                            ),
                     ),
             ),
             if (_isEditing)
@@ -477,9 +498,20 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                   decoration: BoxDecoration(
                     color: PBMCTheme.primaryColor,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
+                      width: 2,
+                    ),
                   ),
-                  child: Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                  child: Icon(
+                    Icons.camera_alt,
+                    size: 16,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
+                  ),
                 ),
               ),
           ],
@@ -502,7 +534,10 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: PBMCTheme.successColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
                   padding: EdgeInsets.symmetric(vertical: 16, horizontal: 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
@@ -562,7 +597,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             child: isEditing
                 ? TextFormField(
                     controller: controller,
-                    style: TextStyle(color: PBMCTheme.textPrimary),
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? PBMCTheme.textPrimary
+                          : const Color(0xFF2A1E33),
+                    ),
                     decoration: InputDecoration(
                       labelText: label,
                       labelStyle: TextStyle(color: PBMCTheme.textSecondary),
@@ -579,7 +618,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               icon: Icon(
                                 Icons.calendar_today,
                                 size: 20,
-                                color: Colors.white,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                               onPressed: () => _selectDate(context, controller),
                             )
@@ -621,7 +664,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                                 : controller.text,
                             style: TextStyle(
                               fontSize: 16,
-                              color: PBMCTheme.textPrimary,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? PBMCTheme.textPrimary
+                                  : const Color(0xFF2A1E33),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -672,7 +719,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                         borderSide: BorderSide(color: PBMCTheme.secondaryColor),
                       ),
                     ),
-                    style: TextStyle(color: PBMCTheme.textPrimary),
+                    style: TextStyle(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? PBMCTheme.textPrimary
+                          : const Color(0xFF2A1E33),
+                    ),
                     dropdownColor: PBMCTheme.cardColor,
                     icon: Icon(
                       Icons.arrow_drop_down,
@@ -689,7 +740,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                           child: Text(
                             v,
                             style: TextStyle(
-                              color: PBMCTheme.textPrimary,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? PBMCTheme.textPrimary
+                                  : const Color(0xFF2A1E33),
                               fontSize: 16,
                             ),
                           ),
@@ -724,7 +779,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                             value.isEmpty ? 'Not specified' : value,
                             style: TextStyle(
                               fontSize: 16,
-                              color: PBMCTheme.textPrimary,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? PBMCTheme.textPrimary
+                                  : const Color(0xFF2A1E33),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -765,7 +824,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                       label,
                       style: TextStyle(
                         fontSize: 16,
-                        color: PBMCTheme.textPrimary,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? PBMCTheme.textPrimary
+                            : const Color(0xFF2A1E33),
                       ),
                     ),
                     value: value,
@@ -794,7 +855,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
-                                color: PBMCTheme.textPrimary,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? PBMCTheme.textPrimary
+                                    : const Color(0xFF2A1E33),
                               ),
                             ),
                           ],
@@ -832,7 +897,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: PBMCTheme.textPrimary,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? PBMCTheme.textPrimary
+                  : const Color(0xFF2A1E33),
               letterSpacing: 0.5,
             ),
           ),
@@ -884,53 +951,53 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     );
   }
 
-  Widget _buildLogoutCard() {
-    return GestureDetector(
-      onTap: _logout,
-      child: Container(
-        decoration: BoxDecoration(
-          color: PBMCTheme.cardColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-          border: Border.all(
-            color: PBMCTheme.errorColor.withOpacity(0.1),
-            width: 1,
-          ),
-        ),
-        padding: EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: PBMCTheme.errorColor.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.logout, size: 20, color: PBMCTheme.errorColor),
-            ),
-            SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                'Logout',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: PBMCTheme.errorColor,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right, color: PBMCTheme.errorColor),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildLogoutCard() {
+  //   return GestureDetector(
+  //     onTap: _logout,
+  //     child: Container(
+  //       decoration: BoxDecoration(
+  //         color: PBMCTheme.cardColor,
+  //         borderRadius: BorderRadius.circular(16),
+  //         boxShadow: [
+  //           BoxShadow(
+  //             color: Colors.black.withOpacity(0.05),
+  //             blurRadius: 10,
+  //             offset: Offset(0, 4),
+  //           ),
+  //         ],
+  //         border: Border.all(
+  //           color: PBMCTheme.errorColor.withOpacity(0.1),
+  //           width: 1,
+  //         ),
+  //       ),
+  //       padding: EdgeInsets.all(16),
+  //       child: Row(
+  //         children: [
+  //           Container(
+  //             padding: EdgeInsets.all(10),
+  //             decoration: BoxDecoration(
+  //               color: PBMCTheme.errorColor.withOpacity(0.1),
+  //               shape: BoxShape.circle,
+  //             ),
+  //             child: Icon(Icons.logout, size: 20, color: PBMCTheme.errorColor),
+  //           ),
+  //           SizedBox(width: 16),
+  //           Expanded(
+  //             child: Text(
+  //               'Logout',
+  //               style: TextStyle(
+  //                 fontSize: 16,
+  //                 fontWeight: FontWeight.w500,
+  //                 color: PBMCTheme.errorColor,
+  //               ),
+  //             ),
+  //           ),
+  //           Icon(Icons.chevron_right, color: PBMCTheme.errorColor),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   int _calculatePostpartumDays() {
     if (_deliveryDateController.text.isEmpty) return 0;
@@ -977,7 +1044,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
     final age = _calculateAge();
 
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? PBMCTheme.cardColor
+          : Colors.white,
       body: PBMCTheme.buildBackground(
         child: Stack(
           children: [
@@ -1016,7 +1085,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                             ),
                             SizedBox(height: 4),
@@ -1036,7 +1109,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                                     child: Text(
                                       '$postpartumDays days Postpartum',
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color:
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -1057,7 +1134,11 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                                     child: Text(
                                       _bloodTypeController.text,
                                       style: TextStyle(
-                                        color: Colors.white,
+                                        color:
+                                            Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? Colors.white
+                                            : Colors.black87,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -1073,7 +1154,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                     IconButton(
                       icon: Icon(
                         _isEditing ? Icons.close : Icons.edit,
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                       ),
                       onPressed: () {
                         HapticFeedback.lightImpact();
@@ -1215,13 +1298,13 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                           ),
                           SizedBox(height: 24),
 
-                          // Logout Button Section
-                          _buildSectionHeader(
-                            'Account',
-                            Icons.account_circle_outlined,
-                          ),
-                          SizedBox(height: 12),
-                          _buildLogoutCard(),
+                          // // Logout Button Section
+                          // _buildSectionHeader(
+                          //   'Account',
+                          //   Icons.account_circle_outlined,
+                          // ),
+                          // SizedBox(height: 12),
+                          // _buildLogoutCard(),
                         ],
                       ),
                     ),

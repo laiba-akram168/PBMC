@@ -111,7 +111,7 @@
 //   @override
 //   Widget build(BuildContext context) {
 //     return Scaffold(
-//       backgroundColor: PBMCTheme.cardColor,
+//       backgroundColor: Theme.of(context).brightness == Brightness.dark ? PBMCTheme.cardColor : Colors.white,
 //       body: PBMCTheme.buildBackground(
 //         child: SingleChildScrollView(
 //           physics: const BouncingScrollPhysics(),
@@ -125,13 +125,13 @@
 //                     textAlign: TextAlign.center,
 //                     style: GoogleFonts.greatVibes(
 //                       fontSize: 64.sp,
-//                       color: Colors.white,
+//                       color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //                     )),
 //                 SizedBox(height: 8.h),
 //                 Text('Welcome Back',
 //                     textAlign: TextAlign.center,
 //                     style: GoogleFonts.poppins(
-//                       color: Colors.white,
+//                       color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //                       fontSize: 18.sp,
 //                       fontWeight: FontWeight.w500,
 //                     )),
@@ -146,11 +146,11 @@
 //                       value: _rememberMe,
 //                       onChanged: (value) => setState(() => _rememberMe = value ?? false),
 //                       activeColor: const Color(0xFF8B6BB1),
-//                       checkColor: Colors.white,
+//                       checkcolor: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
 //                     ),
 //                     Text("Remember me",
-//                         style: GoogleFonts.poppins(color: Colors.white, fontSize: 14.sp)),
+//                         style: GoogleFonts.poppins(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87, fontSize: 14.sp)),
 //                     const Spacer(),
 //                     GestureDetector(
 //                       onTap: _navigateToForgotPassword,
@@ -178,11 +178,11 @@
 //                       height: 24.h,
 //                       child: const CircularProgressIndicator(
 //                         strokeWidth: 3,
-//                         color: Colors.white,
+//                         color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //                       ))
 //                       : Text("SIGN IN",
 //                       style: GoogleFonts.poppins(
-//                         color: Colors.white,
+//                         color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //                         fontSize: 16.sp,
 //                         fontWeight: FontWeight.bold,
 //                       )),
@@ -211,7 +211,7 @@
 //                   mainAxisAlignment: MainAxisAlignment.center,
 //                   children: [
 //                     Text("Don't have an account?",
-//                         style: GoogleFonts.poppins(color: Colors.white, fontSize: 14.sp)),
+//                         style: GoogleFonts.poppins(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87, fontSize: 14.sp)),
 //                     SizedBox(width: 4.w),
 //                     GestureDetector(
 //                       onTap: () => Navigator.push(
@@ -244,7 +244,7 @@
 //       decoration: InputDecoration(
 //         hintText: "Email address",
 //         filled: true,
-//         fillColor: Colors.white,
+//         fillcolor: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
 //         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
 //       ),
@@ -264,7 +264,7 @@
 //       decoration: InputDecoration(
 //         hintText: "Password",
 //         filled: true,
-//         fillColor: Colors.white,
+//         fillcolor: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //         suffixIcon: IconButton(
 //           icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: Colors.grey),
 //           onPressed: () => setState(() => _obscureText = !_obscureText),
@@ -288,7 +288,7 @@
 //         width: 48.w,
 //         height: 48.h,
 //         decoration: BoxDecoration(
-//           color: Colors.white,
+//           color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
 //           borderRadius: BorderRadius.circular(24.r),
 //         ),
 //         child: Icon(icon, color: color, size: 24.sp),
@@ -369,6 +369,13 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      // Check if email is verified
+      if (!user.emailVerified) {
+        _showEmailVerificationDialog(user);
+        await FirebaseAuth.instance.signOut();
+        return;
+      }
+
       // Save remember me preferences
       final prefs = await SharedPreferences.getInstance();
       if (_rememberMe) {
@@ -424,6 +431,95 @@ class _LoginScreenState extends State<LoginScreen> {
         content: Text(message),
         backgroundColor: Colors.red,
         behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _showEmailVerificationDialog(User user) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? PBMCTheme.cardColor
+            : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Row(
+          children: [
+            Icon(
+              Icons.email_outlined,
+              color: const Color(0xFF8B6BB1),
+              size: 24.sp,
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                'Email Not Verified',
+                style: GoogleFonts.poppins(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.white
+                      : Colors.black87,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Please verify your email address (${user.email}) before logging in. Check your inbox for the verification link.',
+          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14.sp),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'OK',
+              style: GoogleFonts.poppins(
+                color: Colors.white70,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await user.sendEmailVerification();
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Verification email sent! Please check your inbox.',
+                      style: GoogleFonts.poppins(),
+                    ),
+                    backgroundColor: Colors.green,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              } catch (e) {
+                Navigator.pop(context);
+                _showErrorSnackbar('Failed to send verification email: $e');
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8B6BB1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              'Resend Email',
+              style: GoogleFonts.poppins(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -684,7 +780,9 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? PBMCTheme.cardColor
+          : Colors.white,
       body: PBMCTheme.buildBackground(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -701,7 +799,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.greatVibes(
                     fontSize: 56.sp,
-                    color: Colors.white,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -710,7 +810,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Welcome Back',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
                     fontSize: 24.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -745,7 +847,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         onChanged: (value) =>
                             setState(() => _rememberMe = value ?? false),
                         activeColor: const Color(0xFF8B6BB1),
-                        checkColor: Colors.white,
+                        checkColor:
+                            Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                         side: BorderSide(color: Colors.white.withOpacity(0.7)),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
@@ -757,7 +862,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       "Remember me",
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w500,
                       ),
@@ -795,15 +902,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? SizedBox(
                             width: 20.w,
                             height: 20.h,
-                            child: const CircularProgressIndicator(
+                            child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black87,
                             ),
                           )
                         : Text(
                             "Sign In",
                             style: GoogleFonts.poppins(
-                              color: Colors.white,
+                              color:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : Colors.black87,
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w600,
                             ),
@@ -849,21 +964,27 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: FontAwesomeIcons.google,
                       label: 'Continue with Google',
                       onPressed: _isLoading ? null : _signInWithGoogle,
-                      color: Colors.white,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
                     ),
                     SizedBox(height: 12.h),
                     _buildSocialButton(
                       icon: FontAwesomeIcons.facebook,
                       label: 'Continue with Facebook',
                       onPressed: _isLoading ? null : _signInWithFacebook,
-                      color: Colors.white,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
                     ),
                     SizedBox(height: 12.h),
                     _buildSocialButton(
                       icon: FontAwesomeIcons.phone,
                       label: 'Continue with Phone',
                       onPressed: _isLoading ? null : _signInWithPhone,
-                      color: Colors.white,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
                     ),
                   ],
                 ),
@@ -876,7 +997,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       "Don't have an account?",
                       style: GoogleFonts.poppins(
-                        color: Colors.white,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : Colors.black87,
                         fontSize: 14.sp,
                       ),
                     ),
@@ -913,7 +1036,9 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           "Email",
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
             fontSize: 14.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -921,7 +1046,9 @@ class _LoginScreenState extends State<LoginScreen> {
         SizedBox(height: 8.h),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
             borderRadius: BorderRadius.circular(8.r),
             boxShadow: [
               BoxShadow(
@@ -937,7 +1064,9 @@ class _LoginScreenState extends State<LoginScreen> {
             style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15.sp),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : const Color.fromARGB(221, 252, 252, 252),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -991,7 +1120,9 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           "Password",
           style: GoogleFonts.poppins(
-            color: Colors.white,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
             fontSize: 14.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -999,7 +1130,9 @@ class _LoginScreenState extends State<LoginScreen> {
         SizedBox(height: 8.h),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
             borderRadius: BorderRadius.circular(8.r),
             boxShadow: [
               BoxShadow(
@@ -1015,7 +1148,9 @@ class _LoginScreenState extends State<LoginScreen> {
             style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15.sp),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.white,
+              fillColor: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : const Color.fromARGB(221, 252, 252, 252),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,

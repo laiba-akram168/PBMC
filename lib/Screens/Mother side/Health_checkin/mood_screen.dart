@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -30,7 +33,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     "I've been able to cope with daily tasks",
     "I've had support when needed",
     "I've felt anxious or worried", // negative
-    "I've had troubling thoughts" // negative
+    "I've had troubling thoughts", // negative
   ];
 
   final List<Map<String, dynamic>> moodOptions = [
@@ -38,31 +41,31 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       'emoji': '😊',
       'label': 'Happy',
       'color': Colors.green,
-      'icon': Icons.emoji_emotions
+      'icon': Icons.emoji_emotions,
     },
     {
       'emoji': '😌',
       'label': 'Okay',
       'color': Colors.lightGreen,
-      'icon': Icons.thumb_up
+      'icon': Icons.thumb_up,
     },
     {
       'emoji': '😐',
       'label': 'Neutral',
       'color': Colors.amber,
-      'icon': Icons.remove_circle_outline
+      'icon': Icons.remove_circle_outline,
     },
     {
       'emoji': '😔',
       'label': 'Sad',
       'color': Colors.blue,
-      'icon': Icons.sentiment_dissatisfied
+      'icon': Icons.sentiment_dissatisfied,
     },
     {
       'emoji': '😥',
       'label': 'Anxious',
       'color': Colors.purple,
-      'icon': Icons.psychology
+      'icon': Icons.psychology,
     },
   ];
 
@@ -70,20 +73,32 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
   void initState() {
     super.initState();
     _animationController = AnimationController(
-        vsync: this, duration: Duration(milliseconds: 1200));
+      vsync: this,
+      duration: Duration(milliseconds: 1200),
+    );
     _fadeAnimation = Tween(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController,
-          curve: Interval(0.0, 0.6, curve: Curves.easeInOut)),
+      CurvedAnimation(
+        parent: _animationController,
+        curve: Interval(0.0, 0.6, curve: Curves.easeInOut),
+      ),
     );
-    _slideAnimation =
-        Tween<Offset>(begin: Offset(0, 0.2), end: Offset.zero).animate(
-          CurvedAnimation(parent: _animationController,
-              curve: Interval(0.2, 1.0, curve: Curves.easeOutBack)),
+    _slideAnimation = Tween<Offset>(begin: Offset(0, 0.2), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Interval(0.2, 1.0, curve: Curves.easeOutBack),
+          ),
         );
-    _colorAnimation = ColorTween(
-        begin: Colors.transparent, end: Colors.blue.withOpacity(0.05)).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
+    _colorAnimation =
+        ColorTween(
+          begin: Colors.transparent,
+          end: Colors.blue.withOpacity(0.05),
+        ).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Curves.easeInOut,
+          ),
+        );
     _animationController.forward();
 
     _prefillToday();
@@ -102,14 +117,16 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _colorAnimation = ColorTween(
-      begin: Colors.transparent,
-      end: Theme
-          .of(context)
-          .primaryColor
-          .withOpacity(0.05),
-    ).animate(
-        CurvedAnimation(parent: _animationController, curve: Curves.easeInOut));
+    _colorAnimation =
+        ColorTween(
+          begin: Colors.transparent,
+          end: Theme.of(context).primaryColor.withOpacity(0.05),
+        ).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Curves.easeInOut,
+          ),
+        );
   }
 
   @override
@@ -131,7 +148,8 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         setState(() {
           selectedMood = (d['mood'] ?? '') as String?;
           final list = (d['ratings'] as List<dynamic>? ?? [])
-              .map((e) => (e as num?)?.toInt()).toList();
+              .map((e) => (e as num?)?.toInt())
+              .toList();
           if (list.length == 5) questionRatings = List<int?>.from(list);
           noteController.text = (d['notes'] ?? '') as String;
         });
@@ -150,11 +168,9 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
           content: Text('Please select your mood'),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          backgroundColor: Theme
-              .of(context)
-              .colorScheme
-              .error,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
       return;
@@ -168,13 +184,11 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       final user = _auth.currentUser;
       if (user == null) throw Exception('Please sign in first');
 
-      final todayMidnight = DateTime(DateTime
-          .now()
-          .year, DateTime
-          .now()
-          .month, DateTime
-          .now()
-          .day);
+      final todayMidnight = DateTime(
+        DateTime.now().year,
+        DateTime.now().month,
+        DateTime.now().day,
+      );
       final id = _todayId();
       final analytics = _computeScoreAndRisk();
 
@@ -196,18 +210,22 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
-            children: const [
-              Icon(Icons.check_circle, color: Colors.white),
+            children: [
+              Icon(
+                Icons.check_circle,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
               SizedBox(width: 8),
               Text('Mood and mental health data saved'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
-          backgroundColor: Theme
-              .of(context)
-              .primaryColor,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          backgroundColor: Theme.of(context).primaryColor,
           duration: Duration(seconds: 2),
         ),
       );
@@ -216,14 +234,22 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Row(children: [
-            const Icon(Icons.error_outline, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Save failed: ${e.toString()}')),
-          ]),
+          content: Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Save failed: ${e.toString()}')),
+            ],
+          ),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
+            borderRadius: BorderRadius.circular(10),
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -256,44 +282,52 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? PBMCTheme.cardColor
+            : Colors.white,
         title: Text(
-            'Mood & Mental Health', style: TextStyle(color: Colors.white)),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.insights),
-            onPressed: () {},
+          'Mood & Mental Health',
+          style: TextStyle(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
           ),
-        ],
+        ),
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white
+              : Colors.black87,
+        ),
+        actions: [IconButton(icon: Icon(Icons.insights), onPressed: () {})],
       ),
       body: PBMCTheme.buildBackground(
+        context: context,
         child: _loadingToday
             ? const Center(child: CircularProgressIndicator())
             : Container(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildMoodSection(theme, colors),
-                    SizedBox(height: 32),
-                    _buildQuestionnaireSection(theme),
-                    SizedBox(height: 24),
-                    _buildNotesSection(theme),
-                    SizedBox(height: 32),
-                    _buildActionButtons(theme, colors),
-                  ],
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildMoodSection(theme, colors),
+                          SizedBox(height: 32),
+                          _buildQuestionnaireSection(theme),
+                          SizedBox(height: 24),
+                          _buildNotesSection(theme),
+                          SizedBox(height: 32),
+                          _buildActionButtons(theme, colors),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -303,8 +337,14 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('How are you feeling today?',
-            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+        Text(
+          'How are you feeling today?',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
+          ),
+        ),
         SizedBox(height: 16),
         SizedBox(
           height: 120,
@@ -316,8 +356,11 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               return Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: _buildMoodOption(
-                  option['emoji'], option['label'], option['color'],
-                  option['icon'], theme,
+                  option['emoji'],
+                  option['label'],
+                  option['color'],
+                  option['icon'],
+                  theme,
                 ),
               );
             },
@@ -327,8 +370,13 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     );
   }
 
-  Widget _buildMoodOption(String emoji, String label, Color color,
-      IconData icon, ThemeData theme) {
+  Widget _buildMoodOption(
+    String emoji,
+    String label,
+    Color color,
+    IconData icon,
+    ThemeData theme,
+  ) {
     /* unchanged UI */
     final isSelected = selectedMood == label;
     return GestureDetector(
@@ -343,11 +391,15 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
           color: isSelected ? color.withOpacity(0.15) : theme.cardColor,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: isSelected ? color : theme.dividerColor, width: 2),
+            color: isSelected ? color : theme.dividerColor,
+            width: 2,
+          ),
           boxShadow: [
-            BoxShadow(color: theme.shadowColor.withOpacity(0.05),
-                blurRadius: 8,
-                offset: Offset(0, 4))
+            BoxShadow(
+              color: theme.shadowColor.withOpacity(0.05),
+              blurRadius: 8,
+              offset: Offset(0, 4),
+            ),
           ],
         ),
         child: Column(
@@ -359,19 +411,26 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
                 if (isSelected)
                   PulseAnimation(
                     child: Container(
-                      width: 50, height: 50,
-                      decoration: BoxDecoration(color: color.withOpacity(0.2),
-                          shape: BoxShape.circle),
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.2),
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
                 Text(emoji, style: TextStyle(fontSize: 32)),
-                if (!isSelected) Positioned(right: 0,
+                if (!isSelected)
+                  Positioned(
+                    right: 0,
                     top: 0,
-                    child: Icon(icon, size: 16, color: color)),
+                    child: Icon(icon, size: 16, color: color),
+                  ),
               ],
             ),
             SizedBox(height: 8),
-            Text(label,
+            Text(
+              label,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: isSelected ? color : theme.textTheme.bodyMedium?.color,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -388,15 +447,28 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Weekly Mental Health Check',
-            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+        Text(
+          'Weekly Mental Health Check',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
+          ),
+        ),
         SizedBox(height: 8),
         Text(
-            'Rate how you felt this week (1 = Strongly Disagree, 5 = Strongly Agree)',
-            style: TextStyle(color: Colors.white)),
+          'Rate how you felt this week (1 = Strongly Disagree, 5 = Strongly Agree)',
+          style: TextStyle(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
+          ),
+        ),
         SizedBox(height: 16),
         ...List.generate(
-            questions.length, (index) => _buildQuestionItem(index, theme)),
+          questions.length,
+          (index) => _buildQuestionItem(index, theme),
+        ),
       ],
     );
   }
@@ -410,8 +482,16 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(child: Text(
-                  questions[index], style: TextStyle(color: Colors.white))),
+              Expanded(
+                child: Text(
+                  questions[index],
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.white
+                        : Colors.black87,
+                  ),
+                ),
+              ),
               SizedBox(width: 8),
               SizedBox(
                 width: 180,
@@ -441,27 +521,31 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
           SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [1, 2, 3, 4, 5].map((num) =>
-                AnimatedContainer(
-                  duration: Duration(milliseconds: 200),
-                  padding: EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: num == (questionRatings[index] ?? 3) ? theme
-                        .primaryColor.withOpacity(0.1) : Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    num.toString(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: num == (questionRatings[index] ?? 3) ? theme
-                          .primaryColor : theme.textTheme.bodyMedium?.color,
-                      fontWeight: num == (questionRatings[index] ?? 3)
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+            children: [1, 2, 3, 4, 5]
+                .map(
+                  (num) => AnimatedContainer(
+                    duration: Duration(milliseconds: 200),
+                    padding: EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: num == (questionRatings[index] ?? 3)
+                          ? theme.primaryColor.withOpacity(0.1)
+                          : Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      num.toString(),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: num == (questionRatings[index] ?? 3)
+                            ? theme.primaryColor
+                            : theme.textTheme.bodyMedium?.color,
+                        fontWeight: num == (questionRatings[index] ?? 3)
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
                     ),
                   ),
-                ),
-            ).toList(),
+                )
+                .toList(),
           ),
         ],
       ),
@@ -473,8 +557,14 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Additional Notes (Optional)',
-            style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+        Text(
+          'Additional Notes (Optional)',
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
+          ),
+        ),
         SizedBox(height: 12),
         PBMCTheme.glassCard(
           padding: const EdgeInsets.all(16),
@@ -488,7 +578,11 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               contentPadding: EdgeInsets.zero,
               hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
             ),
-            style: TextStyle(color: Colors.white),
+            style: TextStyle(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black87,
+            ),
           ),
         ),
       ],
@@ -526,7 +620,13 @@ class AnimatedButton extends StatefulWidget {
   final Color? textColor;
   final IconData? icon;
 
-  const AnimatedButton({required this.child, required this.onTap, this.backgroundColor, this.textColor, this.icon});
+  const AnimatedButton({
+    required this.child,
+    required this.onTap,
+    this.backgroundColor,
+    this.textColor,
+    this.icon,
+  });
   @override
   _AnimatedButtonState createState() => _AnimatedButtonState();
 }
@@ -540,20 +640,38 @@ class _AnimatedButtonState extends State<AnimatedButton>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: Duration(milliseconds: 150));
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-    _elevationAnimation = Tween<double>(begin: 6, end: 2).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 0.95,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _elevationAnimation = Tween<double>(
+      begin: 6,
+      end: 2,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return GestureDetector(
-      onTapDown: (_) { HapticFeedback.lightImpact(); _controller.forward(); },
-      onTapUp: (_) { _controller.reverse(); widget.onTap(); },
+      onTapDown: (_) {
+        HapticFeedback.lightImpact();
+        _controller.forward();
+      },
+      onTapUp: (_) {
+        _controller.reverse();
+        widget.onTap();
+      },
       onTapCancel: () => _controller.reverse(),
       child: ScaleTransition(
         scale: _scaleAnimation,
@@ -565,14 +683,26 @@ class _AnimatedButtonState extends State<AnimatedButton>
               decoration: BoxDecoration(
                 color: widget.backgroundColor ?? theme.primaryColor,
                 borderRadius: BorderRadius.circular(12),
-                boxShadow: [BoxShadow(color: theme.shadowColor.withOpacity(0.1), blurRadius: _elevationAnimation.value, offset: Offset(0, _elevationAnimation.value))],
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.shadowColor.withOpacity(0.1),
+                    blurRadius: _elevationAnimation.value,
+                    offset: Offset(0, _elevationAnimation.value),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (widget.icon != null) Icon(widget.icon, size: 20, color: widget.textColor),
+                  if (widget.icon != null)
+                    Icon(widget.icon, size: 20, color: widget.textColor),
                   if (widget.icon != null) SizedBox(width: 8),
-                  DefaultTextStyle(style: theme.textTheme.labelLarge!.copyWith(color: widget.textColor), child: widget.child),
+                  DefaultTextStyle(
+                    style: theme.textTheme.labelLarge!.copyWith(
+                      color: widget.textColor,
+                    ),
+                    child: widget.child,
+                  ),
                 ],
               ),
             );
@@ -586,7 +716,10 @@ class _AnimatedButtonState extends State<AnimatedButton>
 class PulseAnimation extends StatefulWidget {
   final Widget child;
   final Duration duration;
-  const PulseAnimation({required this.child, this.duration = const Duration(milliseconds: 1500)});
+  const PulseAnimation({
+    required this.child,
+    this.duration = const Duration(milliseconds: 1500),
+  });
   @override
   _PulseAnimationState createState() => _PulseAnimationState();
 }
@@ -600,13 +733,23 @@ class _PulseAnimationState extends State<PulseAnimation>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)..repeat(reverse: true);
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-    _opacityAnimation = Tween<double>(begin: 0.6, end: 0.0).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    _controller = AnimationController(vsync: this, duration: widget.duration)
+      ..repeat(reverse: true);
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.2,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _opacityAnimation = Tween<double>(
+      begin: 0.6,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
   }
 
   @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

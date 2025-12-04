@@ -61,10 +61,7 @@ class PBMCTheme {
   static const LinearGradient shineGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0x44FFFFFF),
-      Color(0x00FFFFFF),
-    ],
+    colors: [Color(0x44FFFFFF), Color(0x00FFFFFF)],
   );
 
   // Text Styles
@@ -194,17 +191,132 @@ class PBMCTheme {
     );
   }
 
+  // Dark Theme
+  static ThemeData get darkThemeData {
+    return ThemeData(
+      brightness: Brightness.dark,
+      primaryColor: primaryColor,
+      colorScheme: const ColorScheme.dark(
+        primary: primaryColor,
+        secondary: secondaryColor,
+        surface: cardColor,
+        background: scaffoldBackground,
+        error: errorColor,
+      ),
+      scaffoldBackgroundColor: scaffoldBackground,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: textPrimary,
+        ),
+      ),
+      textTheme: const TextTheme(
+        displayLarge: displayLarge,
+        displayMedium: displayMedium,
+        headlineMedium: headlineMedium,
+        titleLarge: titleLarge,
+        bodyLarge: bodyLarge,
+        bodyMedium: bodyMedium,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: dividerColor,
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
+
+  // Light Theme
+  static ThemeData get lightThemeData {
+    return ThemeData(
+      brightness: Brightness.light,
+      primaryColor: primaryColor,
+      colorScheme: const ColorScheme.light(
+        primary: primaryColor,
+        secondary: secondaryColor,
+        surface: Color(0xFFFFFFFF),
+        background: Color(0xFFF5F5F5),
+        error: errorColor,
+      ),
+      scaffoldBackgroundColor: const Color(0xFFF5F5F5),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: primaryColor),
+        titleTextStyle: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF2A1E33),
+        ),
+      ),
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF2A1E33),
+          letterSpacing: -0.5,
+        ),
+        displayMedium: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF2A1E33),
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF2A1E33),
+        ),
+        titleLarge: TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF2A1E33),
+        ),
+        bodyLarge: TextStyle(fontSize: 16, color: Color(0xFF2A1E33)),
+        bodyMedium: TextStyle(fontSize: 14, color: Color(0xFF666666)),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: Color(0xFFE0E0E0),
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
+
   // Enhanced Background with Image Support
   static Widget buildBackground({
     required Widget child,
     bool withDecorations = true,
     bool withSafeArea = true,
     bool useBackgroundImage = true,
+    BuildContext? context,
   }) {
+    // Determine if we're in dark mode
+    final isDark = context != null
+        ? Theme.of(context).brightness == Brightness.dark
+        : true;
+
+    final bgGradient = isDark
+        ? backgroundGradient
+        : const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF5F5F5), Color(0xFFFFFFFF)],
+          );
+
+    final overlayColor = isDark
+        ? scaffoldBackground.withOpacity(0.7)
+        : const Color(0xFFF5F5F5).withOpacity(0.5);
+
     return Stack(
       children: [
         // Background Image Layer (if enabled)
-        if (useBackgroundImage)
+        if (useBackgroundImage && isDark)
           Positioned.fill(
             child: Image.asset(
               'android/app/src/main/res/drawable/background.png',
@@ -212,7 +324,7 @@ class PBMCTheme {
               errorBuilder: (context, error, stackTrace) {
                 // Fallback to gradient if image not found
                 return Container(
-                  decoration: const BoxDecoration(gradient: backgroundGradient),
+                  decoration: BoxDecoration(gradient: bgGradient),
                 );
               },
             ),
@@ -220,22 +332,17 @@ class PBMCTheme {
         else
           // Fallback gradient background
           Positioned.fill(
-            child: Container(
-              decoration: const BoxDecoration(gradient: backgroundGradient),
-            ),
+            child: Container(decoration: BoxDecoration(gradient: bgGradient)),
           ),
 
-        // Dark overlay for better readability
+        // Overlay for better readability
         Positioned.fill(
           child: Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-                  scaffoldBackground.withOpacity(0.7),
-                  scaffoldBackground.withOpacity(0.85),
-                ],
+                colors: [overlayColor, scaffoldBackground.withOpacity(0.85)],
               ),
             ),
           ),
@@ -293,7 +400,18 @@ class PBMCTheme {
     BorderRadius? borderRadius,
     Color? backgroundColor,
     double blur = 10,
+    BuildContext? context,
   }) {
+    // Determine if we're in dark mode
+    final isDark = context != null
+        ? Theme.of(context).brightness == Brightness.dark
+        : true;
+
+    final cardBgColor =
+        backgroundColor ?? (isDark ? glassColor : const Color(0x11000000));
+
+    final borderColor = isDark ? glassBorder : const Color(0x22000000);
+
     return Container(
       margin: margin,
       child: ClipRRect(
@@ -303,15 +421,12 @@ class PBMCTheme {
           child: Container(
             padding: padding ?? const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: backgroundColor ?? glassColor,
+              color: cardBgColor,
               borderRadius: borderRadius ?? mediumRadius,
-              border: Border.all(
-                color: glassBorder,
-                width: 1,
-              ),
+              border: Border.all(color: borderColor, width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: (isDark ? Colors.black : Colors.grey).withOpacity(0.1),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -338,10 +453,7 @@ class PBMCTheme {
       decoration: BoxDecoration(
         gradient: gradient ?? cardGradient,
         borderRadius: borderRadius ?? mediumRadius,
-        border: Border.all(
-          color: primaryLight.withOpacity(0.2),
-          width: 1,
-        ),
+        border: Border.all(color: primaryLight.withOpacity(0.2), width: 1),
         boxShadow: [
           BoxShadow(
             color: primaryDark.withOpacity(0.3),
@@ -393,12 +505,12 @@ class PBMCTheme {
           onTap: isLoading ? null : onPressed,
           borderRadius: borderRadius ?? mediumRadius,
           child: Container(
-            padding: padding ?? const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding:
+                padding ??
+                const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             decoration: BoxDecoration(
               gradient: backgroundColor != null
-                  ? LinearGradient(
-                      colors: [backgroundColor, backgroundColor],
-                    )
+                  ? LinearGradient(colors: [backgroundColor, backgroundColor])
                   : primaryGradient,
               borderRadius: borderRadius ?? mediumRadius,
               boxShadow: [
@@ -443,16 +555,10 @@ class PBMCTheme {
   }
 
   // Shimmer Loading Effect
-  static Widget shimmerLoading({
-    required Widget child,
-    bool isLoading = true,
-  }) {
+  static Widget shimmerLoading({required Widget child, bool isLoading = true}) {
     if (!isLoading) return child;
 
-    return AnimatedContainer(
-      duration: slowAnimation,
-      child: child,
-    );
+    return AnimatedContainer(duration: slowAnimation, child: child);
   }
 
   // Fade In Animation
@@ -465,10 +571,7 @@ class PBMCTheme {
       tween: Tween(begin: 0.0, end: 1.0),
       duration: duration ?? normalAnimation,
       builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: child,
-        );
+        return Opacity(opacity: value, child: child);
       },
       child: child,
     );

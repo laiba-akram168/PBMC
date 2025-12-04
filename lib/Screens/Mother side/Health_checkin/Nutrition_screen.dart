@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
+import '../../../core/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
@@ -14,7 +17,6 @@ class SleepMealsFluidsScreen extends StatefulWidget {
 
 class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
     with TickerProviderStateMixin {
-
   double _sleepHours = 7.0;
   int _waterGlasses = 8;
   final Map<String, bool> _meals = {
@@ -80,15 +82,13 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       ),
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.2),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _screenAnimationController,
-        curve: const Interval(0.2, 1.0, curve: Curves.elasticOut),
-      ),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _screenAnimationController,
+            curve: const Interval(0.2, 1.0, curve: Curves.elasticOut),
+          ),
+        );
 
     _sleepScaleAnimation = Tween(begin: 0.98, end: 1.02).animate(
       CurvedAnimation(
@@ -137,12 +137,14 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       }
 
       final id = _todayDocId(DateTime.now());
-      final doc =
-      await _userWellnessColl(user.uid).doc(id).get(const GetOptions());
+      final doc = await _userWellnessColl(
+        user.uid,
+      ).doc(id).get(const GetOptions());
       if (doc.exists) {
         final d = doc.data()!;
-        final Map<String, bool> mealsMap =
-        Map<String, bool>.from(d['meals'] ?? {});
+        final Map<String, bool> mealsMap = Map<String, bool>.from(
+          d['meals'] ?? {},
+        );
         setState(() {
           _sleepHours = (d['sleepHours'] ?? 0).toDouble();
           _waterGlasses = (d['waterGlasses'] ?? 0) as int;
@@ -199,10 +201,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         if (snap.exists) {
           txn.update(ref, base);
         } else {
-          txn.set(ref, {
-            ...base,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+          txn.set(ref, {...base, 'createdAt': FieldValue.serverTimestamp()});
         }
       });
 
@@ -210,14 +209,21 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
-            children: const [
-              Icon(Icons.check_circle, color: Colors.white),
+            children: [
+              Icon(
+                Icons.check_circle,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
               SizedBox(width: 12),
               Text('Wellness data saved successfully!'),
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: Theme.of(context).colorScheme.primary,
           duration: const Duration(seconds: 2),
           elevation: 6,
@@ -231,13 +237,20 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.error_outline, color: Colors.white),
+              Icon(
+                Icons.error_outline,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black87,
+              ),
               const SizedBox(width: 12),
               Expanded(child: Text('Save failed: ${e.toString()}')),
             ],
           ),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: Colors.redAccent,
           duration: const Duration(seconds: 3),
           elevation: 6,
@@ -260,35 +273,38 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       appBar: AppBar(
         title: const Text('Daily Wellness'),
         elevation: 0,
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? PBMCTheme.cardColor
+            : Colors.white,
         foregroundColor: PBMCTheme.accentColor,
       ),
       body: PBMCTheme.buildBackground(
+        context: context,
         child: _loadingToday
             ? const Center(child: CircularProgressIndicator())
             : Container(
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: SlideTransition(
-              position: _slideAnimation,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildAnimatedSleepSection(theme, colors),
-                    const SizedBox(height: 24),
-                    _buildAnimatedWaterSection(theme, colors),
-                    const SizedBox(height: 24),
-                    _buildAnimatedMealsSection(theme, colors),
-                    const SizedBox(height: 32),
-                    _buildAnimatedSaveButton(theme, colors),
-                  ],
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildAnimatedSleepSection(theme, colors),
+                          const SizedBox(height: 24),
+                          _buildAnimatedWaterSection(theme, colors),
+                          const SizedBox(height: 24),
+                          _buildAnimatedMealsSection(theme, colors),
+                          const SizedBox(height: 32),
+                          _buildAnimatedSaveButton(theme, colors),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -312,8 +328,11 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.bedtime_outlined,
-                          color: PBMCTheme.accentColor, size: 28),
+                      Icon(
+                        Icons.bedtime_outlined,
+                        color: PBMCTheme.accentColor,
+                        size: 28,
+                      ),
                       const SizedBox(width: 12),
                       Text(
                         '${_sleepHours.toStringAsFixed(1)} hours',
@@ -381,10 +400,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      PBMCTheme.primaryColor,
-                      PBMCTheme.cardColor,
-                    ],
+                    colors: [PBMCTheme.primaryColor, PBMCTheme.cardColor],
                   ),
                 ),
                 child: Padding(
@@ -394,8 +410,11 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.water_drop_outlined,
-                              color: PBMCTheme.accentColor, size: 28),
+                          Icon(
+                            Icons.water_drop_outlined,
+                            color: PBMCTheme.accentColor,
+                            size: 28,
+                          ),
                           const SizedBox(width: 12),
                           Text(
                             '$_waterGlasses glasses',
@@ -426,7 +445,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                             spacing: 4,
                             children: List.generate(
                               10,
-                                  (index) => AnimatedSwitcher(
+                              (index) => AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 300),
                                 transitionBuilder: (child, animation) {
                                   return ScaleTransition(
@@ -532,7 +551,9 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 12),
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                         child: Row(
                           children: [
                             AnimatedSwitcher(
@@ -542,8 +563,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                                 value
                                     ? Icons.check_circle_outlined
                                     : Icons.radio_button_unchecked,
-                                color:
-                                value ? colors.primary : Colors.white,
+                                color: value ? colors.primary : Colors.white,
                                 size: 28,
                               ),
                             ),
@@ -552,7 +572,11 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                               key,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w500,
-                                color: Colors.white,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black87,
                               ),
                             ),
                             const Spacer(),
@@ -579,10 +603,12 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
   Widget _buildAnimatedSaveButton(ThemeData theme, ColorScheme colors) {
     return Center(
       child: ElevatedButton(
-        onPressed: _saving ? null : () {
-          HapticFeedback.mediumImpact();
-          _saveData();
-        },
+        onPressed: _saving
+            ? null
+            : () {
+                HapticFeedback.mediumImpact();
+                _saveData();
+              },
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
@@ -629,13 +655,21 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       padding: const EdgeInsets.only(bottom: 12, left: 8),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white, size: 24),
+          Icon(
+            icon,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white
+                : Colors.black87,
+            size: 24,
+          ),
           const SizedBox(width: 12),
           Text(
             title,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black87,
             ),
           ),
         ],
