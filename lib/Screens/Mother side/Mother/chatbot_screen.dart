@@ -41,7 +41,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
 
     // Initialize Gemini
     _model = GenerativeModel(
-      model: 'gemini-pro',
+      model: 'gemini-1.5-flash-latest',
       apiKey: ApiConstants.geminiApiKey,
       safetySettings: [
         SafetySetting(HarmCategory.harassment, HarmBlockThreshold.medium),
@@ -102,7 +102,9 @@ class _PpdChatScreenState extends State<PpdChatScreen>
 
     try {
       // Send message to Gemini API
+      debugPrint('📤 Sending to Gemini: $text');
       final response = await _chat.sendMessage(Content.text(text));
+      debugPrint('📥 Gemini response received');
       final botResponse =
           response.text ?? "I'm here to help. Could you please rephrase that?";
 
@@ -113,22 +115,110 @@ class _PpdChatScreenState extends State<PpdChatScreen>
         });
         _scrollToBottom();
       }
-    } catch (e) {
-      // Handle errors gracefully
+    } catch (e, stackTrace) {
+      // Handle errors gracefully with detailed logging
+      debugPrint('❌ Gemini API Error: $e');
+      debugPrint('Stack trace: $stackTrace');
+
+      // Provide helpful fallback response based on user message
+      String fallbackResponse = _getFallbackResponse(text);
+
       if (mounted) {
         setState(() {
-          _messages.add({
-            'text':
-                "I'm having trouble connecting right now. Please try again in a moment. "
-                "If you need immediate help, please contact a crisis hotline. 💜",
-            'isBot': true,
-          });
+          _messages.add({'text': fallbackResponse, 'isBot': true});
           _isTyping = false;
         });
         _scrollToBottom();
       }
-      debugPrint('Gemini API Error: $e');
     }
+  }
+
+  String _getFallbackResponse(String userMessage) {
+    final lowerMessage = userMessage.toLowerCase();
+
+    // Crisis keywords
+    if (lowerMessage.contains('suicide') ||
+        lowerMessage.contains('kill myself') ||
+        lowerMessage.contains('end it all') ||
+        lowerMessage.contains('want to die')) {
+      return "I'm very concerned about what you're sharing. Please reach out for immediate help:\n\n"
+          "🆘 National Suicide Prevention Lifeline: 988\n"
+          "🆘 Crisis Text Line: Text HOME to 741741\n\n"
+          "You are not alone, and help is available 24/7. Please contact emergency services if you're in immediate danger. 💜";
+    }
+
+    // Feeling low/depressed
+    if (lowerMessage.contains('low') ||
+        lowerMessage.contains('depressed') ||
+        lowerMessage.contains('sad') ||
+        lowerMessage.contains('hopeless')) {
+      return "I hear you, and I'm so sorry you're feeling this way. 💜 What you're experiencing is valid, and many mothers go through this.\n\n"
+          "Here are some things that might help:\n"
+          "• Reach out to someone you trust\n"
+          "• Try to rest when possible\n"
+          "• Remember: This is temporary, and you're doing better than you think\n\n"
+          "Would you like to talk more about what you're feeling?";
+    }
+
+    // Anxiety/overwhelmed
+    if (lowerMessage.contains('anxious') ||
+        lowerMessage.contains('anxiety') ||
+        lowerMessage.contains('overwhelm') ||
+        lowerMessage.contains('stressed')) {
+      return "Feeling overwhelmed is so common with PPD. You're not alone in this. 🌸\n\n"
+          "Try these grounding techniques:\n"
+          "• Take 3 deep breaths: In for 4, hold for 4, out for 6\n"
+          "• Name 5 things you can see, 4 you can touch, 3 you can hear\n"
+          "• It's okay to ask for help - you don't have to do this alone\n\n"
+          "What feels most overwhelming right now?";
+    }
+
+    // Sleep issues
+    if (lowerMessage.contains('sleep') ||
+        lowerMessage.contains('tired') ||
+        lowerMessage.contains('exhausted')) {
+      return "Sleep deprivation is incredibly hard, especially with PPD. 😔\n\n"
+          "Some suggestions:\n"
+          "• Accept help from family/friends for night duties\n"
+          "• Try to nap when baby sleeps\n"
+          "• Create a calming bedtime routine\n"
+          "• Talk to your doctor if insomnia persists\n\n"
+          "Remember: Your well-being matters just as much as your baby's. 💜";
+    }
+
+    // Bonding issues
+    if (lowerMessage.contains('bond') ||
+        lowerMessage.contains('connect') ||
+        lowerMessage.contains('love my baby')) {
+      return "Many mothers worry about bonding, and it's more common than you think. 💕\n\n"
+          "Bonding takes time, and PPD can make it harder. This doesn't make you a bad mother!\n\n"
+          "Tips to help:\n"
+          "• Skin-to-skin contact\n"
+          "• Talk or sing to your baby\n"
+          "• Focus on small moments of connection\n"
+          "• Be patient with yourself - bonding can develop gradually\n\n"
+          "Your feelings are valid, and this will get better. 🌸";
+    }
+
+    // General support/greeting
+    if (lowerMessage.contains('help') ||
+        lowerMessage.contains('hello') ||
+        lowerMessage.contains('hi') ||
+        lowerMessage.length < 20) {
+      return "Thank you for reaching out. I'm here to support you through PPD. 🌸\n\n"
+          "You can talk to me about:\n"
+          "• How you're feeling emotionally\n"
+          "• Coping strategies\n"
+          "• Sleep and self-care\n"
+          "• Bonding concerns\n"
+          "• When to seek professional help\n\n"
+          "What's on your mind today?";
+    }
+
+    // Default supportive response
+    return "Thank you for sharing with me. I want you to know that what you're feeling is valid, and you're not alone. 💜\n\n"
+        "Many mothers experience PPD, and it's important to be gentle with yourself. Would you like to talk more about what you're experiencing?\n\n"
+        "I'm here to listen and support you. If you need professional help, please don't hesitate to reach out to your healthcare provider.";
   }
 
   void _scrollToBottom() {

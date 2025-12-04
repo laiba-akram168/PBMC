@@ -73,6 +73,7 @@ export default function DashboardOverview() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [activeUsers, setActiveUsers] = useState(0);
   const [doctors, setDoctors] = useState(0);
+  const [pendingDoctors, setPendingDoctors] = useState(0);
   const [caretakers, setCaretakers] = useState(0);
   const [mothers, setMothers] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -347,6 +348,13 @@ export default function DashboardOverview() {
         doctorsCount = doctorsSnapshot.size
         console.log('Doctors found:', doctorsCount)
 
+        // Count pending doctors
+        const pendingDoctorsSnapshot = doctorsSnapshot.docs.filter(
+          doc => doc.data().approvalStatus === 'pending'
+        )
+        setPendingDoctors(pendingDoctorsSnapshot.length)
+        console.log('Pending doctors:', pendingDoctorsSnapshot.length)
+
         // Count active doctors and validate their data
         doctorsSnapshot.docs.forEach(doc => {
           const data = doc.data()
@@ -467,7 +475,7 @@ export default function DashboardOverview() {
     { label: "Active", value: activeUsers, change: "Currently active users", status: "positive" },
     { label: "Mothers", value: mothers, change: "Registered mothers", status: "positive" },
     { label: "Doctors", value: doctors, change: "Registered doctors", status: "positive" },
-    { label: "Caretakers", value: caretakers, change: "Available caretakers", status: "positive" }
+    { label: "Pending Doctors", value: pendingDoctors, change: "Awaiting approval", status: "warning" }
   ]
 
   const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981"]
@@ -480,9 +488,9 @@ export default function DashboardOverview() {
           const colors = [
             'text-blue-500',   // Total Users
             'text-green-500',  // Active
-            'text-purple-500', // Doctors
-            'text-pink-500',   // Caretakers
-            'text-orange-500'  // Vendors
+            'text-purple-500', // Mothers
+            'text-orange-500', // Doctors
+            'text-yellow-500'  // Pending Doctors
           ]
           return (
             <Card key={stat.label} className="bg-card border-border">

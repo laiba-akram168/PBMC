@@ -6,8 +6,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:pbmc/Screens/Navigation/doctorNavBar.dart';
-import 'package:pbmc/Screens/Navigation/p_docNavbar.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../constants/pbmc_theme.dart';
 import 'login.dart';
@@ -28,6 +26,7 @@ class _SpecialistRegistrationScreenState
   bool _confirmPasswordVisible = false;
   bool _isLoading = false;
   String? _selectedSpecialty;
+  String _selectedCountryCode = '+92'; // Default Pakistan
 
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -115,7 +114,7 @@ class _SpecialistRegistrationScreenState
     setState(() => _isLoading = true);
 
     try {
-      // 1) Create Firebase account
+      // 1) Create Firebase account (without email verification yet)
       final credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(
             email: _emailController.text.trim(),
@@ -124,10 +123,7 @@ class _SpecialistRegistrationScreenState
       final user = credential.user;
       if (user == null) throw Exception('Signup failed');
 
-      // 2) Send email verification
-      await user.sendEmailVerification();
-
-      // 3) Prepare file name (same style as recovery plan)
+      // 2) Prepare file name (same style as recovery plan)
       final uuid = const Uuid().v4();
       final safeFileName = 'cert_${uuid}_$_fileName';
 
@@ -151,7 +147,6 @@ class _SpecialistRegistrationScreenState
         ),
       );
 
-      // 4) ✅ Cloudinary Upload (raw type for any file)
       final uri = Uri.parse(
         'https://api.cloudinary.com/v1_1/$_cloudName/raw/upload',
       );
@@ -184,17 +179,19 @@ class _SpecialistRegistrationScreenState
         throw Exception('Upload succeeded but secure_url missing.');
       }
 
-      // 5) Save profile to Firestore
+      // 4) Save profile to Firestore with pending approval status
       await FirebaseFirestore.instance.collection('Doctors').doc(user.uid).set({
         'uid': user.uid,
         'name': _nameController.text.trim(),
         'email': _emailController.text.trim(),
-        'phone': _phoneController.text.trim(),
+        'phone': '$_selectedCountryCode${_phoneController.text.trim()}',
         'experience': _experienceController.text.trim(),
         'specialty': _selectedSpecialty,
         'certificateUrl': certificateUrl,
         'role': 'doctor',
         'isVerified': false,
+        'isApproved': false, // Waiting for admin approval
+        'approvalStatus': 'pending', // pending, approved, rejected
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
         'certificateFileName': _fileName,
@@ -203,15 +200,15 @@ class _SpecialistRegistrationScreenState
 
       Navigator.of(context).pop(); // close loading
 
-      // ✅ Success Snackbar (same fancy style)
+      // ✅ Success Snackbar - Updated message for admin approval
       final successSnackBar = SnackBar(
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                PBMCTheme.successColor.withOpacity(0.95),
-                PBMCTheme.successColor.withOpacity(0.85),
+                PBMCTheme.primaryColor.withOpacity(0.95),
+                PBMCTheme.primaryLight.withOpacity(0.85),
               ],
             ),
             borderRadius: BorderRadius.circular(16),
@@ -227,7 +224,7 @@ class _SpecialistRegistrationScreenState
           child: Row(
             children: [
               const Icon(
-                Icons.check_circle_rounded,
+                Icons.pending_actions_rounded,
                 color: Colors.white,
                 size: 28,
               ),
@@ -238,7 +235,7 @@ class _SpecialistRegistrationScreenState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Registration Successful!',
+                      'Registration Submitted!',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -247,7 +244,7 @@ class _SpecialistRegistrationScreenState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Verification email sent. Please verify to continue.',
+                      'Your application is pending admin approval. You\'ll receive a verification email once approved.',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.9),
                         fontSize: 14,
@@ -277,7 +274,7 @@ class _SpecialistRegistrationScreenState
           right: 20,
         ),
         padding: EdgeInsets.zero,
-        duration: const Duration(seconds: 4),
+        duration: const Duration(seconds: 5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         clipBehavior: Clip.antiAlias,
       );
@@ -295,8 +292,8 @@ class _SpecialistRegistrationScreenState
         _fileName = null;
       });
 
-      // 🚫 DO NOT navigate yet — wait for email verification
-      _showEmailVerificationDialog(user);
+      // Show pending approval dialog
+      _showPendingApprovalDialog();
     } catch (e) {
       // Ensure any loading dialog is closed
       if (Navigator.of(context).canPop()) {
@@ -314,99 +311,180 @@ class _SpecialistRegistrationScreenState
     }
   }
 
-  void _goToHomeForSpecialty(String specialty) {
-    if (specialty.toLowerCase() == 'psychiatrist') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => pDoctorNavBar(),
-        ), // your psychiatrist navbar
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const DoctorNavBar()),
-      );
-    }
-  }
-
-  Future<void> _checkAndProceedAfterVerification() async {
-    try {
-      await FirebaseAuth.instance.currentUser?.reload();
-      final refreshed = FirebaseAuth.instance.currentUser;
-
-      if (refreshed != null && refreshed.emailVerified) {
-        if (!mounted) return;
-
-        // Close the verification dialog if it's open
-        if (Navigator.of(context).canPop()) {
-          Navigator.of(context).pop();
-        }
-
-        // Pull specialty from Firestore (you saved it during signup)
-        final doc = await FirebaseFirestore.instance
-            .collection('Doctors')
-            .doc(refreshed.uid)
-            .get();
-
-        final specialty = (doc.data()?['specialty'] ?? '').toString();
-
-        if (specialty.isEmpty) {
-          _showSnackBar('No specialty found. Taking you to the default home.');
-          _goToHomeForSpecialty('Nutritionist');
-        } else {
-          _goToHomeForSpecialty(specialty);
-        }
-      } else {
-        _showSnackBar('Email not verified yet. Please check your inbox.');
-      }
-    } catch (e) {
-      _showSnackBar('Could not verify status: $e');
-    }
-  }
-
-  void _showEmailVerificationDialog(User user) {
+  void _showPendingApprovalDialog() {
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: PBMCTheme.cardColor,
-        title: const Text(
-          'Verify your email',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    PBMCTheme.primaryColor.withOpacity(0.2),
+                    PBMCTheme.primaryLight.withOpacity(0.1),
+                  ],
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.hourglass_empty_rounded,
+                color: PBMCTheme.primaryColor,
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Pending Approval',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+            ),
+          ],
         ),
-        content: Text(
-          'We sent a verification link to ${user.email}.\n\n'
-          'Open your email, click the link, then tap "I ve verified, continue".',
-          style: const TextStyle(color: Colors.white70, height: 1.4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Thank you for registering! 🎉',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.9),
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Your application has been submitted to our admin team for review.',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                height: 1.5,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: PBMCTheme.primaryColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: PBMCTheme.primaryColor.withOpacity(0.3),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        color: PBMCTheme.primaryColor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Account created',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.8),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.pending_actions_rounded,
+                        color: PBMCTheme.warningColor,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Waiting for admin approval',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.8),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Icon(Icons.email_outlined, color: Colors.grey, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Verification email (after approval)',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.5),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'You will receive a verification email once your application is approved. This usually takes 24-48 hours.',
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.7),
+                height: 1.5,
+                fontSize: 13,
+              ),
+            ),
+          ],
         ),
         actions: [
-          TextButton(
-            onPressed: () async {
-              try {
-                await user.sendEmailVerification();
-                _showSnackBar('Verification email re-sent.');
-              } catch (e) {
-                _showSnackBar('Failed to resend email: $e');
-              }
-            },
-            child: Text(
-              'Resend email',
-              style: TextStyle(
-                color: PBMCTheme.primaryColor,
-                fontWeight: FontWeight.bold,
+          Container(
+            width: double.infinity,
+            height: 50,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(builder: (_) => const DSignInScreen()),
+                );
+              },
+              child: const Text(
+                'OK, Got it!',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
             ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PBMCTheme.primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: _checkAndProceedAfterVerification,
-            child: const Text('I ve verified, continue'),
           ),
         ],
       ),
@@ -452,17 +530,18 @@ class _SpecialistRegistrationScreenState
                   const SizedBox(height: 32),
                   _buildSpecialtySelector(),
                   const SizedBox(height: 20),
-                  _buildTextFormField('Full Name', controller: _nameController),
+                  _buildTextFormField(
+                    'Full Name',
+                    controller: _nameController,
+                    icon: Icons.person_rounded,
+                  ),
                   _buildTextFormField(
                     'Email',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    icon: Icons.email_rounded,
                   ),
-                  _buildTextFormField(
-                    'Phone Number',
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                  ),
+                  _buildPhoneField(),
                   _buildPasswordField(
                     'Password',
                     controller: _passwordController,
@@ -482,6 +561,7 @@ class _SpecialistRegistrationScreenState
                     'Years of Experience',
                     controller: _experienceController,
                     keyboardType: TextInputType.number,
+                    icon: Icons.workspace_premium_rounded,
                   ),
                   const SizedBox(height: 16),
                   _buildFileUploadField(),
@@ -513,25 +593,42 @@ class _SpecialistRegistrationScreenState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(
-                Icons.medical_services,
-                size: 64,
-                color: PBMCTheme.primaryColor,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Join as a Specialist',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: PBMCTheme.accentColor,
-                  letterSpacing: 0.5,
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      PBMCTheme.primaryColor.withOpacity(0.1),
+                      PBMCTheme.primaryLight.withOpacity(0.05),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
                 ),
-                textAlign: TextAlign.center,
+                child: Icon(
+                  Icons.medical_services_rounded,
+                  size: 64,
+                  color: PBMCTheme.primaryColor,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 20),
+              ShaderMask(
+                shaderCallback: (bounds) => LinearGradient(
+                  colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+                ).createShader(bounds),
+                child: Text(
+                  'Join as a Specialist',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
-                'Create your professional account to start helping patients',
+                '🩺 Create your professional account to start helping patients',
                 style: TextStyle(
                   fontSize: 16,
                   color: PBMCTheme.accentColor.withOpacity(0.7),
@@ -664,6 +761,7 @@ class _SpecialistRegistrationScreenState
     String label, {
     required TextEditingController controller,
     TextInputType? keyboardType,
+    IconData? icon,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -701,6 +799,13 @@ class _SpecialistRegistrationScreenState
               decoration: InputDecoration(
                 filled: true,
                 fillColor: Colors.white,
+                prefixIcon: icon != null
+                    ? Icon(
+                        icon,
+                        color: PBMCTheme.primaryColor.withOpacity(0.7),
+                        size: 22,
+                      )
+                    : null,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 18,
@@ -741,13 +846,194 @@ class _SpecialistRegistrationScreenState
                     ).hasMatch(value)) {
                   return 'Please enter a valid email address';
                 }
-                if (label == 'Phone Number' && value.length < 10)
-                  return 'Phone number must be at least 10 digits';
+                if (label == 'Phone Number') {
+                  if (value.length < 10)
+                    return 'Phone number must be at least 10 digits';
+                  if (value.length > 11)
+                    return 'Phone number cannot exceed 11 digits';
+                  if (!RegExp(r'^[0-9]+$').hasMatch(value))
+                    return 'Phone number must contain only digits';
+                }
                 if (label == 'Years of Experience' &&
                     int.tryParse(value) == null)
                   return 'Please enter a valid number';
                 return null;
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoneField() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Phone Number *',
+            style: TextStyle(
+              color: PBMCTheme.accentColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                // Country Code Dropdown
+                Container(
+                  height: 56,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(12),
+                      bottomLeft: Radius.circular(12),
+                    ),
+                    border: Border.all(
+                      color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                    ),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedCountryCode,
+                      icon: Icon(
+                        Icons.arrow_drop_down,
+                        color: PBMCTheme.primaryColor,
+                      ),
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      items: [
+                        DropdownMenuItem(value: '+92', child: Text('🇵🇰 +92')),
+                        DropdownMenuItem(value: '+1', child: Text('🇺🇸 +1')),
+                        DropdownMenuItem(value: '+44', child: Text('🇬🇧 +44')),
+                        DropdownMenuItem(value: '+91', child: Text('🇮🇳 +91')),
+                        DropdownMenuItem(
+                          value: '+971',
+                          child: Text('🇦🇪 +971'),
+                        ),
+                        DropdownMenuItem(
+                          value: '+966',
+                          child: Text('🇸🇦 +966'),
+                        ),
+                        DropdownMenuItem(value: '+61', child: Text('🇦🇺 +61')),
+                        DropdownMenuItem(value: '+86', child: Text('🇨🇳 +86')),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedCountryCode = value!;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                // Phone Number Input
+                Expanded(
+                  child: TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    maxLength: 11,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      hintText: '3001234567',
+                      hintStyle: TextStyle(
+                        color: Colors.grey.shade400,
+                        fontSize: 16,
+                      ),
+                      counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 18,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        borderSide: BorderSide(
+                          color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        borderSide: BorderSide(
+                          color: PBMCTheme.primaryColor,
+                          width: 2,
+                        ),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        borderSide: BorderSide(
+                          color: PBMCTheme.errorColor,
+                          width: 1,
+                        ),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(12),
+                          bottomRight: Radius.circular(12),
+                        ),
+                        borderSide: BorderSide(
+                          color: PBMCTheme.errorColor,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'This field is required';
+                      }
+                      if (value.length < 10) {
+                        return 'Must be at least 10 digits';
+                      }
+                      if (value.length > 11) {
+                        return 'Cannot exceed 11 digits';
+                      }
+                      if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+                        return 'Only digits allowed';
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1055,41 +1341,51 @@ class _SpecialistRegistrationScreenState
   }
 
   Widget _buildSubmitButton() {
-    return SizedBox(
+    return Container(
       width: double.infinity,
       height: 56,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: PBMCTheme.primaryColor.withOpacity(0.4),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: ElevatedButton(
         onPressed: _isLoading ? null : _submitForm,
         style: ElevatedButton.styleFrom(
-          backgroundColor: PBMCTheme.primaryColor,
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          elevation: 4,
-          shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
         ),
         child: _isLoading
             ? SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
-                  color: PBMCTheme.accentColor,
+                  color: Colors.white,
                   strokeWidth: 2.5,
                 ),
               )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.medical_services_rounded,
-                    color: PBMCTheme.accentColor,
-                    size: 20,
-                  ),
+                  Icon(Icons.how_to_reg_rounded, color: Colors.white, size: 24),
                   const SizedBox(width: 12),
                   Text(
                     'COMPLETE REGISTRATION',
                     style: TextStyle(
-                      color: PBMCTheme.accentColor,
+                      color: Colors.white,
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                       letterSpacing: 0.5,
@@ -1133,42 +1429,22 @@ class _SpecialistRegistrationScreenState
   Widget _buildSocialLogin() {
     return Column(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildSocialButton(
-                'Facebook',
-                Icons.facebook_rounded,
-                Colors.blue,
-                () {
-                  // Add Facebook login logic
-                },
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildSocialButton(
-                'Google',
-                Icons.g_mobiledata_rounded,
-                Colors.red,
-                () {
-                  // Add Google login logic
-                },
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildSocialButton(
-                'Phone',
-                Icons.phone_rounded,
-                Colors.green,
-                () {
-                  // Add phone login logic
-                },
-              ),
-            ),
-          ],
+        _buildSocialButton('Facebook', Icons.facebook_rounded, Colors.blue, () {
+          // Add Facebook login logic
+        }),
+        const SizedBox(height: 16),
+        _buildSocialButton(
+          'Google',
+          Icons.g_mobiledata_rounded,
+          Colors.red,
+          () {
+            // Add Google login logic
+          },
         ),
+        const SizedBox(height: 16),
+        _buildSocialButton('Phone', Icons.phone_rounded, Colors.green, () {
+          // Add phone login logic
+        }),
       ],
     );
   }
@@ -1183,26 +1459,44 @@ class _SpecialistRegistrationScreenState
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.2), width: 1.5),
+            gradient: LinearGradient(
+              colors: [color.withOpacity(0.1), color.withOpacity(0.05)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withOpacity(0.3), width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.15),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 24),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 24),
+              ),
+              const SizedBox(width: 12),
               Text(
-                text,
+                'Continue with $text',
                 style: TextStyle(
                   color: color,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
                 ),
               ),
             ],

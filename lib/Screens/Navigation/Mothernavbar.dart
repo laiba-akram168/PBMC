@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import '../Mother side/Marketplace/Marketplace.dart';
+import 'package:pbmc/Screens/Mother%20side/Marketplace/marketplace_home.dart';
 import '../Mother side/Mother/Mother_Dashboard.dart';
 import '../Mother side/Mother/chatbot_screen.dart';
 import '../Mother side/Mother/profile_screen.dart';
@@ -32,17 +32,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
   @override
   void initState() {
     super.initState();
-    // Setup ChatApi with baseUrl and user ID
+    
 
     _screens = <Widget>[
       Dashboard(),
       MotherTherapyHomeScreen(),
-      PostpartumMarketplace(),
+      MarketplaceHome(),
       PpdChatScreen(),
-      MotherProfileScreen(
-        userId: widget.userId,
-        email: widget.email,
-      ),
+      MotherProfileScreen(userId: widget.userId, email: widget.email),
     ];
   }
 
@@ -54,10 +51,7 @@ class _MotherDashboardState extends State<MotherDashboard> {
         duration: const Duration(milliseconds: 300),
         child: _screens[_selectedIndex],
         transitionBuilder: (child, animation) {
-          return FadeTransition(
-            opacity: animation,
-            child: child,
-          );
+          return FadeTransition(opacity: animation, child: child);
         },
       ),
       bottomNavigationBar: Container(
@@ -65,10 +59,7 @@ class _MotherDashboardState extends State<MotherDashboard> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              PBMCTheme.cardColor,
-              PBMCTheme.primaryColor,
-            ],
+            colors: [PBMCTheme.cardColor, PBMCTheme.primaryColor],
           ),
           boxShadow: [
             BoxShadow(
@@ -77,26 +68,18 @@ class _MotherDashboardState extends State<MotherDashboard> {
               offset: const Offset(0, -4),
             ),
           ],
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(24.r),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
         child: SafeArea(
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: 20.w,
-              vertical: 8.h,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
             child: GNav(
               rippleColor: Colors.white.withOpacity(0.2),
               hoverColor: Colors.white.withOpacity(0.1),
               gap: 5.w,
               activeColor: Colors.white,
               iconSize: 24.w,
-              padding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 12.h,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
               duration: const Duration(milliseconds: 400),
               tabBackgroundColor: Colors.white.withOpacity(0.2),
               color: Colors.white.withOpacity(0.7),

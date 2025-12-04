@@ -13,6 +13,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const navigationItems = [
     { label: "Dashboard", href: "/", icon: "📊" },
     { label: "Users & Roles", href: "/users", icon: "👥" },
+    { label: "Doctors", href: "/doctors", icon: "👨‍⚕️" },
     { label: "Services", href: "/services", icon: "🏥" },
     { label: "Marketplace", href: "/marketplace", icon: "🛍️" },
     { label: "Financial", href: "/financial", icon: "💰" },

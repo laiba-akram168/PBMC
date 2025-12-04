@@ -113,10 +113,10 @@ export default function FinancialControl() {
     const netIncome = totalRevenue - totalPayout - totalRefunds
 
     return {
-      totalRevenue: `$${totalRevenue.toFixed(2)}`,
-      totalPayouts: `$${totalPayout.toFixed(2)}`,
-      netIncome: `$${netIncome.toFixed(2)}`,
-      pendingPayments: `$${pending.toFixed(2)}`
+      totalRevenue: `PKR ${totalRevenue.toFixed(2)}`,
+      totalPayouts: `PKR ${totalPayout.toFixed(2)}`,
+      netIncome: `PKR ${netIncome.toFixed(2)}`,
+      pendingPayments: `PKR ${pending.toFixed(2)}`
     }
   }, [transactions, earnings, totalRevenue, totalRefunds])
 

@@ -441,7 +441,7 @@ export default function MarketplaceManagement() {
                             </div>
                             <div>
                               <p className="text-xs text-muted-foreground">Total Sales</p>
-                              <p className="text-sm font-semibold text-green-500">${vendor.totalSales || 0}</p>
+                              <p className="text-sm font-semibold text-green-500">PKR {vendor.totalSales || 0}</p>
                             </div>
                             <div>
                               <p className="text-xs text-muted-foreground">Rating</p>

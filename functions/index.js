@@ -2,6 +2,7 @@ const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 const nodemailer = require('nodemailer');
 const stripe = require('stripe')(functions.config().stripe.secret);
+const twilio = require('twilio');
 
 // Initialize Admin SDK once
 try {
@@ -18,6 +19,175 @@ const transporter = nodemailer.createTransport({
     pass: 'your_gmail_app_password',      // replace with your app password
   },
 });
+
+// Configure Twilio for SMS and WhatsApp
+// Set these in Firebase config: firebase functions:config:set twilio.account_sid="xxx" twilio.auth_token="xxx" twilio.phone_number="+1234567890" twilio.whatsapp_number="whatsapp:+1234567890"
+let twilioClient;
+try {
+  const twilioAccountSid = functions.config().twilio?.account_sid;
+  const twilioAuthToken = functions.config().twilio?.auth_token;
+  if (twilioAccountSid && twilioAuthToken) {
+    twilioClient = twilio(twilioAccountSid, twilioAuthToken);
+  }
+} catch (error) {
+  console.log('Twilio not configured:', error.message);
+}
+
+// ------------------------------
+// Cloud Function: Send Verification Email on Doctor Approval
+// ------------------------------
+exports.sendDoctorVerificationEmail = functions.firestore
+  .document('Doctors/{doctorId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+    
+    // Check if doctor was just approved
+    if (before.approvalStatus !== 'approved' && after.approvalStatus === 'approved') {
+      try {
+        const doctorId = context.params.doctorId;
+        
+        // Generate email verification link
+        const actionCodeSettings = {
+          url: `https://pbmc-fd391.web.app/verify-email?uid=${doctorId}`,
+          handleCodeInApp: true,
+        };
+        
+        // Send verification email using Firebase Auth
+        const userRecord = await admin.auth().getUser(doctorId);
+        const verificationLink = await admin.auth().generateEmailVerificationLink(
+          userRecord.email,
+          actionCodeSettings
+        );
+        
+        // Send custom email with verification link
+        const mailOptions = {
+          from: 'PBMC Admin <your_gmail_address@gmail.com>',
+          to: after.email,
+          subject: '🎉 Your Doctor Application Has Been Approved!',
+          html: `
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <style>
+                body {
+                  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                  background-color: #f4f4f4;
+                  margin: 0;
+                  padding: 20px;
+                }
+                .container {
+                  max-width: 600px;
+                  margin: 0 auto;
+                  background: white;
+                  border-radius: 16px;
+                  overflow: hidden;
+                  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                }
+                .header {
+                  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                  color: white;
+                  padding: 40px 30px;
+                  text-align: center;
+                }
+                .header h1 {
+                  margin: 0;
+                  font-size: 28px;
+                }
+                .content {
+                  padding: 40px 30px;
+                }
+                .content h2 {
+                  color: #333;
+                  margin-bottom: 20px;
+                }
+                .content p {
+                  color: #666;
+                  line-height: 1.6;
+                  margin-bottom: 15px;
+                }
+                .info-box {
+                  background: #f8f9ff;
+                  border-left: 4px solid #667eea;
+                  padding: 15px;
+                  margin: 20px 0;
+                }
+                .info-box strong {
+                  color: #667eea;
+                }
+                .button {
+                  display: inline-block;
+                  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                  color: white;
+                  text-decoration: none;
+                  padding: 15px 40px;
+                  border-radius: 30px;
+                  font-weight: bold;
+                  margin: 20px 0;
+                  text-align: center;
+                }
+                .footer {
+                  background: #f8f9fa;
+                  padding: 20px 30px;
+                  text-align: center;
+                  color: #999;
+                  font-size: 14px;
+                }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>🩺 PBMC - Postpartum Care</h1>
+                </div>
+                <div class="content">
+                  <h2>Congratulations, Dr. ${after.name}! 🎉</h2>
+                  <p>We're thrilled to inform you that your application to join PBMC as a <strong>${after.specialty}</strong> has been <strong>approved</strong>!</p>
+                  
+                  <div class="info-box">
+                    <p><strong>Next Step:</strong> Verify your email address to activate your account.</p>
+                  </div>
+                  
+                  <p>Please click the button below to verify your email address and complete your registration:</p>
+                  
+                  <div style="text-align: center;">
+                    <a href="${verificationLink}" class="button">Verify Email Address</a>
+                  </div>
+                  
+                  <p style="margin-top: 30px;">After verification, you can:</p>
+                  <ul>
+                    <li>✅ Login to your doctor account</li>
+                    <li>✅ Access your dashboard</li>
+                    <li>✅ Start consulting with patients</li>
+                    <li>✅ Manage your profile and appointments</li>
+                  </ul>
+                  
+                  <p style="margin-top: 30px; font-size: 14px; color: #999;">
+                    <strong>Note:</strong> This verification link will expire in 24 hours. If you didn't request this, please contact our support team.
+                  </p>
+                </div>
+                <div class="footer">
+                  <p>© 2025 PBMC - Post Birth Mother Care. All rights reserved.</p>
+                  <p>Need help? Contact us at support@pbmc.com</p>
+                </div>
+              </div>
+            </body>
+            </html>
+          `,
+        };
+        
+        await transporter.sendMail(mailOptions);
+        console.log(`Verification email sent to ${after.email}`);
+        
+        return null;
+      } catch (error) {
+        console.error('Error sending verification email:', error);
+        return null;
+      }
+    }
+    
+    return null;
+  });
 
 // ------------------------------
 // Helper: send to one token
@@ -447,5 +617,349 @@ exports.createPaymentIntent = functions
     } catch (error) {
       console.error('Error creating payment intent:', error);
       res.status(500).send({ error: error.message });
+    }
+  });
+
+// ------------------------------
+// Cloud Function: Send Order Confirmation Notifications
+// Triggers when order status changes to 'confirmed'
+// ------------------------------
+exports.sendOrderConfirmationNotifications = functions.firestore
+  .document('Orders/{orderId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+    
+    // Check if order status changed to 'confirmed'
+    if (before.status !== 'confirmed' && after.status === 'confirmed') {
+      const orderId = context.params.orderId;
+      const order = after;
+      
+      try {
+        console.log(`Order ${orderId} confirmed, sending notifications...`);
+        
+        // Send Email
+        await sendOrderConfirmationEmail(order, orderId);
+        
+        // Send SMS if phone number exists and Twilio is configured
+        if (order.customerPhone && twilioClient) {
+          await sendOrderConfirmationSMS(order, orderId);
+        }
+        
+        // Send WhatsApp if phone number exists and Twilio is configured
+        if (order.customerPhone && twilioClient) {
+          await sendOrderConfirmationWhatsApp(order, orderId);
+        }
+        
+        console.log(`Notifications sent successfully for order ${orderId}`);
+      } catch (error) {
+        console.error(`Error sending notifications for order ${orderId}:`, error);
+        // Don't throw error to avoid function retry
+      }
+    }
+  });
+
+// Helper function to send order confirmation email
+async function sendOrderConfirmationEmail(order, orderId) {
+  const customerName = order.shippingAddress?.fullName || order.customer || 'Valued Customer';
+  const customerEmail = order.customerEmail;
+  
+  if (!customerEmail) {
+    console.log('No email address for order', orderId);
+    return;
+  }
+  
+  const productsHtml = order.products.map(item => `
+    <tr>
+      <td style="padding: 10px; border-bottom: 1px solid #eee;">${item.productName}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">PKR ${item.price.toFixed(0)}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">PKR ${item.total.toFixed(0)}</td>
+    </tr>
+  `).join('');
+  
+  const mailOptions = {
+    from: 'PBMC Marketplace <your_gmail_address@gmail.com>',
+    to: customerEmail,
+    subject: `Order Confirmed - ${order.orderId}`,
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #5E3A6E 0%, #3A1C4A 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+          .order-details { background: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+          .status-badge { display: inline-block; padding: 8px 16px; background: #4CAF50; color: white; border-radius: 20px; font-weight: bold; }
+          table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+          .total-row { font-weight: bold; background: #f5f5f5; }
+          .button { display: inline-block; padding: 12px 30px; background: #5E3A6E; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🎉 Order Confirmed!</h1>
+          </div>
+          <div class="content">
+            <p>Dear ${customerName},</p>
+            <p>Great news! Your order has been confirmed and is being prepared for shipment.</p>
+            
+            <div class="order-details">
+              <h2>Order Details</h2>
+              <p><strong>Order ID:</strong> ${order.orderId}</p>
+              <p><strong>Status:</strong> <span class="status-badge">CONFIRMED</span></p>
+              ${order.trackingNumber ? `<p><strong>Tracking Number:</strong> ${order.trackingNumber}</p>` : ''}
+              
+              <h3>Items Ordered</h3>
+              <table>
+                <thead>
+                  <tr style="background: #5E3A6E; color: white;">
+                    <th style="padding: 10px; text-align: left;">Product</th>
+                    <th style="padding: 10px; text-align: center;">Qty</th>
+                    <th style="padding: 10px; text-align: right;">Price</th>
+                    <th style="padding: 10px; text-align: right;">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${productsHtml}
+                  <tr>
+                    <td colspan="3" style="padding: 10px; text-align: right;"><strong>Subtotal:</strong></td>
+                    <td style="padding: 10px; text-align: right;">PKR ${order.subtotal.toFixed(0)}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="3" style="padding: 10px; text-align: right;"><strong>Tax:</strong></td>
+                    <td style="padding: 10px; text-align: right;">PKR ${order.tax.toFixed(0)}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="3" style="padding: 10px; text-align: right;"><strong>Shipping:</strong></td>
+                    <td style="padding: 10px; text-align: right;">PKR ${order.shippingCost.toFixed(0)}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td colspan="3" style="padding: 10px; text-align: right; font-size: 18px;"><strong>Total:</strong></td>
+                    <td style="padding: 10px; text-align: right; font-size: 18px; color: #5E3A6E;">PKR ${order.total.toFixed(0)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              
+              <h3>Shipping Address</h3>
+              <p>
+                ${order.shippingAddress.fullName}<br>
+                ${order.shippingAddress.phone}<br>
+                ${order.shippingAddress.addressLine1}<br>
+                ${order.shippingAddress.addressLine2 ? order.shippingAddress.addressLine2 + '<br>' : ''}
+                ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.postalCode}<br>
+                ${order.shippingAddress.country}
+              </p>
+              
+              <h3>Payment Method</h3>
+              <p>${order.paymentMethod || 'Cash on Delivery'}</p>
+            </div>
+            
+            <p>We'll notify you once your order is shipped. You can track your order status in the app.</p>
+            
+            <p>Thank you for shopping with PBMC Marketplace!</p>
+            
+            <p style="margin-top: 30px; color: #666; font-size: 12px;">
+              If you have any questions, please contact our support team.<br>
+              This is an automated message, please do not reply to this email.
+            </p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `
+  };
+  
+  await transporter.sendMail(mailOptions);
+  console.log(`Order confirmation email sent to ${customerEmail}`);
+}
+
+// Helper function to send order confirmation SMS
+async function sendOrderConfirmationSMS(order, orderId) {
+  const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+  
+  if (!phoneNumber) {
+    console.log('No phone number for order', orderId);
+    return;
+  }
+  
+  // Format phone number (should be in E.164 format: +country_code + number)
+  const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+  
+  const twilioPhoneNumber = functions.config().twilio?.phone_number;
+  
+  if (!twilioPhoneNumber) {
+    console.log('Twilio phone number not configured');
+    return;
+  }
+  
+  const message = `🎉 Order Confirmed!\n\nOrder ID: ${order.orderId}\nTotal: PKR ${order.total.toFixed(0)}\n\nYour order is being prepared for shipment. Track your order in the PBMC app.\n\nThank you for shopping with us!`;
+  
+  await twilioClient.messages.create({
+    body: message,
+    from: twilioPhoneNumber,
+    to: formattedPhone
+  });
+  
+  console.log(`Order confirmation SMS sent to ${formattedPhone}`);
+}
+
+// Helper function to send order confirmation WhatsApp
+async function sendOrderConfirmationWhatsApp(order, orderId) {
+  const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+  
+  if (!phoneNumber) {
+    console.log('No phone number for order', orderId);
+    return;
+  }
+  
+  // Format phone number for WhatsApp (should be in E.164 format with whatsapp: prefix)
+  const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+  const whatsappNumber = `whatsapp:${formattedPhone}`;
+  
+  const twilioWhatsAppNumber = functions.config().twilio?.whatsapp_number;
+  
+  if (!twilioWhatsAppNumber) {
+    console.log('Twilio WhatsApp number not configured');
+    return;
+  }
+  
+  const productsText = order.products.map(item => 
+    `• ${item.productName} x${item.quantity} - PKR ${item.total.toFixed(0)}`
+  ).join('\n');
+  
+  const message = `🎉 *Order Confirmed!*\n\n*Order ID:* ${order.orderId}\n*Status:* ✅ CONFIRMED\n\n*Items:*\n${productsText}\n\n*Subtotal:* PKR ${order.subtotal.toFixed(0)}\n*Tax:* PKR ${order.tax.toFixed(0)}\n*Shipping:* PKR ${order.shippingCost.toFixed(0)}\n*Total:* PKR ${order.total.toFixed(0)}\n\n*Shipping Address:*\n${order.shippingAddress.fullName}\n${order.shippingAddress.addressLine1}\n${order.shippingAddress.city}, ${order.shippingAddress.state}\n\n*Payment:* ${order.paymentMethod || 'Cash on Delivery'}\n\nWe'll notify you once your order is shipped. Track your order in the PBMC app.\n\nThank you for shopping with PBMC Marketplace! 🛍️`;
+  
+  await twilioClient.messages.create({
+    body: message,
+    from: twilioWhatsAppNumber,
+    to: whatsappNumber
+  });
+  
+  console.log(`Order confirmation WhatsApp sent to ${whatsappNumber}`);
+}
+
+// ------------------------------
+// Cloud Function: Send Order Shipped Notifications
+// ------------------------------
+exports.sendOrderShippedNotifications = functions.firestore
+  .document('Orders/{orderId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+    
+    // Check if order status changed to 'shipped'
+    if (before.status !== 'shipped' && after.status === 'shipped') {
+      const orderId = context.params.orderId;
+      const order = after;
+      
+      try {
+        console.log(`Order ${orderId} shipped, sending notifications...`);
+        
+        // Send SMS notification
+        if (order.customerPhone && twilioClient) {
+          const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+          const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+          const twilioPhoneNumber = functions.config().twilio?.phone_number;
+          
+          if (twilioPhoneNumber) {
+            const message = `📦 Order Shipped!\n\nOrder ID: ${order.orderId}\n${order.trackingNumber ? `Tracking: ${order.trackingNumber}\n` : ''}Your order is on its way! Track it in the PBMC app.\n\nPBMC Marketplace`;
+            
+            await twilioClient.messages.create({
+              body: message,
+              from: twilioPhoneNumber,
+              to: formattedPhone
+            });
+            
+            console.log(`Shipped SMS sent to ${formattedPhone}`);
+          }
+        }
+        
+        // Send WhatsApp notification
+        if (order.customerPhone && twilioClient) {
+          const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+          const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+          const whatsappNumber = `whatsapp:${formattedPhone}`;
+          const twilioWhatsAppNumber = functions.config().twilio?.whatsapp_number;
+          
+          if (twilioWhatsAppNumber) {
+            const message = `📦 *Order Shipped!*\n\n*Order ID:* ${order.orderId}\n${order.trackingNumber ? `*Tracking Number:* ${order.trackingNumber}\n` : ''}*Status:* 🚚 SHIPPED\n\nYour order is on its way to you! You can track your delivery in the PBMC app.\n\nEstimated delivery: 3-5 business days\n\nPBMC Marketplace 🛍️`;
+            
+            await twilioClient.messages.create({
+              body: message,
+              from: twilioWhatsAppNumber,
+              to: whatsappNumber
+            });
+            
+            console.log(`Shipped WhatsApp sent to ${whatsappNumber}`);
+          }
+        }
+      } catch (error) {
+        console.error(`Error sending shipped notifications for order ${orderId}:`, error);
+      }
+    }
+  });
+
+// ------------------------------
+// Cloud Function: Send Order Delivered Notifications
+// ------------------------------
+exports.sendOrderDeliveredNotifications = functions.firestore
+  .document('Orders/{orderId}')
+  .onUpdate(async (change, context) => {
+    const before = change.before.data();
+    const after = change.after.data();
+    
+    // Check if order status changed to 'delivered'
+    if (before.status !== 'delivered' && after.status === 'delivered') {
+      const orderId = context.params.orderId;
+      const order = after;
+      
+      try {
+        console.log(`Order ${orderId} delivered, sending notifications...`);
+        
+        // Send SMS notification
+        if (order.customerPhone && twilioClient) {
+          const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+          const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+          const twilioPhoneNumber = functions.config().twilio?.phone_number;
+          
+          if (twilioPhoneNumber) {
+            const message = `✅ Order Delivered!\n\nOrder ID: ${order.orderId}\n\nYour order has been delivered! We hope you love your products.\n\nThank you for shopping with PBMC Marketplace!`;
+            
+            await twilioClient.messages.create({
+              body: message,
+              from: twilioPhoneNumber,
+              to: formattedPhone
+            });
+            
+            console.log(`Delivered SMS sent to ${formattedPhone}`);
+          }
+        }
+        
+        // Send WhatsApp notification
+        if (order.customerPhone && twilioClient) {
+          const phoneNumber = order.customerPhone || order.shippingAddress?.phone;
+          const formattedPhone = phoneNumber.startsWith('+') ? phoneNumber : `+92${phoneNumber.replace(/^0/, '')}`;
+          const whatsappNumber = `whatsapp:${formattedPhone}`;
+          const twilioWhatsAppNumber = functions.config().twilio?.whatsapp_number;
+          
+          if (twilioWhatsAppNumber) {
+            const message = `✅ *Order Delivered!*\n\n*Order ID:* ${order.orderId}\n*Status:* ✨ DELIVERED\n\nYour order has been successfully delivered!\n\nWe hope you love your products. If you have any questions or concerns, please don't hesitate to reach out.\n\nThank you for choosing PBMC Marketplace! 🛍️💜`;
+            
+            await twilioClient.messages.create({
+              body: message,
+              from: twilioWhatsAppNumber,
+              to: whatsappNumber
+            });
+            
+            console.log(`Delivered WhatsApp sent to ${whatsappNumber}`);
+          }
+        }
+      } catch (error) {
+        console.error(`Error sending delivered notifications for order ${orderId}:`, error);
+      }
     }
   });
