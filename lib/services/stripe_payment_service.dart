@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:http/http.dart' as http;
 
 /// Service class to handle Stripe payments and related functionality.
 class StripePaymentService {
@@ -42,7 +44,6 @@ class StripePaymentService {
     );
   }
 
-  /// Process payment using Stripe SDK.
   static Future<bool> processPayment({
     required BuildContext context,
     required int amount, // amount in smallest currency unit (e.g. cents)
@@ -56,28 +57,30 @@ class StripePaymentService {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('User not authenticated');
 
-      // Configure test card details
-      await Stripe.instance.dangerouslyUpdateCardDetails(
-        CardDetails(
-          number: '4242424242424242',
-          expirationMonth: 12,
-          expirationYear: 2034,
-          cvc: '123',
-        ),
+      // Create payment intent first
+      final paymentIntentData = await _createPaymentIntent(
+        amount: amount,
+        currency: currency,
+        planId: planId,
+        nutritionistId: nutritionistId,
       );
 
-      // Create a payment method
-      final paymentMethod = await Stripe.instance.createPaymentMethod(
-        params: const PaymentMethodParams.card(
-          paymentMethodData: PaymentMethodData(),
-        ),
-      );
+      final clientSecret = paymentIntentData['client_secret'] as String?;
+      if (clientSecret == null || !clientSecret.contains('_secret_')) {
+        throw Exception('Failed to create PaymentIntent');
+      }
 
-      // Initialize the payment sheet
+      // Initialize the payment sheet with the client secret
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
+          paymentIntentClientSecret: clientSecret,
           merchantDisplayName: 'PBMC - Recovery Plans',
           style: ThemeMode.system,
+          googlePay: const PaymentSheetGooglePay(
+            merchantCountryCode: 'PK',
+            currencyCode: 'PKR',
+            testEnv: true,
+          ),
           appearance: const PaymentSheetAppearance(
             colors: PaymentSheetAppearanceColors(
               primary: Colors.purple,
@@ -98,7 +101,7 @@ class StripePaymentService {
         planTitle: planTitle,
         amount: amount / 100, // convert cents to actual currency
         planData: planData,
-        paymentMethodId: paymentMethod.id,
+        paymentIntentId: paymentIntentData['id'] as String,
       );
 
       // Show success message
@@ -137,6 +140,45 @@ class StripePaymentService {
     }
   }
 
+  /// Create a payment intent by calling Stripe API directly
+  static Future<Map<String, dynamic>> _createPaymentIntent({
+    required int amount,
+    required String currency,
+    required String planId,
+    required String nutritionistId,
+  }) async {
+    try {
+      const secretKey =
+          'sk_test_51Rwfa1JA164Omxa7R7I1VJyi6hk0TzsGjGlna29zEUP6DfvTfi1gOu8lyEBdyD2erU91tVv6JUlpG7TPWuiwoeCW0036eo6ISE';
+
+      final body = {
+        'amount': amount.toString(),
+        'currency': currency,
+        'automatic_payment_methods[enabled]': 'true',
+        'description': 'PBMC Recovery Plan Purchase',
+        'metadata[planId]': planId,
+        'metadata[nutritionistId]': nutritionistId,
+      };
+
+      final response = await http.post(
+        Uri.parse('https://api.stripe.com/v1/payment_intents'),
+        headers: {
+          'Authorization': 'Bearer $secretKey',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body,
+      );
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('Stripe payment intent failed: ${response.body}');
+      }
+
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('Payment intent creation error: $e');
+    }
+  }
+
   /// Save successful purchase to Firestore.
   static Future<void> _savePurchaseToFirestore({
     required String planId,
@@ -144,7 +186,7 @@ class StripePaymentService {
     required String planTitle,
     required double amount,
     required Map<String, dynamic> planData,
-    required String paymentMethodId,
+    required String paymentIntentId,
   }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw Exception('User not authenticated');
@@ -167,7 +209,7 @@ class StripePaymentService {
       'fileName': planData['fileName'] ?? '',
       'fileUrl': planData['fileUrl'] ?? '',
       'status': 'completed',
-      'paymentMethodId': paymentMethodId,
+      'paymentIntentId': paymentIntentId,
       'paymentStatus': 'paid',
       'timestamp': FieldValue.serverTimestamp(),
     });
@@ -183,7 +225,7 @@ class StripePaymentService {
       'motherId': motherId,
       'planId': planId,
       'planTitle': planTitle,
-      'paymentMethodId': paymentMethodId,
+      'paymentIntentId': paymentIntentId,
       'timestamp': FieldValue.serverTimestamp(),
       'status': 'completed',
     });

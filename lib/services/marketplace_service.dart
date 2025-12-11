@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart' as firestore;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../model/marketplace_models.dart';
+import '../data/marketplace_seed_data.dart';
 
 class MarketplaceService {
   final firestore.FirebaseFirestore _firestore =
@@ -573,5 +574,183 @@ class MarketplaceService {
       print('Error queueing order notification: $e');
       // Don't throw - notification failure shouldn't fail the order
     }
+  }
+
+  /// Seed the marketplace with organic postpartum healing products
+  /// Returns a map with status and counts
+  Future<Map<String, dynamic>> seedOrganicPostpartumProducts() async {
+    try {
+      print('🌱 Starting marketplace seeding...');
+
+      // Import seed data
+      final seedProducts = await _getSeedProducts();
+
+      int categoriesCreated = 0;
+      int productsCreated = 0;
+      int errors = 0;
+
+      // Create categories first
+      final categories = [
+        {
+          'name': 'Vitamins & Supplements',
+          'description':
+              'Essential vitamins and supplements for postpartum recovery and nutrition',
+          'icon': '💊',
+          'order': 1,
+          'status': 'active',
+          'createdAt': firestore.FieldValue.serverTimestamp(),
+        },
+        {
+          'name': 'Lactation Support',
+          'description':
+              'Natural products to support healthy breastfeeding and milk production',
+          'icon': '🤱',
+          'order': 2,
+          'status': 'active',
+          'createdAt': firestore.FieldValue.serverTimestamp(),
+        },
+        {
+          'name': 'Healing Herbs & Teas',
+          'description':
+              'Organic herbal teas and remedies for postpartum healing and wellness',
+          'icon': '🍵',
+          'order': 3,
+          'status': 'active',
+          'createdAt': firestore.FieldValue.serverTimestamp(),
+        },
+        {
+          'name': 'Organic Body Care',
+          'description':
+              'Natural skincare and body care products for postpartum healing',
+          'icon': '🧴',
+          'order': 4,
+          'status': 'active',
+          'createdAt': firestore.FieldValue.serverTimestamp(),
+        },
+      ];
+
+      // Create categories and get their IDs
+      final categoryIdMap = <String, String>{};
+
+      for (final categoryData in categories) {
+        try {
+          // Check if category exists
+          final existing = await _firestore
+              .collection('Categories')
+              .where('name', isEqualTo: categoryData['name'])
+              .get();
+
+          String categoryId;
+          if (existing.docs.isEmpty) {
+            // Create new category
+            final docRef = await _firestore
+                .collection('Categories')
+                .add(categoryData);
+            categoryId = docRef.id;
+            categoriesCreated++;
+            print('✅ Created category: ${categoryData['name']}');
+          } else {
+            categoryId = existing.docs.first.id;
+            print('⏭️  Category already exists: ${categoryData['name']}');
+          }
+
+          categoryIdMap[categoryData['name'] as String] = categoryId;
+        } catch (e) {
+          print('❌ Error creating category ${categoryData['name']}: $e');
+          errors++;
+        }
+      }
+
+      // Create products
+      for (final productData in seedProducts) {
+        try {
+          // Get category ID
+          final categoryName = productData['category'] as String;
+          final categoryId = categoryIdMap[categoryName];
+
+          if (categoryId == null) {
+            print('⚠️  No category ID for: $categoryName');
+            errors++;
+            continue;
+          }
+
+          // Check if product already exists
+          final existing = await _firestore
+              .collection('Products')
+              .where('name', isEqualTo: productData['name'])
+              .get();
+
+          if (existing.docs.isNotEmpty) {
+            print('⏭️  Product already exists: ${productData['name']}');
+            continue;
+          }
+
+          // Calculate final price if discount exists
+          final price = (productData['price'] as num).toDouble();
+          final discount = (productData['discount'] as num?)?.toDouble() ?? 0.0;
+          final hasDiscount = discount > 0;
+          final originalPrice = hasDiscount ? price : 0.0;
+          final finalPrice = hasDiscount ? price * (1 - discount / 100) : price;
+
+          // Prepare product data
+          final productToCreate = {
+            'name': productData['name'],
+            'description': productData['description'],
+            'price': finalPrice,
+            'originalPrice': originalPrice,
+            'hasDiscount': hasDiscount,
+            'discountPercentage': discount,
+            'categoryId': categoryId,
+            'category': categoryName,
+            'images': productData['images'],
+            'stock': productData['stock'],
+            'vendor': productData['vendor'],
+            'isOrganic': productData['isOrganic'] ?? true,
+            'isFeatured': productData['isFeatured'] ?? false,
+            'tags': productData['tags'] ?? [],
+            'rating': (productData['rating'] as num?)?.toDouble() ?? 4.5,
+            'reviewCount': productData['reviewCount'] ?? 0,
+            'status': 'active',
+            'createdAt': firestore.FieldValue.serverTimestamp(),
+            'updatedAt': firestore.FieldValue.serverTimestamp(),
+          };
+
+          // Create product
+          await _firestore.collection('Products').add(productToCreate);
+          productsCreated++;
+          print('✅ Created product: ${productData['name']}');
+        } catch (e) {
+          print('❌ Error creating product ${productData['name']}: $e');
+          errors++;
+        }
+      }
+
+      print('🎉 Seeding complete!');
+      print('📊 Categories created: $categoriesCreated');
+      print('📦 Products created: $productsCreated');
+      print('❌ Errors: $errors');
+
+      return {
+        'success': true,
+        'categoriesCreated': categoriesCreated,
+        'productsCreated': productsCreated,
+        'errors': errors,
+        'message':
+            'Successfully seeded $productsCreated products in $categoriesCreated categories',
+      };
+    } catch (e) {
+      print('❌ Fatal error during seeding: $e');
+      return {
+        'success': false,
+        'error': e.toString(),
+        'message': 'Failed to seed marketplace: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Load seed products from data file
+  Future<List<Map<String, dynamic>>> _getSeedProducts() async {
+    // Return seed data from OrganicPostpartumSeedData class
+    return OrganicPostpartumSeedData.products;
   }
 }

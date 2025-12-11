@@ -4,14 +4,13 @@ const nodemailer = require('nodemailer');
 const stripe = require('stripe')(functions.config().stripe.secret);
 const twilio = require('twilio');
 
-// Initialize Admin SDK once
+
 try {
   admin.app();
 } catch {
   admin.initializeApp();
 }
 
-// Configure Nodemailer (use environment variables for credentials in production)
 let transporter;
 try {
   const emailUser = functions.config().email?.user || process.env.EMAIL_USER;
@@ -33,8 +32,6 @@ try {
   console.error('❌ Error configuring email transporter:', error.message);
 }
 
-// Configure Twilio for SMS and WhatsApp
-// Set these in Firebase config: firebase functions:config:set twilio.account_sid="xxx" twilio.auth_token="xxx" twilio.phone_number="+1234567890" twilio.whatsapp_number="whatsapp:+1234567890"
 let twilioClient;
 try {
   const twilioAccountSid = functions.config().twilio?.account_sid;
@@ -46,19 +43,15 @@ try {
   console.log('Twilio not configured:', error.message);
 }
 
-// ------------------------------
-// Cloud Function: Send Verification Email on Doctor Approval
-// ------------------------------
+
 exports.sendDoctorVerificationEmail = functions.firestore
   .document('Doctors/{doctorId}')
   .onUpdate(async (change, context) => {
     const before = change.before.data();
     const after = change.after.data();
     
-    // Check if doctor was just approved
     if (before.approvalStatus !== 'approved' && after.approvalStatus === 'approved') {
       try {
-        // Check if email transporter is configured
         if (!transporter) {
           console.error('❌ Email transporter not configured. Cannot send verification email.');
           return null;
@@ -66,13 +59,11 @@ exports.sendDoctorVerificationEmail = functions.firestore
 
         const doctorId = context.params.doctorId;
         
-        // Generate email verification link
         const actionCodeSettings = {
           url: `https://pbmc-fd391.web.app/verify-email?uid=${doctorId}`,
           handleCodeInApp: true,
         };
         
-        // Send verification email using Firebase Auth
         const userRecord = await admin.auth().getUser(doctorId);
         const verificationLink = await admin.auth().generateEmailVerificationLink(
           userRecord.email,
@@ -81,7 +72,6 @@ exports.sendDoctorVerificationEmail = functions.firestore
         
         const emailUser = functions.config().email?.user || process.env.EMAIL_USER || 'noreply@pbmc.com';
         
-        // Send custom email with verification link
         const mailOptions = {
           from: `PBMC Admin <${emailUser}>`,
           to: after.email,
@@ -200,7 +190,6 @@ exports.sendDoctorVerificationEmail = functions.firestore
         await transporter.sendMail(mailOptions);
         console.log(`✅ Verification email sent successfully to ${after.email}`);
         
-        // Update the doctor document to indicate email was sent
         await admin.firestore().collection('Doctors').doc(doctorId).update({
           verificationEmailSent: true,
           verificationEmailSentAt: admin.firestore.FieldValue.serverTimestamp()
@@ -210,7 +199,6 @@ exports.sendDoctorVerificationEmail = functions.firestore
       } catch (error) {
         console.error('❌ Error sending verification email:', error);
         
-        // Log the error to Firestore for debugging
         await admin.firestore().collection('Doctors').doc(context.params.doctorId).update({
           verificationEmailError: error.message,
           verificationEmailSent: false
@@ -223,9 +211,7 @@ exports.sendDoctorVerificationEmail = functions.firestore
     return null;
   });
 
-// ------------------------------
-// Helper: send to one token
-// ------------------------------
+
 async function sendToToken({ token, title, body, data = {} }) {
   if (!token) return;
   const message = {
@@ -236,9 +222,7 @@ async function sendToToken({ token, title, body, data = {} }) {
   return admin.messaging().send(message);
 }
 
-// ------------------------------
-// Helper: send to many tokens
-// ------------------------------
+
 async function sendToMany(tokens = [], { title, body, data = {} }) {
   const cleaned = tokens.filter(Boolean);
   if (cleaned.length === 0)
@@ -252,24 +236,20 @@ async function sendToMany(tokens = [], { title, body, data = {} }) {
   return admin.messaging().sendMulticast(message);
 }
 
-// ------------------------------
-// Helper: fetch token from users or Doctors
-// ------------------------------
+
 async function getUserToken(uid) {
   if (!uid) return null;
 
-  // Try users collection
   let doc = await admin.firestore().collection("users").doc(uid).get();
   if (doc.exists && doc.get("fcmToken")) return doc.get("fcmToken");
 
-  // Try Doctors collection
   doc = await admin.firestore().collection("Doctors").doc(uid).get();
   if (doc.exists && doc.get("fcmToken")) return doc.get("fcmToken");
 
   return null;
 }
 
-// Helper to send session confirmation email
+
 async function sendSessionEmail({ to, subject, text }) {
   const mailOptions = {
     from: 'PBMC <your_gmail_address@gmail.com>',
@@ -280,9 +260,7 @@ async function sendSessionEmail({ to, subject, text }) {
   return transporter.sendMail(mailOptions);
 }
 
-// ============================================================
-// 1. On therapy request creation → notify doctor + mother
-// ============================================================
+
 exports.onTherapyRequestCreate = functions
   .region("asia-south1")
   .firestore.document("therapy_requests/{requestId}")
@@ -321,9 +299,7 @@ exports.onTherapyRequestCreate = functions
     }
   });
 
-// ============================================================
-// 2. On therapy request status update → notify doctor + mother
-// ============================================================
+
 exports.onTherapyRequestUpdate = functions
   .region("asia-south1")
   .firestore.document("therapy_requests/{requestId}")
@@ -362,9 +338,7 @@ exports.onTherapyRequestUpdate = functions
     });
   });
 
-// ============================================================
-// 3. On therapy payment → notify doctor + mother
-// ============================================================
+
 exports.onTherapyPaymentUpdate = functions
   .region("asia-south1")
   .firestore.document("therapy_requests/{requestId}")
@@ -388,9 +362,7 @@ exports.onTherapyPaymentUpdate = functions
     });
   });
 
-// ============================================================
-// 4. On prescription upload → notify doctor
-// ============================================================
+
 exports.onPrescriptionUpload = functions
   .region("asia-south1")
   .firestore.document("session_history/{sessionId}")

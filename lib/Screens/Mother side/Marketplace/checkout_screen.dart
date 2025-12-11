@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/model/marketplace_models.dart';
 import 'package:pbmc/services/marketplace_service.dart';
-import 'order_tracking_screen.dart';
+import 'order_confirmation_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
   final List<CartItem> cartItems;
@@ -80,47 +80,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
 
       if (mounted) {
-        // Show success dialog
-        await showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            title: Row(
-              children: [
-                const Icon(Icons.check_circle, color: PBMCTheme.successColor),
-                SizedBox(width: 8.w),
-                const Text('Order Placed!'),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Your order has been placed successfully.'),
-                SizedBox(height: 8.h),
-                Text(
-                  'Order ID: $orderId',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: PBMCTheme.primaryLight,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  // Navigate to order tracking
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(
-                      builder: (_) => OrderTrackingScreen(orderId: orderId),
-                    ),
-                  );
-                },
-                child: const Text('Track Order'),
-              ),
-            ],
+        // Navigate to order confirmation screen
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => OrderConfirmationScreen(orderId: orderId),
           ),
         );
       }

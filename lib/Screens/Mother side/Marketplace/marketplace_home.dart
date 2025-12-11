@@ -652,6 +652,10 @@ class _MarketplaceHomeState extends State<MarketplaceHome> with TickerProviderSt
 
   // Enhanced Product Card
   Widget _buildProductGridCard(Product product) {
+    // Check if product is new (created within last 7 days)
+    final isNew = product.createdAt != null &&
+        DateTime.now().difference(product.createdAt!).inDays < 7;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -661,7 +665,8 @@ class _MarketplaceHomeState extends State<MarketplaceHome> with TickerProviderSt
           ),
         );
       },
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           color: PBMCTheme.cardColor,
           borderRadius: BorderRadius.circular(20.r),
@@ -771,6 +776,51 @@ class _MarketplaceHomeState extends State<MarketplaceHome> with TickerProviderSt
                           SizedBox(width: 2.w),
                           Text(
                             '-${product.discountPercentage.toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // NEW Badge
+                if (isNew && !product.hasDiscount)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            PBMCTheme.successColor,
+                            PBMCTheme.successColor.withOpacity(0.8),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(8.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: PBMCTheme.successColor.withOpacity(0.4),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.fiber_new_rounded,
+                            color: Colors.white,
+                            size: 14.sp,
+                          ),
+                          SizedBox(width: 2.w),
+                          Text(
+                            'NEW',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 10.sp,
@@ -901,25 +951,53 @@ class _MarketplaceHomeState extends State<MarketplaceHome> with TickerProviderSt
                           ],
                         ),
 
-                        if (product.isLowStock)
-                          Row(
+                        // Stock Indicator Badge
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
+                          decoration: BoxDecoration(
+                            color: product.stock == 0
+                                ? PBMCTheme.errorColor.withOpacity(0.2)
+                                : product.isLowStock
+                                    ? PBMCTheme.warningColor.withOpacity(0.2)
+                                    : PBMCTheme.successColor.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(4.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                Icons.warning_amber_rounded,
-                                color: Colors.orange,
-                                size: 12.sp,
+                                product.stock == 0
+                                    ? Icons.remove_circle_outline
+                                    : product.isLowStock
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.check_circle_outline,
+                                color: product.stock == 0
+                                    ? PBMCTheme.errorColor
+                                    : product.isLowStock
+                                        ? PBMCTheme.warningColor
+                                        : PBMCTheme.successColor,
+                                size: 10.sp,
                               ),
-                              SizedBox(width: 4.w),
+                              SizedBox(width: 3.w),
                               Text(
-                                'Only ${product.stock} left!',
+                                product.stock == 0
+                                    ? 'Out of Stock'
+                                    : product.isLowStock
+                                        ? 'Only ${product.stock} left'
+                                        : 'In Stock',
                                 style: TextStyle(
-                                  color: Colors.orange,
-                                  fontSize: 10.sp,
+                                  color: product.stock == 0
+                                      ? PBMCTheme.errorColor
+                                      : product.isLowStock
+                                          ? PBMCTheme.warningColor
+                                          : PBMCTheme.successColor,
+                                  fontSize: 9.sp,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ],
                           ),
+                        ),
 
                         SizedBox(height: 8.h),
 
