@@ -37,8 +37,7 @@ class MarketplaceService {
   Stream<List<Product>> getProducts({String? categoryId, String? searchQuery}) {
     firestore.Query query = _firestore
         .collection('Products')
-        .where('status', isEqualTo: 'active')
-        .where('stock', isGreaterThan: 0);
+        .where('status', isEqualTo: 'active');
 
     if (categoryId != null && categoryId.isNotEmpty) {
       query = query.where('categoryId', isEqualTo: categoryId);
@@ -47,6 +46,7 @@ class MarketplaceService {
     return query.snapshots().map((snapshot) {
       var products = snapshot.docs
           .map((doc) => Product.fromFirestore(doc))
+          .where((product) => product.stock > 0) // Filter stock in memory
           .toList();
 
       if (searchQuery != null && searchQuery.isNotEmpty) {
@@ -63,32 +63,67 @@ class MarketplaceService {
     });
   }
 
+  /// Get all products
+  Stream<List<Product>> getAllProducts() {
+    return _firestore
+        .collection('Products')
+        .where('status', isEqualTo: 'active')
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => Product.fromFirestore(doc))
+              .where((product) => product.stock > 0)
+              .toList();
+        });
+  }
+
+  /// Get products by category
+  Stream<List<Product>> getProductsByCategory(String categoryId) {
+    return _firestore
+        .collection('Products')
+        .where('status', isEqualTo: 'active')
+        .where('category', isEqualTo: categoryId)
+        .snapshots()
+        .map((snapshot) {
+          return snapshot.docs
+              .map((doc) => Product.fromFirestore(doc))
+              .where((product) => product.stock > 0)
+              .toList();
+        });
+  }
+
   Stream<List<Product>> getFeaturedProducts({int limit = 10}) {
     return _firestore
         .collection('Products')
         .where('status', isEqualTo: 'active')
-        .where('stock', isGreaterThan: 0)
         .orderBy('sales', descending: true)
-        .limit(limit)
+        .limit(limit * 2) // Fetch extra to account for out-of-stock filtering
         .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList(),
-        );
+        .map((snapshot) {
+          final products = snapshot.docs
+              .map((doc) => Product.fromFirestore(doc))
+              .where((product) => product.stock > 0) // Filter in memory
+              .take(limit)
+              .toList();
+          return products;
+        });
   }
 
   Stream<List<Product>> getNewArrivals({int limit = 10}) {
     return _firestore
         .collection('Products')
         .where('status', isEqualTo: 'active')
-        .where('stock', isGreaterThan: 0)
         .orderBy('createdAt', descending: true)
-        .limit(limit)
+        .limit(limit * 2) // Fetch extra to account for out-of-stock filtering
         .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => Product.fromFirestore(doc)).toList(),
-        );
+        .map((snapshot) {
+          final products = snapshot.docs
+              .map((doc) => Product.fromFirestore(doc))
+              .where((product) => product.stock > 0) // Filter in memory
+              .take(limit)
+              .toList();
+          return products;
+        });
   }
 
   /// Get product by ID
@@ -272,9 +307,33 @@ class MarketplaceService {
       throw Exception('User not logged in');
     }
 
-    // Get user name
-    final userDoc = await _firestore.collection('Users').doc(userId).get();
-    final userName = userDoc.data()?['name'] ?? 'Customer';
+    // Get user name - try multiple collection names
+    String userName = 'Customer';
+    try {
+      // Try 'users' collection first (lowercase)
+      var userDoc = await _firestore.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        userName =
+            userDoc.data()?['name'] ??
+            userDoc.data()?['displayName'] ??
+            userDoc.data()?['firstName'] ??
+            'Customer';
+      } else {
+        // Try 'Users' collection (capitalized)
+        userDoc = await _firestore.collection('Users').doc(userId).get();
+        if (userDoc.exists) {
+          userName =
+              userDoc.data()?['name'] ??
+              userDoc.data()?['displayName'] ??
+              userDoc.data()?['firstName'] ??
+              'Customer';
+        }
+      }
+    } catch (e) {
+      print('Error fetching user name: $e');
+      // Use email as fallback
+      userName = userEmail.split('@')[0];
+    }
 
     // Generate order ID
     final orderId = 'ORD-${DateTime.now().millisecondsSinceEpoch}';
@@ -321,12 +380,32 @@ class MarketplaceService {
 
     await _firestore.collection('Orders').add(order.toMap());
 
-    // Update product stock and sales
+    // Send order confirmation notification
+    await _sendOrderNotification(order);
+
+    // Update product stock and sales - with error handling
     for (var item in cartItems) {
-      await _firestore.collection('Products').doc(item.product.id).update({
-        'stock': firestore.FieldValue.increment(-item.quantity),
-        'sales': firestore.FieldValue.increment(item.quantity),
-      });
+      try {
+        // Check if product document exists
+        final productDoc = await _firestore
+            .collection('Products')
+            .doc(item.product.id)
+            .get();
+
+        if (productDoc.exists) {
+          await _firestore.collection('Products').doc(item.product.id).update({
+            'stock': firestore.FieldValue.increment(-item.quantity),
+            'sales': firestore.FieldValue.increment(item.quantity),
+          });
+        } else {
+          print(
+            'Warning: Product ${item.product.id} not found, skipping stock update',
+          );
+        }
+      } catch (e) {
+        print('Error updating product ${item.product.id}: $e');
+        // Continue with other products even if one fails
+      }
     }
 
     // Clear cart
@@ -442,5 +521,57 @@ class MarketplaceService {
     final productIds = List<String>.from(data?['productIds'] ?? []);
 
     return productIds.contains(productId);
+  }
+
+  // ============== NOTIFICATIONS ==============
+
+  /// Send order confirmation notification (Email & SMS via Firestore trigger)
+  Future<void> _sendOrderNotification(Order order) async {
+    try {
+      // Create a notification document that will be picked up by a background worker
+      await _firestore.collection('notifications_queue').add({
+        'type': 'order_placed',
+        'orderId': order.orderId,
+        'customerEmail': order.customerEmail,
+        'customerPhone': order.customerPhone,
+        'customerName': order.customer,
+        'orderTotal': order.total,
+        'orderDetails': {
+          'orderId': order.orderId,
+          'products': order.products
+              .map(
+                (p) => {
+                  'name': p.productName,
+                  'quantity': p.quantity,
+                  'price': p.price,
+                  'total': p.total,
+                },
+              )
+              .toList(),
+          'subtotal': order.subtotal,
+          'tax': order.tax,
+          'shippingCost': order.shippingCost,
+          'total': order.total,
+          'shippingAddress': {
+            'fullName': order.shippingAddress.fullName,
+            'phone': order.shippingAddress.phone,
+            'addressLine1': order.shippingAddress.addressLine1,
+            'addressLine2': order.shippingAddress.addressLine2,
+            'city': order.shippingAddress.city,
+            'state': order.shippingAddress.state,
+            'postalCode': order.shippingAddress.postalCode,
+            'country': order.shippingAddress.country,
+          },
+          'paymentMethod': order.paymentMethod,
+        },
+        'status': 'pending',
+        'createdAt': firestore.FieldValue.serverTimestamp(),
+      });
+
+      print('Order notification queued for ${order.orderId}');
+    } catch (e) {
+      print('Error queueing order notification: $e');
+      // Don't throw - notification failure shouldn't fail the order
+    }
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/utils/push_notification_helper.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:record/record.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -58,10 +59,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     );
 
     _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeIn,
-      ),
+      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
     );
 
     _animationController.forward();
@@ -128,8 +126,16 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     }
   }
 
-  Future<void> _sendMessage({String? text, String? audioUrl, String? documentUrl, String? documentName}) async {
-    if ((text?.trim().isEmpty ?? true) && audioUrl == null && documentUrl == null) return;
+  Future<void> _sendMessage({
+    String? text,
+    String? audioUrl,
+    String? documentUrl,
+    String? documentName,
+  }) async {
+    if ((text?.trim().isEmpty ?? true) &&
+        audioUrl == null &&
+        documentUrl == null)
+      return;
     if (_isSending) return;
 
     setState(() => _isSending = true);
@@ -169,24 +175,39 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
           .collection('nutrition_chats')
           .doc(widget.chatId)
           .set({
-        'motherId': widget.motherId,
-        'nutritionistId': nutritionistId,
-        'lastMessage': text ?? (audioUrl != null ? '🎵 Audio message' : '📄 Document'),
-        'lastMessageTime': FieldValue.serverTimestamp(),
-        'lastSenderId': nutritionistId,
-      }, SetOptions(merge: true));
+            'motherId': widget.motherId,
+            'nutritionistId': nutritionistId,
+            'lastMessage':
+                text ?? (audioUrl != null ? '🎵 Audio message' : '📄 Document'),
+            'lastMessageTime': FieldValue.serverTimestamp(),
+            'lastSenderId': nutritionistId,
+          }, SetOptions(merge: true));
 
-      // Send notification to mother
-      await FirebaseFirestore.instance.collection('notifications').add({
-        'userId': widget.motherId,
-        'type': 'nutrition_chat',
-        'title': 'New Message from Nutritionist',
-        'message': 'Your nutritionist has replied',
-        'chatId': widget.chatId,
-        'senderId': nutritionistId,
-        'timestamp': FieldValue.serverTimestamp(),
-        'read': false,
-      });
+      // 📱 Send notification to mother using helper
+      try {
+        // Get nutritionist name
+        final nutritionistDoc = await FirebaseFirestore.instance
+            .collection('doctor-profiles')
+            .doc(nutritionistId)
+            .get();
+        final nutritionistData = nutritionistDoc.data();
+        final nutritionistName =
+            nutritionistData?['name'] ??
+            nutritionistData?['fullName'] ??
+            'Your Nutritionist';
+
+        final messagePreview =
+            text ?? (audioUrl != null ? '🎵 Audio message' : '📄 Document');
+
+        await PushNotificationHelper.notifyMotherNewMessage(
+          motherId: widget.motherId,
+          nutritionistName: nutritionistName,
+          messagePreview: messagePreview,
+        );
+        debugPrint('✅ [NUTRITIONIST] Notification sent to mother');
+      } catch (notifError) {
+        debugPrint('⚠️ Failed to send notification: $notifError');
+      }
 
       if (text != null) {
         _textCtrl.clear();
@@ -254,7 +275,8 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
       }
 
       final directory = await getTemporaryDirectory();
-      final filePath = '${directory.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      final filePath =
+          '${directory.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
 
       await _audioRecorder.start(
         RecordConfig(
@@ -383,19 +405,22 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
       child: Row(
-        mainAxisAlignment:
-            isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: isMine
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!isMine && showAvatar)
             CircleAvatar(
               radius: 16,
               backgroundColor: PBMCTheme.primaryColor.withOpacity(0.3),
-              backgroundImage: (widget.motherAvatarUrl != null &&
+              backgroundImage:
+                  (widget.motherAvatarUrl != null &&
                       widget.motherAvatarUrl!.isNotEmpty)
                   ? NetworkImage(widget.motherAvatarUrl!)
                   : null,
-              child: (widget.motherAvatarUrl == null ||
+              child:
+                  (widget.motherAvatarUrl == null ||
                       widget.motherAvatarUrl!.isEmpty)
                   ? Text(
                       widget.motherName.isNotEmpty
@@ -414,10 +439,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               decoration: BoxDecoration(
                 gradient: isMine
                     ? const LinearGradient(
-                        colors: [
-                          Color(0xFF9B7AAB),
-                          Color(0xFF7A5F8A),
-                        ],
+                        colors: [Color(0xFF9B7AAB), Color(0xFF7A5F8A)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       )
@@ -444,8 +466,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                     : null,
               ),
               child: Column(
-                crossAxisAlignment:
-                    isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMine
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
                 children: [
                   if (messageType == 'text')
                     Text(
@@ -480,9 +503,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                       if (isMine) ...[
                         const SizedBox(width: 4),
                         Icon(
-                          message['read'] == true
-                              ? Icons.done_all
-                              : Icons.done,
+                          message['read'] == true ? Icons.done_all : Icons.done,
                           size: 14,
                           color: message['read'] == true
                               ? PBMCTheme.successColor
@@ -518,7 +539,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
         ),
         Icon(
           Iconsax.microphone,
-          color: isMine ? Colors.white.withOpacity(0.8) : PBMCTheme.primaryColor,
+          color: isMine
+              ? Colors.white.withOpacity(0.8)
+              : PBMCTheme.primaryColor,
           size: 20,
         ),
         const SizedBox(width: 8),
@@ -533,7 +556,11 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     );
   }
 
-  Widget _buildDocumentPreview(String? documentUrl, String documentName, bool isMine) {
+  Widget _buildDocumentPreview(
+    String? documentUrl,
+    String documentName,
+    bool isMine,
+  ) {
     if (documentUrl == null) return const SizedBox.shrink();
 
     return InkWell(
@@ -647,11 +674,13 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               child: CircleAvatar(
                 radius: 20,
                 backgroundColor: PBMCTheme.primaryColor,
-                backgroundImage: (widget.motherAvatarUrl != null &&
+                backgroundImage:
+                    (widget.motherAvatarUrl != null &&
                         widget.motherAvatarUrl!.isNotEmpty)
                     ? NetworkImage(widget.motherAvatarUrl!)
                     : null,
-                child: (widget.motherAvatarUrl == null ||
+                child:
+                    (widget.motherAvatarUrl == null ||
                         widget.motherAvatarUrl!.isEmpty)
                     ? Text(
                         widget.motherName.isNotEmpty
@@ -791,9 +820,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             const SizedBox(height: 8),
                             Text(
                               'Send a message to ${widget.motherName}',
-                              style: TextStyle(
-                                color: PBMCTheme.textSecondary,
-                              ),
+                              style: TextStyle(color: PBMCTheme.textSecondary),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -801,8 +828,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                       );
                     }
 
-                    WidgetsBinding.instance
-                        .addPostFrameCallback((_) => _scrollToBottom());
+                    WidgetsBinding.instance.addPostFrameCallback(
+                      (_) => _scrollToBottom(),
+                    );
 
                     return ListView.builder(
                       controller: _scrollCtrl,
@@ -813,7 +841,8 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             messages[index].data() as Map<String, dynamic>;
                         final isMine = message['senderId'] == nutritionistId;
 
-                        final showAvatar = index == messages.length - 1 ||
+                        final showAvatar =
+                            index == messages.length - 1 ||
                             (messages[index + 1].data()
                                     as Map<String, dynamic>)['senderId'] !=
                                 message['senderId'];
@@ -847,7 +876,10 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Iconsax.document_upload, color: PBMCTheme.primaryColor),
+                        icon: const Icon(
+                          Iconsax.document_upload,
+                          color: PBMCTheme.primaryColor,
+                        ),
                         onPressed: _isSending ? null : _pickAndSendDocument,
                       ),
                       Expanded(
@@ -865,7 +897,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                           ),
                           child: TextField(
                             controller: _textCtrl,
-                            style: const TextStyle(color: PBMCTheme.textPrimary),
+                            style: const TextStyle(
+                              color: PBMCTheme.textPrimary,
+                            ),
                             decoration: InputDecoration(
                               hintText: 'Type your response...',
                               hintStyle: TextStyle(
@@ -873,13 +907,15 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                                 fontSize: 14,
                               ),
                               border: InputBorder.none,
-                              contentPadding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                             ),
                             maxLines: null,
                             textInputAction: TextInputAction.newline,
                             onChanged: _onTextChanged,
-                            onSubmitted: (_) => _sendMessage(text: _textCtrl.text),
+                            onSubmitted: (_) =>
+                                _sendMessage(text: _textCtrl.text),
                           ),
                         ),
                       ),
@@ -892,10 +928,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                           ),
                           child: IconButton(
                             onPressed: _stopRecordingAndSend,
-                            icon: const Icon(
-                              Icons.stop,
-                              color: Colors.white,
-                            ),
+                            icon: const Icon(Icons.stop, color: Colors.white),
                           ),
                         )
                       else if (_textCtrl.text.trim().isEmpty)
@@ -920,8 +953,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             boxShadow: _isTyping
                                 ? [
                                     BoxShadow(
-                                      color: PBMCTheme.primaryColor
-                                          .withOpacity(0.4),
+                                      color: PBMCTheme.primaryColor.withOpacity(
+                                        0.4,
+                                      ),
                                       blurRadius: 12,
                                       spreadRadius: 2,
                                     ),
@@ -929,7 +963,9 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                                 : [],
                           ),
                           child: IconButton(
-                            onPressed: _isSending ? null : () => _sendMessage(text: _textCtrl.text),
+                            onPressed: _isSending
+                                ? null
+                                : () => _sendMessage(text: _textCtrl.text),
                             icon: _isSending
                                 ? const SizedBox(
                                     width: 20,

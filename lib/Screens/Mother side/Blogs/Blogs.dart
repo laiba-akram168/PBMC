@@ -1186,7 +1186,670 @@ final List<BlogPost> kAllPosts = [
     body:
         'Clear guidance reduces anxiety and delays.\n\n'
         'Err on the side of caution—clinics expect newborn questions.\n\n'
-        'If something feels off, it’s worth a call.',
+        'If something feels off, it\'s worth a call.',
+  ),
+  BlogPost(
+    id: '55',
+    title: 'Traditional Pakistani Postpartum Foods',
+    summary: 'Panjiri, gondh ladoo, and other desi remedies for recovery.',
+    author: 'Dietitian Hiba Shah',
+    date: DateTime.now().subtract(const Duration(days: 51)),
+    category: 'Nutrition',
+    readTime: '8 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Panjiri provides energy and warmth for new mothers.',
+      'Gondh (edible gum) helps strengthen bones and joints.',
+      'Ajwain and jeera aid digestion and milk production.',
+    ],
+    expertTip:
+        'Prepare panjiri in advance and store in airtight containers for easy postpartum snacking.',
+    body:
+        'Traditional foods like panjiri contain dry fruits, gondh, and warming spices.\n\n'
+        'These recipes have been passed down for generations and support recovery.\n\n'
+        'Combine with modern nutrition advice for balanced postpartum meals.',
+  ),
+  BlogPost(
+    id: '56',
+    title: 'Breastfeeding in Public: Tips & Confidence',
+    summary: 'Practical advice for nursing away from home.',
+    author: 'Lactation Consultant Amina R.',
+    date: DateTime.now().subtract(const Duration(days: 52)),
+    category: 'Nutrition',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Practice at home with a nursing cover or dupatta.',
+      'Choose comfortable, accessible clothing.',
+      'Know your rights—breastfeeding is legally protected.',
+    ],
+    expertTip: 'Scout out nursing-friendly spaces when planning outings.',
+    body:
+        'Confidence comes with practice and preparation.\n\n'
+        'Use layers, nursing tanks, or traditional dupattas for privacy.\n\n'
+        'Remember: feeding your baby is natural and protected by law.',
+  ),
+  BlogPost(
+    id: '57',
+    title: 'Understanding Baby Growth Spurts',
+    summary: 'When they happen and how to manage increased feeding.',
+    author: 'Dr. Bilal Shah (Peds)',
+    date: DateTime.now().subtract(const Duration(days: 53)),
+    category: 'For Baby',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Common at 2-3 weeks, 6 weeks, 3 months, and 6 months.',
+      'Baby may feed more frequently and seem fussier.',
+      'Growth spurts typically last 2-3 days.',
+    ],
+    expertTip:
+        'Increase feeding frequency to boost supply—your body will adjust.',
+    body:
+        'Growth spurts are temporary periods of rapid development.\n\n'
+        'Extra feeding helps baby grow and signals your body to make more milk.\n\n'
+        'Stay hydrated and rest when you can during these intense days.',
+  ),
+  BlogPost(
+    id: '58',
+    title: 'Postpartum Exercise: Walking Safely',
+    summary: 'How to start walking for recovery and fitness.',
+    author: 'Coach Madiha Khan',
+    date: DateTime.now().subtract(const Duration(days: 54)),
+    category: 'For Mother',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Start with short 5-10 minute walks.',
+      'Wait until bleeding has significantly reduced.',
+      'Listen to your body and increase gradually.',
+    ],
+    expertTip: 'Wear supportive shoes and bring water on every walk.',
+    body:
+        'Walking is one of the safest early postpartum exercises.\n\n'
+        'Fresh air and gentle movement boost mood and circulation.\n\n'
+        'Build up slowly—you\'re recovering, not training for a marathon.',
+  ),
+  BlogPost(
+    id: '59',
+    title: 'Managing Baby Hiccups',
+    summary: 'Why they happen and simple relief methods.',
+    author: 'Nurse Farah Imran',
+    date: DateTime.now().subtract(const Duration(days: 55)),
+    category: 'For Baby',
+    readTime: '4 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Hiccups are normal and usually harmless.',
+      'Caused by diaphragm spasms, often after feeding.',
+      'They typically resolve on their own.',
+    ],
+    expertTip:
+        'Try burping, offering small sips, or gently rubbing baby\'s back.',
+    body:
+        'Hiccups are common in newborns and don\'t usually bother them.\n\n'
+        'Slowing down feeds and ensuring good burping can help prevent them.\n\n'
+        'No need to worry unless they persist for hours or interfere with feeding.',
+  ),
+  BlogPost(
+    id: '60',
+    title: 'Traditional Massage for Babies',
+    summary: 'Benefits of oil massage and safe techniques.',
+    author: 'Physio Anum Tariq',
+    date: DateTime.now().subtract(const Duration(days: 56)),
+    category: 'For Baby',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Use natural oils like mustard, olive, or coconut oil.',
+      'Massage improves circulation and bonding.',
+      'Always test oil temperature on your wrist first.',
+    ],
+    expertTip: 'Massage before bath time in a warm room for best relaxation.',
+    body:
+        'Baby massage is a traditional practice with proven benefits.\n\n'
+        'Gentle strokes on limbs and back promote development and sleep.\n\n'
+        'Make it part of your daily routine for consistency and bonding.',
+  ),
+  BlogPost(
+    id: '61',
+    title: 'Postpartum Night Sweats',
+    summary: 'Why they happen and how to stay comfortable.',
+    author: 'Dr. Sana Irfan (OB/GYN)',
+    date: DateTime.now().subtract(const Duration(days: 57)),
+    category: 'For Mother',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Caused by hormone shifts after birth.',
+      'Usually peak in the first few weeks.',
+      'Use breathable bedding and layers.',
+    ],
+    expertTip:
+        'Keep a towel and change of clothes nearby for nighttime comfort.',
+    body:
+        'Night sweats are your body\'s way of shedding extra pregnancy fluids.\n\n'
+        'They\'re temporary and will improve as hormones stabilize.\n\n'
+        'Stay hydrated and dress in moisture-wicking fabrics.',
+  ),
+  BlogPost(
+    id: '62',
+    title: 'Introducing a Pacifier Safely',
+    summary: 'Timing, types, and avoiding nipple confusion.',
+    author: 'IBCLC Noor Fatima',
+    date: DateTime.now().subtract(const Duration(days: 58)),
+    category: 'For Baby',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Wait 3-4 weeks if breastfeeding to establish supply.',
+      'Choose orthodontic shapes for better oral development.',
+      'Clean and replace pacifiers regularly.',
+    ],
+    expertTip: 'Offer pacifier after feeds, not instead of them.',
+    body:
+        'Pacifiers can soothe and may reduce SIDS risk during sleep.\n\n'
+        'Introduce after breastfeeding is well established.\n\n'
+        'Don\'t force it—some babies simply prefer not to use one.',
+  ),
+  BlogPost(
+    id: '63',
+    title: 'Bonding with Your Newborn',
+    summary: 'Activities beyond feeding that build connection.',
+    author: 'Doula Rida Hashmi',
+    date: DateTime.now().subtract(const Duration(days: 59)),
+    category: 'For Baby',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Skin-to-skin contact releases bonding hormones.',
+      'Eye contact and soft talking build connection.',
+      'Respond to cues to build trust and security.',
+    ],
+    expertTip: 'Narrate your activities—your voice is comforting to baby.',
+    body:
+        'Bonding happens through small, consistent interactions.\n\n'
+        'Holding, rocking, singing, and responding all strengthen attachment.\n\n'
+        'Don\'t worry if it doesn\'t feel instant—relationships grow over time.',
+  ),
+  BlogPost(
+    id: '64',
+    title: 'Healing After Episiotomy',
+    summary: 'Care tips and timeline for perineal stitches.',
+    author: 'Midwife Shazia I.',
+    date: DateTime.now().subtract(const Duration(days: 60)),
+    category: 'For Mother',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Keep area clean and dry.',
+      'Use ice packs for first 24 hours.',
+      'Sitz baths promote healing after initial days.',
+    ],
+    expertTip:
+        'Sit on a pillow or inflatable ring to reduce pressure while healing.',
+    body:
+        'Episiotomy stitches typically dissolve within 2-3 weeks.\n\n'
+        'Pain should decrease daily; contact your provider if it worsens.\n\n'
+        'Gentle hygiene and avoiding constipation support faster recovery.',
+  ),
+  BlogPost(
+    id: '65',
+    title: 'Baby-Led Weaning Basics',
+    summary: 'An alternative approach to starting solids.',
+    author: 'Dietitian Hiba Shah',
+    date: DateTime.now().subtract(const Duration(days: 61)),
+    category: 'Nutrition',
+    readTime: '8 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Baby self-feeds with soft finger foods from ~6 months.',
+      'Skips purees and encourages exploration.',
+      'Always supervise and learn choking vs gagging.',
+    ],
+    expertTip:
+        'Start with long strips of soft foods like steamed sweet potato.',
+    body:
+        'BLW allows babies to explore textures and develop motor skills.\n\n'
+        'It can be messy but promotes independence and varied eating.\n\n'
+        'Ensure foods are age-appropriate and always stay present during meals.',
+  ),
+  BlogPost(
+    id: '66',
+    title: 'Postpartum Hair Care Routine',
+    summary: 'Managing shedding with gentle products.',
+    author: 'Dermatologist Dr. Nida F.',
+    date: DateTime.now().subtract(const Duration(days: 62)),
+    category: 'For Mother',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Use sulfate-free, gentle shampoos.',
+      'Avoid tight hairstyles that pull on roots.',
+      'Scalp massage can improve circulation.',
+    ],
+    expertTip:
+        'Consider a shorter haircut for easier maintenance during shedding.',
+    body:
+        'Postpartum shedding is temporary but can be distressing.\n\n'
+        'Focus on scalp health and gentle handling.\n\n'
+        'Nutrition, hydration, and stress management all support hair recovery.',
+  ),
+  BlogPost(
+    id: '67',
+    title: 'Understanding Baby Sleep Cycles',
+    summary: 'Why newborns wake so often and what to expect.',
+    author: 'Sleep Coach Zara J.',
+    date: DateTime.now().subtract(const Duration(days: 63)),
+    category: 'For Baby',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Newborns have 45-60 minute sleep cycles.',
+      'Light sleep phases make them wake easily.',
+      'Cycles lengthen as babies mature.',
+    ],
+    expertTip:
+        'Create consistent sleep associations like white noise or swaddling.',
+    body:
+        'Baby sleep is different from adult sleep—more REM, shorter cycles.\n\n'
+        'Waking is normal and necessary for feeding and development.\n\n'
+        'Sleep patterns consolidate gradually over the first year.',
+  ),
+  BlogPost(
+    id: '68',
+    title: 'Sitz Bath Recipe for Healing',
+    summary: 'Herbal additions and proper temperature.',
+    author: 'Midwife Shazia I.',
+    date: DateTime.now().subtract(const Duration(days: 64)),
+    category: 'For Mother',
+    readTime: '4 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Warm (not hot) water is most soothing.',
+      'Add witch hazel or Epsom salt if approved.',
+      'Sit for 10-15 minutes, 2-3 times daily.',
+    ],
+    expertTip: 'Pat dry gently afterward and let area air-dry when possible.',
+    body:
+        'Sitz baths reduce swelling and promote blood flow to healing tissues.\n\n'
+        'They\'re helpful for perineal tears, hemorrhoids, and episiotomies.\n\n'
+        'Keep the water clean and don\'t add harsh soaps or oils.',
+  ),
+  BlogPost(
+    id: '69',
+    title: 'Traveling with a Newborn',
+    summary: 'Essentials and tips for your first trip.',
+    author: 'Nurse Hina Akbar',
+    date: DateTime.now().subtract(const Duration(days: 65)),
+    category: 'For Baby',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Pack more diapers and outfits than you think you need.',
+      'Bring feeding supplies and burp cloths.',
+      'Plan for frequent stops if driving.',
+    ],
+    expertTip: 'Keep a small bag of essentials in easy reach during travel.',
+    body:
+        'Newborns are portable but need frequent care stops.\n\n'
+        'Stick to your routine as much as possible for comfort.\n\n'
+        'Be flexible—trips may take longer with a baby in tow.',
+  ),
+  BlogPost(
+    id: '70',
+    title: 'Baby Acne and Skin Rashes',
+    summary: 'Common newborn skin conditions and care.',
+    author: 'Dr. Bilal Shah (Peds)',
+    date: DateTime.now().subtract(const Duration(days: 66)),
+    category: 'For Baby',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Baby acne usually appears around 2-4 weeks.',
+      'Milia (white bumps) and erythema toxicum are harmless.',
+      'Most rashes resolve without treatment.',
+    ],
+    expertTip:
+        'Avoid harsh soaps and lotions; gentle water cleansing is enough.',
+    body:
+        'Newborn skin is sensitive and hormonal changes cause temporary rashes.\n\n'
+        'Don\'t pick or scrub—let skin mature naturally.\n\n'
+        'See a doctor if rash spreads, oozes, or baby has fever.',
+  ),
+  BlogPost(
+    id: '71',
+    title: 'Exclusive Pumping Guide',
+    summary: 'Building and maintaining supply without nursing.',
+    author: 'IBCLC Noor Fatima',
+    date: DateTime.now().subtract(const Duration(days: 67)),
+    category: 'Nutrition',
+    readTime: '9 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Pump 8-12 times per day in early weeks.',
+      'Night sessions are important for prolactin.',
+      'Power pumping can boost supply.',
+    ],
+    expertTip: 'Hands-on pumping—massage during sessions increases output.',
+    body:
+        'Exclusive pumping requires dedication but is absolutely doable.\n\n'
+        'Maintain a regular schedule and track output to ensure adequate supply.\n\n'
+        'Join support groups specifically for EP moms for encouragement.',
+  ),
+  BlogPost(
+    id: '72',
+    title: 'Introducing Solid Foods: First 100 Days',
+    summary: 'Building variety and watching for allergies.',
+    author: 'Dietitian Hiba Shah',
+    date: DateTime.now().subtract(const Duration(days: 68)),
+    category: 'Nutrition',
+    readTime: '8 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Introduce one new food every 3-5 days.',
+      'Watch for rashes, vomiting, or diarrhea.',
+      'Include allergenic foods early unless advised otherwise.',
+    ],
+    expertTip: 'Keep a food diary to track what baby has tried and reactions.',
+    body:
+        'The first months of solids are about exposure, not nutrition.\n\n'
+        'Offer variety in textures, colors, and food groups.\n\n'
+        'Most allergies show up quickly, so watch closely after new foods.',
+  ),
+  BlogPost(
+    id: '73',
+    title: 'Traditional Desi Baby Remedies',
+    summary: 'Ajwain water, kohl, and other home treatments.',
+    author: 'Dr. Bilal Shah (Peds)',
+    date: DateTime.now().subtract(const Duration(days: 69)),
+    category: 'For Baby',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Ajwain water may help with gas (check with pediatrician).',
+      'Traditional kohl can contain lead—use safe alternatives.',
+      'Not all home remedies are evidence-based.',
+    ],
+    expertTip:
+        'Discuss traditional practices with your doctor to ensure safety.',
+    body:
+        'Many desi remedies have cultural value but need modern safety checks.\n\n'
+        'Some, like gentle massage and certain foods, are beneficial.\n\n'
+        'Always verify ingredients and ask your pediatrician before using.',
+  ),
+  BlogPost(
+    id: '74',
+    title: 'Postpartum Belly Binding',
+    summary: 'Traditional support wraps and modern alternatives.',
+    author: 'Physio Maha S.',
+    date: DateTime.now().subtract(const Duration(days: 70)),
+    category: 'For Mother',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Binding provides support but doesn\'t "shrink" organs.',
+      'Can help with posture and back pain.',
+      'Don\'t bind too tightly—allow breathing and movement.',
+    ],
+    expertTip: 'Use for short periods during activity, not 24/7.',
+    body:
+        'Belly wraps are traditional in many cultures and offer gentle support.\n\n'
+        'They may improve comfort but won\'t speed up physical recovery.\n\n'
+        'Combine with proper core rehab for best postpartum healing.',
+  ),
+  BlogPost(
+    id: '75',
+    title: 'Baby Milestones: 3-6 Months',
+    summary: 'Rolling, reaching, and social smiles.',
+    author: 'Pediatric PT Ayesha Khan',
+    date: DateTime.now().subtract(const Duration(days: 71)),
+    category: 'For Baby',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Rolling typically starts around 4-6 months.',
+      'Reaching and grasping improve rapidly.',
+      'Babbling and social engagement increase.',
+    ],
+    expertTip: 'Provide floor time and safe toys to encourage exploration.',
+    body:
+        'This period shows rapid motor and social development.\n\n'
+        'Every baby moves at their own pace—ranges are wide.\n\n'
+        'Talk to your pediatrician if you notice regression or lack of progress.',
+  ),
+  BlogPost(
+    id: '76',
+    title: 'Managing Sibling Jealousy',
+    summary: 'Helping older children adjust to a new baby.',
+    author: 'Family Therapist Omar L.',
+    date: DateTime.now().subtract(const Duration(days: 72)),
+    category: 'For Mother',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Prepare siblings before birth with books and discussions.',
+      'Allow safe interaction and involvement in baby care.',
+      'Maintain one-on-one time with older children.',
+    ],
+    expertTip:
+        'Frame it positively—they have a special role as big brother/sister.',
+    body:
+        'Regression and jealousy are normal responses to a new sibling.\n\n'
+        'Validate feelings while setting gentle boundaries.\n\n'
+        'Involve older kids in age-appropriate ways to build connection.',
+  ),
+  BlogPost(
+    id: '77',
+    title: 'Postpartum Intimacy: When and How',
+    summary: 'Physical and emotional considerations.',
+    author: 'Dr. Sana Irfan (OB/GYN)',
+    date: DateTime.now().subtract(const Duration(days: 73)),
+    category: 'For Mother',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Wait until cleared by your provider (usually 6 weeks).',
+      'Communicate openly with your partner about readiness.',
+      'Use lubrication—dryness is common while breastfeeding.',
+    ],
+    expertTip: 'Take it slow and prioritize emotional connection first.',
+    body:
+        'Physical recovery and hormonal shifts affect desire and comfort.\n\n'
+        'There\'s no rush—focus on healing and communication.\n\n'
+        'Discuss contraception before resuming intimacy.',
+  ),
+  BlogPost(
+    id: '78',
+    title: 'Herbal Teas for Lactation',
+    summary: 'Fenugreek, fennel, and other milk-boosting herbs.',
+    author: 'Lactation Consultant Amina R.',
+    date: DateTime.now().subtract(const Duration(days: 74)),
+    category: 'Nutrition',
+    readTime: '5 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Fenugreek is popular but not for everyone.',
+      'Fennel, blessed thistle, and anise are alternatives.',
+      'Herbs support supply but aren\'t\' magic fixes.',
+    ],
+    expertTip: 'Drink alongside regular water intake, not as a replacement.',
+    body:
+        'Galactagogue teas may support milk production when combined with frequent feeding.\n\n'
+        'Some herbs have contraindications—check with your provider.\n\n'
+        'Hydration and adequate calories are just as important as herbs.',
+  ),
+  BlogPost(
+    id: '79',
+    title: 'Baby-Proofing Your Home',
+    summary: 'Starting safety measures before baby is mobile.',
+    author: 'Safety Tech Rehan P.',
+    date: DateTime.now().subtract(const Duration(days: 75)),
+    category: 'For Baby',
+    readTime: '8 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Secure furniture to walls.',
+      'Cover outlets and secure cords.',
+      'Install gates before baby starts crawling.',
+    ],
+    expertTip: 'Get down to baby\'s eye level to spot hazards.',
+    body:
+        'Start baby-proofing early—babies become mobile faster than expected.\n\n'
+        'Focus on high-risk areas: kitchen, bathroom, stairs.\n\n'
+        'Revisit safety as baby grows and reaches new milestones.',
+  ),
+  BlogPost(
+    id: '80',
+    title: 'Postpartum Joint Pain',
+    summary: 'Why joints ache and how to find relief.',
+    author: 'Physio Anum Tariq',
+    date: DateTime.now().subtract(const Duration(days: 76)),
+    category: 'For Mother',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Relaxin hormone lingers, affecting joint stability.',
+      'Wrist and finger pain are common from lifting baby.',
+      'Gentle movement and support braces can help.',
+    ],
+    expertTip: 'Avoid heavy lifting and use proper body mechanics.',
+    body:
+        'Postpartum joint pain usually improves as hormones normalize.\n\n'
+        'Strengthening exercises rebuild stability around joints.\n\n'
+        'See a physio if pain is severe or persists beyond a few months.',
+  ),
+  BlogPost(
+    id: '81',
+    title: 'Understanding Baby Eczema',
+    summary: 'Causes, triggers, and gentle treatments.',
+    author: 'Dermatologist Dr. Nida F.',
+    date: DateTime.now().subtract(const Duration(days: 77)),
+    category: 'For Baby',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Eczema is common and often genetic.',
+      'Dry skin, irritants, and allergens can trigger flares.',
+      'Moisturize frequently with fragrance-free creams.',
+    ],
+    expertTip: 'Apply moisturizer immediately after baths while skin is damp.',
+    body:
+        'Eczema appears as red, itchy patches, often on cheeks and joints.\n\n'
+        'Identify and avoid triggers like harsh soaps or certain fabrics.\n\n'
+        'Severe cases may need prescription creams—consult your pediatrician.',
+  ),
+  BlogPost(
+    id: '82',
+    title: 'Creating a Postpartum Support Network',
+    summary: 'Building your village before and after birth.',
+    author: 'Doula Rida Hashmi',
+    date: DateTime.now().subtract(const Duration(days: 78)),
+    category: 'For Mother',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Identify helpers: family, friends, neighbors.',
+      'Join online and local mother groups.',
+      'Don\'t hesitate to ask for and accept help.',
+    ],
+    expertTip: 'Create a meal train or task list for visitors to sign up.',
+    body:
+        'Postpartum support is essential—don\'t try to do it alone.\n\n'
+        'Connect with other new moms for shared experiences and advice.\n\n'
+        'Professional support (lactation, therapy) is just as valuable.',
+  ),
+  BlogPost(
+    id: '83',
+    title: 'Baby\'s First Cold',
+    summary: 'Home care and when to call the doctor.',
+    author: 'Dr. Bilal Shah (Peds)',
+    date: DateTime.now().subtract(const Duration(days: 79)),
+    category: 'For Baby',
+    readTime: '6 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Use saline drops and suction for congestion.',
+      'Keep baby hydrated with frequent feeds.',
+      'Fever in babies under 3 months needs immediate evaluation.',
+    ],
+    expertTip: 'Run a humidifier to ease breathing and loosen mucus.',
+    body:
+        'Colds are common but can be scary with a newborn.\n\n'
+        'Most resolve in 7-10 days with supportive care.\n\n'
+        'Watch for difficulty breathing, dehydration, or high fever.',
+  ),
+  BlogPost(
+    id: '84',
+    title: 'Postpartum Meal Prep Ideas',
+    summary: 'Freezer-friendly recipes for easy recovery meals.',
+    author: 'Dietitian Hiba Shah',
+    date: DateTime.now().subtract(const Duration(days: 80)),
+    category: 'Nutrition',
+    readTime: '8 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Prepare meals in third trimester and freeze.',
+      'Focus on protein, iron, and easy-to-reheat options.',
+      'Daal, curries, and soups freeze well.',
+    ],
+    expertTip: 'Label everything with date and reheating instructions.',
+    body:
+        'Having nutritious meals ready reduces stress in early weeks.\n\n'
+        'Batch cook favorites like biryani, haleem, and vegetable stews.\n\n'
+        'Ask visitors to bring food instead of gifts if helpful.',
+  ),
+  BlogPost(
+    id: '85',
+    title: 'Understanding Tongue Tie',
+    summary: 'How it affects feeding and when to seek help.',
+    author: 'IBCLC Noor Fatima',
+    date: DateTime.now().subtract(const Duration(days: 81)),
+    category: 'Nutrition',
+    readTime: '7 min',
+    isBookmarked: false,
+    progress: 0.0,
+    keyPoints: const [
+      'Tongue tie restricts tongue movement.',
+      'Can cause poor latch, nipple pain, low weight gain.',
+      'Assessment by lactation consultant or pediatrician is key.',
+    ],
+    expertTip:
+        'If feeding is painful despite positioning help, ask about tongue tie.',
+    body:
+        'Not all tongue ties need treatment—function matters more than appearance.\n\n'
+        'A frenotomy is a simple procedure if feeding is significantly affected.\n\n'
+        'Work with feeding specialists to optimize latch regardless of tie.',
   ),
 ];
 BlogPost? _byId(String id) {

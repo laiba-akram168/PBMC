@@ -9,9 +9,11 @@ import 'package:pbmc/core/key_constants.dart';
 import 'package:timezone/data/latest.dart' as tz show initializeTimeZones;
 import 'package:provider/provider.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'core/local_notify.dart';
 import 'core/app_settings.dart';
 import 'firebase_options.dart';
+import 'services/notification_listener.dart' as pbmc;
 import 'package:timezone/timezone.dart' as tz;
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -31,6 +33,17 @@ void main() async {
 
   await LocalNotify.init();
   await LocalNotify.requestPermission();
+
+  // Start listening for notifications when user logs in
+  FirebaseAuth.instance.authStateChanges().listen((user) {
+    if (user != null) {
+      print('✅ User logged in, starting notification listener');
+      pbmc.NotificationListener.startListening();
+    } else {
+      print('🛑 User logged out, stopping notification listener');
+      pbmc.NotificationListener.stopListening();
+    }
+  });
 
   runApp(
     ChangeNotifierProvider(create: (_) => AppSettings(), child: const MyApp()),

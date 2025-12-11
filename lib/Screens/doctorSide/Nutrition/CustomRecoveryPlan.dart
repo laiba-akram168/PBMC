@@ -6,11 +6,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/utils/push_notification_helper.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 class CustomPlanUploadScreen extends StatefulWidget {
-  final String requestId;       // from recovery_requests
-  final String motherId;        // from the request
+  final String requestId; // from recovery_requests
+  final String motherId; // from the request
   final String nutritionistId;
 
   const CustomPlanUploadScreen({
@@ -80,7 +81,9 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
         final l = (d['lastName'] ?? '').toString().trim();
         final composed = [f, l].where((x) => x.isNotEmpty).join(' ');
         setState(() {
-          _motherName = composed.isNotEmpty ? composed : (d!['name'] ?? 'Mother');
+          _motherName = composed.isNotEmpty
+              ? composed
+              : (d!['name'] ?? 'Mother');
           _motherImageUrl = (d?['imageUrl'] ?? '').toString();
           _loadingMother = false;
         });
@@ -105,7 +108,9 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
   }
 
   Future<String?> _uploadToCloudinary(PlatformFile file) async {
-    final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$cloudName/auto/upload',
+    );
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = unsignedUploadPreset
       ..fields['folder'] = folderName
@@ -116,11 +121,18 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
       final Uint8List bytes = file.bytes!;
       multi = http.MultipartFile.fromBytes('file', bytes, filename: file.name);
     } else {
-      multi = await http.MultipartFile.fromPath('file', file.path!, filename: file.name);
+      multi = await http.MultipartFile.fromPath(
+        'file',
+        file.path!,
+        filename: file.name,
+      );
     }
     request.files.add(multi);
 
-    setState(() { _uploading = true; _progress = 0.35; });
+    setState(() {
+      _uploading = true;
+      _progress = 0.35;
+    });
 
     try {
       final streamed = await request.send();
@@ -136,7 +148,9 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           return null;
         }
       } else {
-        setState(() => _error = 'Cloudinary error: ${resp.statusCode} ${resp.body}');
+        setState(
+          () => _error = 'Cloudinary error: ${resp.statusCode} ${resp.body}',
+        );
         return null;
       }
     } catch (e) {
@@ -167,12 +181,16 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
     if (url == null) return;
 
     try {
+      final planTitle = _titleCtrl.text.trim().isEmpty
+          ? 'Custom Recovery Plan'
+          : _titleCtrl.text.trim();
+
       // 1) Save plan
       await FirebaseFirestore.instance.collection('custom_recovery_plan').add({
         'requestId': widget.requestId,
         'motherId': widget.motherId,
         'nutritionistId': widget.nutritionistId,
-        'title': _titleCtrl.text.trim().isEmpty ? 'Custom Recovery Plan' : _titleCtrl.text.trim(),
+        'title': planTitle,
         'notes': _notesCtrl.text.trim(),
         'planUrl': url,
         'status': 'completed', // plan status itself
@@ -187,6 +205,39 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           .collection('recovery_requests')
           .doc(widget.requestId)
           .update({'status': 'completed', 'updatedAt': Timestamp.now()});
+
+      // 📱 Send notifications to mother
+      try {
+        // Get nutritionist name
+        final nutritionistDoc = await FirebaseFirestore.instance
+            .collection('doctor-profiles')
+            .doc(widget.nutritionistId)
+            .get();
+        final nutritionistData = nutritionistDoc.data();
+        final nutritionistName =
+            nutritionistData?['name'] ??
+            nutritionistData?['fullName'] ??
+            'Your Nutritionist';
+
+        // Send plan uploaded notification
+        await PushNotificationHelper.notifyMotherRecoveryPlanUploaded(
+          motherId: widget.motherId,
+          nutritionistName: nutritionistName,
+          requestId: widget.requestId,
+          planTitle: planTitle,
+        );
+
+        // Send status update notification
+        await PushNotificationHelper.notifyMotherRecoveryStatus(
+          motherId: widget.motherId,
+          status: 'completed',
+          nutritionistName: nutritionistName,
+        );
+
+        print('✅ Recovery plan notifications sent to mother');
+      } catch (notifError) {
+        print('⚠️ Failed to send notifications: $notifError');
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -210,138 +261,228 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           children: [
             const Text('Upload Custom Plan'),
             if (!_loadingMother)
-              Text(_motherName, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.85))),
+              Text(
+                _motherName,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white.withOpacity(0.85),
+                ),
+              ),
           ],
         ),
         centerTitle: false,
         backgroundColor: PBMCTheme.primaryColor,
         foregroundColor: Colors.white,
       ),
-        body: PBMCTheme.buildBackground(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-          // Mother header
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PBMCTheme.cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.secondaryColor.withOpacity(0.25)),
-            ),
-            child: Row(children: [
-              if (_motherImageUrl.isNotEmpty)
-                CircleAvatar(radius: 24, backgroundImage: NetworkImage(_motherImageUrl))
-              else
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.12),
-                  child: Text(
-                    _motherName.isNotEmpty ? _motherName[0].toUpperCase() : 'M',
-                    style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold),
+      body: PBMCTheme.buildBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Mother header
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.cardColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: PBMCTheme.secondaryColor.withOpacity(0.25),
                   ),
                 ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _loadingMother
-                    ? Row(children: [
-                  SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: PBMCTheme.primaryColor)),
-                  const SizedBox(width: 8),
-                  Text('Loading mother info...', style: TextStyle(color: PBMCTheme.textSecondary)),
-                ])
-                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_motherName,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: PBMCTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text('Recipient', style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12)),
-                ]),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-
-          // Form
-          Form(
-            key: _formKey,
-            child: Column(children: [
-              TextFormField(
-                controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: 'Plan Title'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Title required' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes / Summary'),
-                maxLines: 5,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Notes required' : null,
-              ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-
-          // File picker
-          Text('Plan File', style: TextStyle(fontWeight: FontWeight.w600, color: PBMCTheme.textPrimary)),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PBMCTheme.cardColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.secondaryColor.withOpacity(0.25)),
-            ),
-            child: Row(children: [
-              const Icon(Iconsax.document_upload),
-              const SizedBox(width: 10),
-              Expanded(child: Text(pickedName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: PBMCTheme.textPrimary))),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                onPressed: _uploading ? null : _pickFile,
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: PBMCTheme.primaryColor),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                child: Row(
+                  children: [
+                    if (_motherImageUrl.isNotEmpty)
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundImage: NetworkImage(_motherImageUrl),
+                      )
+                    else
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: PBMCTheme.primaryColor.withOpacity(
+                          0.12,
+                        ),
+                        child: Text(
+                          _motherName.isNotEmpty
+                              ? _motherName[0].toUpperCase()
+                              : 'M',
+                          style: TextStyle(
+                            color: PBMCTheme.primaryColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _loadingMother
+                          ? Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: PBMCTheme.primaryColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Loading mother info...',
+                                  style: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _motherName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: PBMCTheme.textPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Recipient',
+                                  style: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ],
                 ),
-                child: const Text('Choose'),
               ),
-            ]),
-          ),
+              const SizedBox(height: 16),
 
-          if (_uploading) ...[
-            const SizedBox(height: 12),
-            LinearProgressIndicator(value: _progress),
-            const SizedBox(height: 6),
-            Text('Uploading to Cloudinary…', style: TextStyle(color: PBMCTheme.textSecondary)),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: PBMCTheme.errorColor)),
-          ],
-
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _uploading ? null : _save,
-              icon: _uploading
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Iconsax.export_1),
-              label: Text(_uploading ? 'Uploading…' : 'Save Plan'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PBMCTheme.primaryColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              // Form
+              Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: _titleCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Plan Title',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Title required'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _notesCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes / Summary',
+                      ),
+                      maxLines: 5,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Notes required'
+                          : null,
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+
+              // File picker
+              Text(
+                'Plan File',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: PBMCTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.cardColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: PBMCTheme.secondaryColor.withOpacity(0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Iconsax.document_upload),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        pickedName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: PBMCTheme.textPrimary),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      onPressed: _uploading ? null : _pickFile,
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: PBMCTheme.primaryColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: const Text('Choose'),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (_uploading) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: _progress),
+                const SizedBox(height: 6),
+                Text(
+                  'Uploading to Cloudinary…',
+                  style: TextStyle(color: PBMCTheme.textSecondary),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, style: TextStyle(color: PBMCTheme.errorColor)),
+              ],
+
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _uploading ? null : _save,
+                  icon: _uploading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Iconsax.export_1),
+                  label: Text(_uploading ? 'Uploading…' : 'Save Plan'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PBMCTheme.primaryColor,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
+        ),
       ),
-    )
     );
   }
 }

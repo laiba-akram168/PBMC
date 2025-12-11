@@ -8,6 +8,8 @@ import 'package:pbmc/Screens/doctorSide/Psychiatrist/prescreptionUploadScreen.da
 import 'package:pbmc/constants/pbmc_theme.dart';
 import '../../../utils/audio_calling.dart';
 import '../../../utils/video_calling.dart';
+import 'DoctorTherapyChatScreen.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 class AppointmentScheduleScreen extends StatefulWidget {
   const AppointmentScheduleScreen({super.key});
@@ -15,14 +17,17 @@ class AppointmentScheduleScreen extends StatefulWidget {
   // Defaults / windows
   static const int _defaultDurationMin = 30;
   static const Duration kEarlyJoin = Duration(minutes: 10);
-  static const Duration kLateJoin = Duration(hours: 2);
+  static const Duration kLateJoin = Duration(
+    minutes: 0,
+  ); // Can only join until session ends
   static const Duration kHistoryGrace = Duration(minutes: 20);
 
   static const String kAppointmentsColl = 'appointments';
   static const String kMotherProfilesColl = 'mother-profiles';
 
   @override
-  State<AppointmentScheduleScreen> createState() => _AppointmentScheduleScreenState();
+  State<AppointmentScheduleScreen> createState() =>
+      _AppointmentScheduleScreenState();
 }
 
 class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
@@ -32,7 +37,11 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     if (v is Timestamp) return v.toDate().toLocal();
     if (v is DateTime) return v.toLocal();
     if (v is String) {
-      try { return DateTime.parse(v).toLocal(); } catch (_) { return null; }
+      try {
+        return DateTime.parse(v).toLocal();
+      } catch (_) {
+        return null;
+      }
     }
     return null;
   }
@@ -74,24 +83,61 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
   }
 
   static const _weekdayToInt = {
-    'monday': 1, 'tuesday': 2, 'wednesday': 3, 'thursday': 4,
-    'friday': 5, 'saturday': 6, 'sunday': 7,
+    'monday': 1,
+    'tuesday': 2,
+    'wednesday': 3,
+    'thursday': 4,
+    'friday': 5,
+    'saturday': 6,
+    'sunday': 7,
   };
 
-  /// Parse a slot label like "Friday 03:00 PM – 03:10 PM"
+  /// Parse a slot label like "2025-12-15 Monday 09:30 AM – 04:30 PM" or "Friday 03:00 PM – 03:10 PM"
   /// rollIfPastToday=false → do not roll same-day past time to next week (used for filtering).
-  ({DateTime? start, DateTime? end}) _fromSlotLabel(String label, {bool rollIfPastToday = true}) {
+  ({DateTime? start, DateTime? end}) _fromSlotLabel(
+    String label, {
+    bool rollIfPastToday = true,
+  }) {
     label = label.trim();
     if (label.isEmpty) return (start: null, end: null);
 
     final parts = label.split(RegExp(r'\s+'));
     if (parts.isEmpty) return (start: null, end: null);
 
-    final dayStr = parts.first.toLowerCase();
-    final weekday = _weekdayToInt[dayStr];
-    if (weekday == null) return (start: null, end: null);
+    // Try to parse actual date first (format: "2025-12-15 Monday 09:30 AM – 04:30 PM")
+    DateTime? base;
+    int startIdx = 0;
+    bool hasActualDate = false;
 
-    final timeRange = label.substring(parts.first.length).trim();
+    // Check if first part is a date (YYYY-MM-DD format)
+    if (parts.isNotEmpty && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(parts[0])) {
+      try {
+        base = DateTime.parse(parts[0]);
+        startIdx = 2; // Skip date and weekday
+        hasActualDate = true;
+      } catch (e) {
+        // If parsing fails, fall back to weekday logic
+      }
+    }
+
+    // Fall back to weekday-based calculation if no date found
+    if (base == null) {
+      final dayStr = parts.first.toLowerCase();
+      final weekday = _weekdayToInt[dayStr];
+      if (weekday == null) return (start: null, end: null);
+
+      final now = DateTime.now();
+      final daysAhead = (weekday - now.weekday) % 7;
+      base = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).add(Duration(days: daysAhead));
+      startIdx = 1; // Skip only weekday
+    }
+
+    // Extract time range from remaining parts
+    final timeRange = parts.skip(startIdx).join(' ');
     final sep = RegExp(r'(–|-|to)');
     final chunks = timeRange
         .split(sep)
@@ -111,23 +157,33 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     }
 
     final now = DateTime.now();
-    final daysAhead = (weekday - now.weekday) % 7;
-    final base = DateTime(now.year, now.month, now.day).add(Duration(days: daysAhead));
 
     var start = _combine(base, startStr);
     var end = endStr.isNotEmpty
         ? _combine(base, endStr)
-        : start.add(const Duration(minutes: AppointmentScheduleScreen._defaultDurationMin));
+        : start.add(
+            const Duration(
+              minutes: AppointmentScheduleScreen._defaultDurationMin,
+            ),
+          );
 
     // UI-friendly roll to next week if "today" but in the past
-    if (rollIfPastToday && daysAhead == 0 && start.isBefore(now)) {
-      start = start.add(const Duration(days: 7));
-      end = end.add(const Duration(days: 7));
+    // Only apply if we used weekday-based parsing (not actual date)
+    if (rollIfPastToday && !hasActualDate) {
+      final daysAhead = base
+          .difference(DateTime(now.year, now.month, now.day))
+          .inDays;
+      if (daysAhead == 0 && start.isBefore(now)) {
+        start = start.add(const Duration(days: 7));
+        end = end.add(const Duration(days: 7));
+      }
     }
 
     // Defensive repair: if label produced an invalid range, fix with default duration
     if (!end.isAfter(start)) {
-      end = start.add(const Duration(minutes: AppointmentScheduleScreen._defaultDurationMin));
+      end = start.add(
+        const Duration(minutes: AppointmentScheduleScreen._defaultDurationMin),
+      );
     }
 
     return (start: start, end: end);
@@ -170,10 +226,16 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.error_outline, size: 48, color: Colors.white.withOpacity(0.8))
-                    .animate().shake(duration: 600.ms),
+                Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: Colors.white.withOpacity(0.8),
+                ).animate().shake(duration: 600.ms),
                 const SizedBox(height: 20),
-                const Text('Please sign in as doctor', style: TextStyle(color: Colors.white, fontSize: 16)),
+                const Text(
+                  'Please sign in as doctor',
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
               ],
             ),
           ),
@@ -181,17 +243,22 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
       );
     }
 
-    // NOTE: Requires composite index (doctorId + status) if Firestore prompts once.
+    // 🐛 TEMP DEBUG: Query ALL appointments without status filter
     final q = FirebaseFirestore.instance
         .collection(AppointmentScheduleScreen.kAppointmentsColl)
-        .where('doctorId', isEqualTo: uid)
-        .where('status', whereIn: ['scheduled', 'paid']);
+        .where('doctorId', isEqualTo: uid);
+    // Temporarily removed: .where('status', whereIn: ['scheduled', 'paid', 'rescheduled_pending']);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text(
           'Upcoming Sessions',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20, letterSpacing: 0.5),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+            letterSpacing: 0.5,
+          ),
         ),
         backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
@@ -200,7 +267,10 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
         flexibleSpace: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [PBMCTheme.cardColor, PBMCTheme.cardColor.withOpacity(0.8)],
+              colors: [
+                PBMCTheme.cardColor,
+                PBMCTheme.cardColor.withOpacity(0.8),
+              ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -217,12 +287,20 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircularProgressIndicator(color: PBMCTheme.primaryColor, strokeWidth: 3)
-                          .animate(onPlay: (c) => c.repeat()).rotate(duration: 1.seconds),
+                      CircularProgressIndicator(
+                            color: PBMCTheme.primaryColor,
+                            strokeWidth: 3,
+                          )
+                          .animate(onPlay: (c) => c.repeat())
+                          .rotate(duration: 1.seconds),
                       const SizedBox(height: 20),
-                      Text('Loading appointments...',
-                          style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14))
-                          .animate().fadeIn(duration: 500.ms).slideY(begin: 0.2),
+                      Text(
+                        'Loading appointments...',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.8),
+                          fontSize: 14,
+                        ),
+                      ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.2),
                     ],
                   ),
                 );
@@ -230,29 +308,59 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
 
               final all = (snap.data?.docs ?? []).toList();
 
-              // Filter out ended sessions (use REAL scheduled time; do NOT roll)
+              // 🐛 Debug: Log all appointments with detailed info
               final now = DateTime.now();
+              print('📋 [DOCTOR] Total appointments fetched: ${all.length}');
+              print('📋 [DOCTOR] Current time: $now');
+              for (var doc in all) {
+                final m = doc.data() as Map<String, dynamic>;
+                final startAt = _toLocal(m['startAt']);
+                final endAt = _toLocal(m['endAt']);
+                final slot = (m['slotLabel'] ?? '').toString();
+                final status = m['status'];
+                print('  📌 Appointment ${doc.id}:');
+                print('     - startAt: $startAt');
+                print('     - endAt: $endAt');
+                print('     - slotLabel: $slot');
+                print('     - status: $status');
+                print('     - motherId: ${m['motherId']}');
+                print('     - motherName: ${m['motherName']}');
+              }
+
+              // Filter out ended sessions (use REAL scheduled time; do NOT roll)
               final activeDocs = all.where((doc) {
                 final m = doc.data() as Map<String, dynamic>;
                 final slot = (m['slotLabel'] ?? '').toString();
 
                 // 1) Use stored times if present; else parse label (no roll)
                 final parsedReal = _fromSlotLabel(slot, rollIfPastToday: false);
-                DateTime? startAt = _toLocal(m['startAt']) ?? _toLocal(m['scheduledAt']) ?? parsedReal.start;
+                DateTime? startAt =
+                    _toLocal(m['startAt']) ??
+                    _toLocal(m['scheduledAt']) ??
+                    parsedReal.start;
                 DateTime? endAt = _toLocal(m['endAt']) ?? parsedReal.end;
 
                 // 2) Defensive repair: if endAt missing/bad, infer from duration from startAt
-                final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
-                if (startAt != null && (endAt == null || !endAt.isAfter(startAt))) {
+                final duration =
+                    _readDurationMin(m) ??
+                    AppointmentScheduleScreen._defaultDurationMin;
+                if (startAt != null &&
+                    (endAt == null || !endAt.isAfter(startAt))) {
                   endAt = startAt.add(Duration(minutes: duration));
                 }
 
                 // If still unknown, keep it (don’t hide)
                 if (endAt == null) return true;
 
-                final ended = now.isAfter(endAt.add(AppointmentScheduleScreen.kHistoryGrace));
+                final ended = now.isAfter(
+                  endAt.add(AppointmentScheduleScreen.kHistoryGrace),
+                );
                 return !ended;
               }).toList();
+
+              print(
+                '📋 [DOCTOR] After filtering - Active docs: ${activeDocs.length}',
+              );
 
               // Sort by upcoming start (UI-friendly roll for display)
               activeDocs.sort((a, b) {
@@ -262,8 +370,16 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                 final bslot = (bm['slotLabel'] ?? '').toString();
                 final aParsed = _fromSlotLabel(aslot).start;
                 final bParsed = _fromSlotLabel(bslot).start;
-                final aStart = _toLocal(am['startAt']) ?? _toLocal(am['scheduledAt']) ?? aParsed ?? DateTime(2100);
-                final bStart = _toLocal(bm['startAt']) ?? _toLocal(bm['scheduledAt']) ?? bParsed ?? DateTime(2100);
+                final aStart =
+                    _toLocal(am['startAt']) ??
+                    _toLocal(am['scheduledAt']) ??
+                    aParsed ??
+                    DateTime(2100);
+                final bStart =
+                    _toLocal(bm['startAt']) ??
+                    _toLocal(bm['scheduledAt']) ??
+                    bParsed ??
+                    DateTime(2100);
                 return aStart.compareTo(bStart);
               });
 
@@ -272,16 +388,31 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.calendar_today, size: 60, color: Colors.white.withOpacity(0.5))
-                          .animate().scale(duration: 1.seconds, curve: Curves.elasticOut).shimmer(delay: 1.seconds),
+                      Icon(
+                            Icons.calendar_today,
+                            size: 60,
+                            color: Colors.white.withOpacity(0.5),
+                          )
+                          .animate()
+                          .scale(duration: 1.seconds, curve: Curves.elasticOut)
+                          .shimmer(delay: 1.seconds),
                       const SizedBox(height: 16),
-                      const Text('No upcoming sessions',
-                          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w500))
-                          .animate().fadeIn(duration: 500.ms).slideY(begin: 0.2),
+                      const Text(
+                        'No upcoming sessions',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.2),
                       const SizedBox(height: 8),
-                      Text('New appointments will appear here',
-                          style: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14))
-                          .animate().fadeIn(delay: 300.ms),
+                      Text(
+                        'New appointments will appear here',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.7),
+                          fontSize: 14,
+                        ),
+                      ).animate().fadeIn(delay: 300.ms),
                     ],
                   ),
                 );
@@ -299,73 +430,131 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                   final storedMotherName = (m['motherName'] ?? '').toString();
                   final motherId = (m['motherId'] ?? '').toString();
                   final slot = (m['slotLabel'] ?? '').toString();
-                  final method = (m['method'] ?? 'video').toString().toLowerCase();
+                  final method = (m['method'] ?? 'video')
+                      .toString()
+                      .toLowerCase();
                   final fee = ((m['fee'] ?? 0) as num).toDouble();
                   final isVideo = method.contains('video');
                   final roomId = (m['roomId'] ?? '').toString();
+                  final status = (m['status'] ?? '').toString();
+                  final isRescheduleRequest = status == 'rescheduled_pending';
 
                   // For UI display we can safely roll the parsed label
                   final parsed = _fromSlotLabel(slot);
-                  DateTime? startAt = _toLocal(m['startAt']) ?? _toLocal(m['scheduledAt']) ?? parsed.start;
+                  DateTime? startAt =
+                      _toLocal(m['startAt']) ??
+                      _toLocal(m['scheduledAt']) ??
+                      parsed.start;
                   DateTime? endAt = _toLocal(m['endAt']) ?? parsed.end;
 
                   // Defensive repair for UI as well
-                  final duration = _readDurationMin(m) ?? AppointmentScheduleScreen._defaultDurationMin;
-                  if (startAt != null && (endAt == null || !endAt.isAfter(startAt))) {
+                  final duration =
+                      _readDurationMin(m) ??
+                      AppointmentScheduleScreen._defaultDurationMin;
+                  if (startAt != null &&
+                      (endAt == null || !endAt.isAfter(startAt))) {
                     endAt = startAt.add(Duration(minutes: duration));
                   }
 
-                  final earliest = startAt?.subtract(AppointmentScheduleScreen.kEarlyJoin);
-                  final latest = (endAt ?? startAt)?.add(AppointmentScheduleScreen.kLateJoin);
+                  final earliest = startAt?.subtract(
+                    AppointmentScheduleScreen.kEarlyJoin,
+                  );
+                  final latest = endAt; // Can only join until session ends
                   final formattedDate = _formatForUi(startAt, endAt);
 
                   Future<void> tryJoin() async {
                     final user = FirebaseAuth.instance.currentUser;
                     if (user == null) {
-                      _toast(context, 'Please sign in as doctor', Colors.red[700]); return;
+                      _toast(
+                        context,
+                        'Please sign in as doctor',
+                        Colors.red[700],
+                      );
+                      return;
                     }
                     if (startAt == null) {
-                      _toast(context, 'This session has no valid time. Please contact support.', Colors.red[700]); return;
+                      _toast(
+                        context,
+                        'This session has no valid time. Please contact support.',
+                        Colors.red[700],
+                      );
+                      return;
                     }
                     final now = DateTime.now();
                     if (earliest != null && now.isBefore(earliest)) {
-                      _toast(context, 'Too early. You can join starting at ${_fmtJoinTime(earliest)}', Colors.orange[700]); return;
+                      _toast(
+                        context,
+                        'Too early. You can join starting at ${_fmtJoinTime(earliest)}',
+                        Colors.orange[700],
+                      );
+                      return;
                     }
                     if (latest != null && now.isAfter(latest)) {
-                      _toast(context, 'This session window has ended. Scheduled at ${_fmtJoinTime(startAt)}', Colors.orange[700]); return;
+                      _toast(
+                        context,
+                        'This session window has ended. Scheduled at ${_fmtJoinTime(startAt)}',
+                        Colors.orange[700],
+                      );
+                      return;
                     }
                     if (roomId.isEmpty) {
-                      _toast(context, 'Room is not ready yet. Please try again shortly.', Colors.orange[700]); return;
+                      _toast(
+                        context,
+                        'Room is not ready yet. Please try again shortly.',
+                        Colors.orange[700],
+                      );
+                      return;
                     }
-                    final displayName = (user.displayName?.trim().isNotEmpty == true)
-                        ? user.displayName!.trim() : 'Doctor';
+                    final displayName =
+                        (user.displayName?.trim().isNotEmpty == true)
+                        ? user.displayName!.trim()
+                        : 'Doctor';
 
                     if (isVideo) {
                       // Navigate to video call
                       // ignore: use_build_context_synchronously
-                      Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => VideoCallingScreen(roomId: roomId, userId: user.uid, userName: displayName),
-                      ));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => VideoCallingScreen(
+                            roomId: roomId,
+                            userId: user.uid,
+                            userName: displayName,
+                          ),
+                        ),
+                      );
                     } else {
                       // Navigate to audio call
                       // ignore: use_build_context_synchronously
-                      Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => AudioCallingScreen(roomId: roomId, userId: user.uid, userName: displayName),
-                      ));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AudioCallingScreen(
+                            roomId: roomId,
+                            userId: user.uid,
+                            userName: displayName,
+                          ),
+                        ),
+                      );
                     }
                   }
 
                   return FutureBuilder<String>(
                     future: _resolveMotherName(motherId, storedMotherName),
                     builder: (context, snapName) {
-                      final patient = (snapName.data ?? storedMotherName).isNotEmpty
+                      final patient =
+                          (snapName.data ?? storedMotherName).isNotEmpty
                           ? (snapName.data ?? storedMotherName)
                           : 'Patient';
 
                       return Animate(
                         effects: const [
                           FadeEffect(duration: Duration(milliseconds: 500)),
-                          ScaleEffect(begin: Offset(0, 0.1), end: Offset(1, 1), curve: Curves.easeOut),
+                          ScaleEffect(
+                            begin: Offset(0, 0.1),
+                            end: Offset(1, 1),
+                            curve: Curves.easeOut,
+                          ),
                           SlideEffect(begin: Offset(0, 0.1), end: Offset(0, 0)),
                         ],
                         child: Container(
@@ -384,21 +573,39 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
-                                          child: Text(patient,
-                                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                                              overflow: TextOverflow.ellipsis),
+                                          child: Text(
+                                            patient,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                          decoration: BoxDecoration(
-                                            color: PBMCTheme.primaryColor.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(12),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
                                           ),
-                                          child: Text('Rs ${fee.toStringAsFixed(0)}',
-                                              style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold)),
+                                          decoration: BoxDecoration(
+                                            color: PBMCTheme.primaryColor
+                                                .withOpacity(0.2),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Rs ${fee.toStringAsFixed(0)}',
+                                            style: TextStyle(
+                                              color: PBMCTheme.primaryColor,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -406,61 +613,391 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                     Row(
                                       children: [
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
                                           decoration: BoxDecoration(
-                                            color: isVideo ? Colors.blue.withOpacity(0.1) : Colors.green.withOpacity(0.1),
-                                            borderRadius: BorderRadius.circular(4),
+                                            color: isVideo
+                                                ? Colors.blue.withOpacity(0.1)
+                                                : Colors.green.withOpacity(0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(isVideo ? Icons.videocam : Icons.mic, size: 14, color: isVideo ? Colors.blue : Colors.green),
+                                              Icon(
+                                                isVideo
+                                                    ? Icons.videocam
+                                                    : Icons.mic,
+                                                size: 14,
+                                                color: isVideo
+                                                    ? Colors.blue
+                                                    : Colors.green,
+                                              ),
                                               const SizedBox(width: 4),
-                                              Text(method.toUpperCase(),
-                                                  style: TextStyle(color: isVideo ? Colors.blue : Colors.green, fontSize: 10, fontWeight: FontWeight.w600)),
+                                              Text(
+                                                method.toUpperCase(),
+                                                style: TextStyle(
+                                                  color: isVideo
+                                                      ? Colors.blue
+                                                      : Colors.green,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
                                         const SizedBox(width: 8),
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
                                           decoration: BoxDecoration(
-                                            color: Colors.orange.withOpacity(0.1),
-                                            borderRadius: BorderRadius.circular(4),
+                                            color: Colors.orange.withOpacity(
+                                              0.1,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                           ),
                                           child: const Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.access_time, size: 14, color: Colors.orange),
+                                              Icon(
+                                                Icons.access_time,
+                                                size: 14,
+                                                color: Colors.orange,
+                                              ),
                                               SizedBox(width: 4),
                                             ],
                                           ),
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
-                                          child: Text(slot,
-                                              style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.w600),
-                                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                                          child: Text(
+                                            slot,
+                                            style: const TextStyle(
+                                              color: Colors.orange,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
                                         ),
                                       ],
                                     ),
                                     if (formattedDate.isNotEmpty) ...[
                                       const SizedBox(height: 8),
-                                      Text(formattedDate, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                      Text(
+                                        formattedDate,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
                                     ],
+
+                                    // 🔄 Reschedule Request Banner
+                                    if (isRescheduleRequest) ...[
+                                      const SizedBox(height: 12),
+                                      Container(
+                                        padding: const EdgeInsets.all(12),
+                                        decoration: BoxDecoration(
+                                          color: Colors.orange.withOpacity(0.2),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.orange,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.schedule,
+                                                  color: Colors.orange,
+                                                  size: 16,
+                                                ),
+                                                SizedBox(width: 8),
+                                                Text(
+                                                  'Reschedule Request',
+                                                  style: TextStyle(
+                                                    color: Colors.orange,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Patient has requested to reschedule to: $formattedDate',
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: ElevatedButton.icon(
+                                                    icon: const Icon(
+                                                      Icons.check,
+                                                      size: 16,
+                                                    ),
+                                                    label: const Text(
+                                                      'Accept',
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                    onPressed: () async {
+                                                      try {
+                                                        await FirebaseFirestore
+                                                            .instance
+                                                            .collection(
+                                                              AppointmentScheduleScreen
+                                                                  .kAppointmentsColl,
+                                                            )
+                                                            .doc(apptId)
+                                                            .update({
+                                                              'status':
+                                                                  'scheduled',
+                                                              'rescheduleConfirmedAt':
+                                                                  FieldValue.serverTimestamp(),
+                                                              'updatedAt':
+                                                                  FieldValue.serverTimestamp(),
+                                                            });
+
+                                                        // Notify mother
+                                                        await FirebaseFirestore
+                                                            .instance
+                                                            .collection(
+                                                              'notifications',
+                                                            )
+                                                            .add({
+                                                              'toUser':
+                                                                  motherId,
+                                                              'title':
+                                                                  'Reschedule Accepted',
+                                                              'body':
+                                                                  'Your doctor has accepted the reschedule request.',
+                                                              'type':
+                                                                  'reschedule_accepted',
+                                                              'appointmentId':
+                                                                  apptId,
+                                                              'createdAt':
+                                                                  FieldValue.serverTimestamp(),
+                                                              'read': false,
+                                                            });
+
+                                                        if (context.mounted) {
+                                                          _toast(
+                                                            context,
+                                                            'Reschedule accepted',
+                                                            Colors.green,
+                                                          );
+                                                        }
+                                                      } catch (e) {
+                                                        if (context.mounted) {
+                                                          _toast(
+                                                            context,
+                                                            'Error: ${e.toString()}',
+                                                            Colors.red,
+                                                          );
+                                                        }
+                                                      }
+                                                    },
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor:
+                                                          Colors.green,
+                                                      foregroundColor:
+                                                          Colors.white,
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            vertical: 8,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: OutlinedButton.icon(
+                                                    icon: const Icon(
+                                                      Icons.close,
+                                                      size: 16,
+                                                    ),
+                                                    label: const Text(
+                                                      'Decline',
+                                                      style: TextStyle(
+                                                        fontSize: 11,
+                                                      ),
+                                                    ),
+                                                    onPressed: () async {
+                                                      try {
+                                                        // Revert to previous time (get from rescheduleHistory)
+                                                        final history =
+                                                            (m['rescheduleHistory']
+                                                                as List?) ??
+                                                            [];
+                                                        if (history
+                                                            .isNotEmpty) {
+                                                          final lastRequest =
+                                                              history.last
+                                                                  as Map<
+                                                                    String,
+                                                                    dynamic
+                                                                  >;
+                                                          final from =
+                                                              lastRequest['from']
+                                                                  as Map<
+                                                                    String,
+                                                                    dynamic
+                                                                  >?;
+                                                          if (from != null) {
+                                                            await FirebaseFirestore
+                                                                .instance
+                                                                .collection(
+                                                                  AppointmentScheduleScreen
+                                                                      .kAppointmentsColl,
+                                                                )
+                                                                .doc(apptId)
+                                                                .update({
+                                                                  'startAt':
+                                                                      from['startAt'],
+                                                                  'endAt':
+                                                                      from['endAt'],
+                                                                  'status':
+                                                                      'scheduled',
+                                                                  'rescheduleDeclinedAt':
+                                                                      FieldValue.serverTimestamp(),
+                                                                  'updatedAt':
+                                                                      FieldValue.serverTimestamp(),
+                                                                });
+
+                                                            // Notify mother
+                                                            await FirebaseFirestore
+                                                                .instance
+                                                                .collection(
+                                                                  'notifications',
+                                                                )
+                                                                .add({
+                                                                  'toUser':
+                                                                      motherId,
+                                                                  'title':
+                                                                      'Reschedule Declined',
+                                                                  'body':
+                                                                      'Your doctor has declined the reschedule request. The appointment remains at the original time.',
+                                                                  'type':
+                                                                      'reschedule_declined',
+                                                                  'appointmentId':
+                                                                      apptId,
+                                                                  'createdAt':
+                                                                      FieldValue.serverTimestamp(),
+                                                                  'read': false,
+                                                                });
+
+                                                            if (context
+                                                                .mounted) {
+                                                              _toast(
+                                                                context,
+                                                                'Reschedule declined',
+                                                                Colors.orange,
+                                                              );
+                                                            }
+                                                          }
+                                                        }
+                                                      } catch (e) {
+                                                        if (context.mounted) {
+                                                          _toast(
+                                                            context,
+                                                            'Error: ${e.toString()}',
+                                                            Colors.red,
+                                                          );
+                                                        }
+                                                      }
+                                                    },
+                                                    style: OutlinedButton.styleFrom(
+                                                      foregroundColor:
+                                                          Colors.red,
+                                                      side: const BorderSide(
+                                                        color: Colors.red,
+                                                      ),
+                                                      shape: RoundedRectangleBorder(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                      ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            vertical: 8,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+
                                     const SizedBox(height: 16),
                                     Row(
                                       children: [
                                         Expanded(
                                           child: ElevatedButton.icon(
-                                            icon: Icon(isVideo ? Icons.videocam : Icons.call, size: 18),
-                                            label: Text(isVideo ? 'Video Call' : 'Audio Call', style: const TextStyle(fontSize: 12)),
-                                            onPressed: (startAt == null || earliest == null || latest == null) ? null : () async => await tryJoin(),
+                                            icon: Icon(
+                                              isVideo
+                                                  ? Icons.videocam
+                                                  : Icons.call,
+                                              size: 18,
+                                            ),
+                                            label: Text(
+                                              isVideo
+                                                  ? 'Video Call'
+                                                  : 'Audio Call',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            onPressed:
+                                                (startAt == null ||
+                                                    earliest == null ||
+                                                    latest == null)
+                                                ? null
+                                                : () async => await tryJoin(),
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: PBMCTheme.primaryColor,
+                                              backgroundColor:
+                                                  PBMCTheme.primaryColor,
                                               foregroundColor: Colors.white,
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 10,
+                                                  ),
                                               elevation: 2,
                                             ),
                                           ),
@@ -468,66 +1005,128 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: OutlinedButton.icon(
-                                            icon: const Icon(Icons.upload_file, size: 18, color: Colors.white),
-                                            label: const Text('Prescription', style: TextStyle(fontSize: 12, color: Colors.white)),
-                                            onPressed: () async {
-                                              final uploaded = await Navigator.push<bool>(
+                                            icon: const Icon(
+                                              Iconsax.message_copy,
+                                              size: 18,
+                                              color: Colors.white,
+                                            ),
+                                            label: const Text(
+                                              'Message',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            onPressed: () {
+                                              Navigator.push(
                                                 context,
-                                                MaterialPageRoute(builder: (_) => PrescriptionUploadScreen(appointmentId: apptId)),
-                                              );
-                                              if (uploaded == true) {
-                                                await FirebaseFirestore.instance
-                                                    .collection(AppointmentScheduleScreen.kAppointmentsColl)
-                                                    .doc(apptId)
-                                                    .update({
-                                                  'status': 'completed',
-                                                  'prescriptionUploaded': true,
-                                                  'updatedAt': FieldValue.serverTimestamp(),
-                                                });
-                                                if (context.mounted) {
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    const SnackBar(
-                                                      content: Text('Session marked completed'),
-                                                      behavior: SnackBarBehavior.floating,
-                                                      shape: RoundedRectangleBorder(
-                                                        borderRadius: BorderRadius.all(Radius.circular(8)),
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      DoctorTherapyChatScreen(
+                                                        motherId: motherId,
+                                                        motherName: patient,
+                                                        appointmentId: apptId,
                                                       ),
-                                                    ),
-                                                  );
-                                                }
-                                              }
+                                                ),
+                                              );
                                             },
                                             style: OutlinedButton.styleFrom(
-                                              foregroundColor: PBMCTheme.primaryColor,
-                                              side: BorderSide(color: PBMCTheme.primaryColor),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              foregroundColor: Colors.white,
+                                              side: BorderSide(
+                                                color: Colors.white.withOpacity(
+                                                  0.3,
+                                                ),
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 10,
+                                                  ),
                                             ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: OutlinedButton(
-                                            onPressed: () async {
-                                              await FirebaseFirestore.instance
-                                                  .collection(AppointmentScheduleScreen.kAppointmentsColl)
-                                                  .doc(apptId)
-                                                  .update({
-                                                'status': 'completed',
-                                                'updatedAt': FieldValue.serverTimestamp(),
-                                              });
-                                              _toast(context, 'Marked as completed', Colors.green);
-                                            },
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor: Colors.green,
-                                              side: const BorderSide(color: Colors.green),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                              padding: const EdgeInsets.symmetric(vertical: 10),
-                                            ),
-                                            child: const Text('Complete', style: TextStyle(fontSize: 12, color: Colors.white)),
                                           ),
                                         ),
                                       ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: OutlinedButton.icon(
+                                        icon: const Icon(
+                                          Icons.upload_file,
+                                          size: 18,
+                                          color: Colors.white,
+                                        ),
+                                        label: const Text(
+                                          'Upload Prescription',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        onPressed: () async {
+                                          final uploaded =
+                                              await Navigator.push<bool>(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      PrescriptionUploadScreen(
+                                                        appointmentId: apptId,
+                                                      ),
+                                                ),
+                                              );
+                                          if (uploaded == true) {
+                                            await FirebaseFirestore.instance
+                                                .collection(
+                                                  AppointmentScheduleScreen
+                                                      .kAppointmentsColl,
+                                                )
+                                                .doc(apptId)
+                                                .update({
+                                                  'status': 'completed',
+                                                  'prescriptionUploaded': true,
+                                                  'updatedAt':
+                                                      FieldValue.serverTimestamp(),
+                                                });
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Session marked completed',
+                                                  ),
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.all(
+                                                          Radius.circular(8),
+                                                        ),
+                                                  ),
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        },
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor:
+                                              PBMCTheme.primaryColor,
+                                          side: BorderSide(
+                                            color: PBMCTheme.primaryColor,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -551,7 +1150,10 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
 /// ---- 12h time parser helper ----
 extension TimeOfDayExtension on TimeOfDay {
   static TimeOfDay? tryParse12h(String input) {
-    final reg = RegExp(r'^\s*(\d{1,2}):(\d{2})\s*([AP]M)\s*$', caseSensitive: false);
+    final reg = RegExp(
+      r'^\s*(\d{1,2}):(\d{2})\s*([AP]M)\s*$',
+      caseSensitive: false,
+    );
     final m = reg.firstMatch(input);
     if (m == null) return null;
     final h = int.parse(m.group(1)!);

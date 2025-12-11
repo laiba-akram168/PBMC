@@ -32,10 +32,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
 
       final data = snapshot.docs.map((doc) {
         final planData = doc.data();
-        return {
-          'id': doc.id,
-          ...planData,
-        };
+        return {'id': doc.id, ...planData};
       }).toList();
 
       setState(() {
@@ -70,19 +67,17 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
           ),
         ],
       ),
-        body: PBMCTheme.buildBackground(
-          child: _isLoading
-          ? Center(
-        child: CircularProgressIndicator(
-          color: PBMCTheme.primaryColor,
-        ),
-      )
-          : _hasError
-          ? _buildErrorState()
-          : _plans.isEmpty
-          ? _buildEmptyState()
-          : _buildPlanList(),
-    )
+      body: PBMCTheme.buildBackground(
+        child: _isLoading
+            ? Center(
+                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+              )
+            : _hasError
+            ? _buildErrorState()
+            : _plans.isEmpty
+            ? _buildEmptyState()
+            : _buildPlanList(),
+      ),
     );
   }
 
@@ -103,134 +98,140 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
   }
 
   Widget _buildPlanCard(Map<String, dynamic> plan, int index) {
-    final formattedDate = DateFormat('MMM d, y • h:mm a').format(plan['createdAt'].toDate());
+    final formattedDate = DateFormat(
+      'MMM d, y • h:mm a',
+    ).format(plan['createdAt'].toDate());
     final fileSize = plan['fileSize'] != null
         ? '${(plan['fileSize'] / 1024).toStringAsFixed(1)} KB'
         : 'Size unknown';
 
     return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _viewPlanDetails(plan),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                PBMCTheme.cardColor,
-                PBMCTheme.cardColor.withOpacity(0.8),
-              ],
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _viewPlanDetails(plan),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    PBMCTheme.cardColor,
+                    PBMCTheme.cardColor.withOpacity(0.8),
+                  ],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        plan['fileType'] == 'pdf'
+                            ? Iconsax.document
+                            : Iconsax.gallery,
+                        color: PBMCTheme.primaryColor,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          plan['planTitle'],
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: PBMCTheme.textPrimary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Iconsax.calendar,
+                        size: 16,
+                        color: PBMCTheme.textSecondary.withOpacity(0.6),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        formattedDate,
+                        style: TextStyle(
+                          color: PBMCTheme.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const Spacer(),
+                      Icon(
+                        Iconsax.document_download,
+                        size: 16,
+                        color: PBMCTheme.textSecondary.withOpacity(0.6),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        fileSize,
+                        style: TextStyle(
+                          color: PBMCTheme.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: PBMCTheme.primaryColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'PKR ${plan['price']}',
+                          style: TextStyle(
+                            color: PBMCTheme.primaryColor,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      ElevatedButton.icon(
+                        onPressed: () => _downloadPlan(plan),
+                        icon: const Icon(Iconsax.import, size: 18),
+                        label: const Text('Download'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: PBMCTheme.primaryColor,
+                          foregroundColor: PBMCTheme.accentColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    plan['fileType'] == 'pdf'
-                        ? Iconsax.document
-                        : Iconsax.gallery,
-                    color: PBMCTheme.primaryColor,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      plan['planTitle'],
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.textPrimary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(
-                    Iconsax.calendar,
-                    size: 16,
-                    color: PBMCTheme.textSecondary.withOpacity(0.6),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    formattedDate,
-                    style: TextStyle(
-                      color: PBMCTheme.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    Iconsax.document_download,
-                    size: 16,
-                    color: PBMCTheme.textSecondary.withOpacity(0.6),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    fileSize,
-                    style: TextStyle(
-                      color: PBMCTheme.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: PBMCTheme.primaryColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '\$${plan['price']}',
-                      style: TextStyle(
-                        color: PBMCTheme.primaryColor,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  ElevatedButton.icon(
-                    onPressed: () => _downloadPlan(plan),
-                    icon: const Icon(Iconsax.import, size: 18),
-                    label: const Text('Download'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PBMCTheme.primaryColor,
-                      foregroundColor: PBMCTheme.accentColor,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    ).animate().fadeIn(delay: (100 * index).ms).slideX(
-      begin: 0.2,
-      end: 0,
-      curve: Curves.easeOut,
-      duration: 300.ms,
-    );
+        )
+        .animate()
+        .fadeIn(delay: (100 * index).ms)
+        .slideX(begin: 0.2, end: 0, curve: Curves.easeOut, duration: 300.ms);
   }
 
   Future<void> _downloadPlan(Map<String, dynamic> plan) async {
@@ -296,14 +297,16 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                     : 'Unknown',
               ),
               _buildDetailRow(
-                icon: Iconsax.dollar_circle,
+                icon: Iconsax.money,
                 label: 'Price',
-                value: '\$${plan['price']}',
+                value: 'PKR ${plan['price']}',
               ),
               _buildDetailRow(
                 icon: Iconsax.calendar,
                 label: 'Uploaded',
-                value: DateFormat('MMM d, y • h:mm a').format(plan['createdAt'].toDate()),
+                value: DateFormat(
+                  'MMM d, y • h:mm a',
+                ).format(plan['createdAt'].toDate()),
               ),
               const SizedBox(height: 24),
               SizedBox(
@@ -338,11 +341,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 20,
-            color: PBMCTheme.primaryColor,
-          ),
+          Icon(icon, size: 20, color: PBMCTheme.primaryColor),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,10 +357,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: PBMCTheme.textPrimary,
-                ),
+                style: TextStyle(fontSize: 14, color: PBMCTheme.textPrimary),
               ),
             ],
           ),
@@ -375,25 +371,16 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Iconsax.note_remove,
-            size: 48,
-            color: PBMCTheme.secondaryColor,
-          ),
+          Icon(Iconsax.note_remove, size: 48, color: PBMCTheme.secondaryColor),
           const SizedBox(height: 16),
           Text(
             'No plans found',
-            style: TextStyle(
-              fontSize: 18,
-              color: PBMCTheme.textPrimary,
-            ),
+            style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary),
           ),
           const SizedBox(height: 8),
           Text(
             'Your purchased plans will appear here',
-            style: TextStyle(
-              color: PBMCTheme.textSecondary,
-            ),
+            style: TextStyle(color: PBMCTheme.textSecondary),
           ),
         ],
       ),
@@ -405,18 +392,11 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Iconsax.warning_2,
-            size: 48,
-            color: PBMCTheme.errorColor,
-          ),
+          Icon(Iconsax.warning_2, size: 48, color: PBMCTheme.errorColor),
           const SizedBox(height: 16),
           Text(
             'Failed to load plans',
-            style: TextStyle(
-              fontSize: 18,
-              color: PBMCTheme.textPrimary,
-            ),
+            style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary),
           ),
           const SizedBox(height: 8),
           ElevatedButton(

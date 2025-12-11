@@ -56,6 +56,10 @@ class Product {
 
   factory Product.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    final imagesList = List<String>.from(data['images'] ?? []);
+
+    // Use imageUrl if available, otherwise use first image from images array
+    final primaryImage = data['imageUrl'] ?? (imagesList.isNotEmpty ? imagesList.first : null);
 
     return Product(
       id: doc.id,
@@ -76,8 +80,8 @@ class Product {
       rating: (data['rating'] ?? 0).toDouble(),
       reviewCount: data['reviewCount'] ?? 0,
       status: data['status'] ?? 'active',
-      imageUrl: data['imageUrl'],
-      images: List<String>.from(data['images'] ?? []),
+      imageUrl: primaryImage,
+      images: imagesList,
       tags: List<String>.from(data['tags'] ?? []),
       sku: data['sku'],
       weight: data['weight'] != null

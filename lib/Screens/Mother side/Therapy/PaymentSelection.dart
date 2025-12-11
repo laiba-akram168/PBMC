@@ -8,8 +8,11 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/core/local_notify.dart';
 import 'package:pbmc/services/appointment_validation_service.dart';
 import 'package:pbmc/services/receipt_service.dart';
+import 'package:pbmc/services/sms_service.dart';
+import 'package:pbmc/utils/push_notification_helper.dart';
 import 'package:uuid/uuid.dart';
 
 class PaymentSelectionScreen extends StatefulWidget {
@@ -78,9 +81,34 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       final now = DateTime.now();
       return (now, now.add(const Duration(minutes: 30)));
     }
-    final dayStr = parts.first.toLowerCase();
-    final weekday = _weekdayToInt[dayStr];
-    final timeRange = label.substring(parts.first.length).trim();
+
+    // Try to parse actual date first (format: "2025-12-15 Monday 09:30 AM – 04:30 PM")
+    DateTime? base;
+    int startIdx = 0;
+
+    // Check if first part is a date (YYYY-MM-DD format)
+    if (parts.isNotEmpty && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(parts[0])) {
+      try {
+        base = DateTime.parse(parts[0]);
+        startIdx = 2; // Skip date and weekday
+      } catch (e) {
+        // If parsing fails, fall back to weekday logic
+      }
+    }
+
+    // Fall back to weekday-based calculation if no date found
+    if (base == null) {
+      final dayStr = parts.first.toLowerCase();
+      final weekday = _weekdayToInt[dayStr];
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final daysAhead = ((weekday ?? now.weekday) - now.weekday) % 7;
+      base = today.add(Duration(days: daysAhead));
+      startIdx = 1; // Skip only weekday
+    }
+
+    // Extract time range from remaining parts
+    final timeRange = parts.skip(startIdx).join(' ');
     final splitter = RegExp(r'(–|-|to)');
     final range = timeRange
         .split(splitter)
@@ -96,11 +124,6 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       startStr = timeRange;
       endStr = _addMinutesToTimeString(timeRange, 30);
     }
-
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final daysAhead = ((weekday ?? now.weekday) - now.weekday) % 7;
-    var base = today.add(Duration(days: daysAhead));
 
     DateTime combine(DateTime d, String timeStr) {
       try {
@@ -122,11 +145,6 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
 
     var start = combine(base, startStr);
     var end = combine(base, endStr);
-
-    if (daysAhead == 0 && start.isBefore(now)) {
-      start = start.add(const Duration(days: 7));
-      end = end.add(const Duration(days: 7));
-    }
 
     return (start, end);
   }
@@ -398,18 +416,56 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
 
       await batch.commit();
 
-      // ✉️ Email notifications (optional - handled by Firebase Cloud Functions)
-      // EmailJS doesn't work on mobile apps, so we rely on push notifications
-      log('✅ Payment recorded, notifications sent via push');
+      // 📱 Show local notifications (no FCM/Firebase needed)
+      log('✅ Payment recorded, showing local notifications');
 
-      await FirebaseFirestore.instance.collection('notifications').add({
-        'toUser': widget.doctorId,
-        'title': 'Payment Received',
-        'body':
-            'Payment for the appointment with ${widget.doctorName} is confirmed.',
-        'createdAt': FieldValue.serverTimestamp(),
-        'read': false,
-      });
+      // Show notification to mother (immediate)
+      final appointmentDate = DateFormat('MMM dd, yyyy').format(startUtc);
+      final appointmentTime = DateFormat('hh:mm a').format(startUtc);
+
+      await LocalNotify.showAppointmentBooked(
+        doctorName: widget.doctorName,
+        appointmentDate: appointmentDate,
+        appointmentTime: appointmentTime,
+      );
+
+      // Show payment success notification
+      await LocalNotify.showPaymentSuccess(
+        doctorName: widget.doctorName,
+        amount: widget.amount,
+      );
+
+      log('✅ [LOCAL_NOTIF] Appointment and payment notifications shown');
+
+      // 📱 Send SMS confirmation to mother
+      log('📱 [SMS] Sending booking confirmation SMS to mother...');
+      try {
+        await SmsService.sendBookingConfirmationSms(
+          motherId: user.uid,
+          doctorName: widget.doctorName,
+          appointmentDate: appointmentDate,
+          appointmentTime: appointmentTime,
+          method: widget.method,
+        );
+      } catch (smsError) {
+        // Don't block the flow if SMS fails
+        log('⚠️ [SMS] Failed to send SMS, but continuing: $smsError');
+      }
+
+      // 📱 Notify doctor about payment confirmation
+      log('📱 [NOTIFICATION] Sending payment notification to doctor...');
+      try {
+        await PushNotificationHelper.notifyDoctorPaymentConfirmed(
+          doctorId: widget.doctorId,
+          motherName: motherName,
+          slotLabel: widget.slotLabel,
+          fee: widget.amount,
+        );
+        log('✅ [NOTIFICATION] Doctor notified successfully');
+      } catch (notifError) {
+        log('⚠️ [NOTIFICATION] Failed to notify doctor: $notifError');
+        // Don't block user flow if notification fails
+      }
 
       if (!mounted) return;
 

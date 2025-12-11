@@ -27,6 +27,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
       'text':
           "Hello 🌸 I'm here to support you through Postpartum Depression (PPD). Share your feelings openly, and I'll provide compassionate guidance and coping strategies.",
       'isBot': true,
+      'timestamp': DateTime.now(),
     },
   ];
 
@@ -41,7 +42,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
 
     // Initialize Gemini
     _model = GenerativeModel(
-      model: 'gemini-1.5-flash-latest',
+      model: 'gemini-pro',
       apiKey: ApiConstants.geminiApiKey,
       safetySettings: [
         SafetySetting(HarmCategory.harassment, HarmBlockThreshold.medium),
@@ -93,7 +94,11 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     if (text.trim().isEmpty) return;
 
     setState(() {
-      _messages.add({'text': text, 'isBot': false});
+      _messages.add({
+        'text': text,
+        'isBot': false,
+        'timestamp': DateTime.now(),
+      });
       _isTyping = true;
     });
 
@@ -110,7 +115,11 @@ class _PpdChatScreenState extends State<PpdChatScreen>
 
       if (mounted) {
         setState(() {
-          _messages.add({'text': botResponse, 'isBot': true});
+          _messages.add({
+            'text': botResponse,
+            'isBot': true,
+            'timestamp': DateTime.now(),
+          });
           _isTyping = false;
         });
         _scrollToBottom();
@@ -125,7 +134,11 @@ class _PpdChatScreenState extends State<PpdChatScreen>
 
       if (mounted) {
         setState(() {
-          _messages.add({'text': fallbackResponse, 'isBot': true});
+          _messages.add({
+            'text': fallbackResponse,
+            'isBot': true,
+            'timestamp': DateTime.now(),
+          });
           _isTyping = false;
         });
         _scrollToBottom();
@@ -226,11 +239,26 @@ class _PpdChatScreenState extends State<PpdChatScreen>
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeOutCubic,
         );
       }
     });
+  }
+
+  String _formatTimestamp(DateTime timestamp) {
+    final now = DateTime.now();
+    final difference = now.difference(timestamp);
+
+    if (difference.inMinutes < 1) {
+      return 'Just now';
+    } else if (difference.inHours < 1) {
+      return '${difference.inMinutes}m ago';
+    } else if (difference.inDays < 1) {
+      return '${difference.inHours}h ago';
+    } else {
+      return '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+    }
   }
 
   void _showEmergencyHelp(BuildContext context) {
@@ -549,6 +577,26 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                               ],
                             ),
                           ),
+                          GestureDetector(
+                            onTap: () => _showEmergencyHelp(context),
+                            child: Container(
+                              padding: EdgeInsets.all(10.w),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    PBMCTheme.errorColor.withValues(alpha: 0.2),
+                                    PBMCTheme.errorColor.withValues(alpha: 0.1),
+                                  ],
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.emergency_rounded,
+                                size: 20.sp,
+                                color: PBMCTheme.errorColor,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -574,42 +622,95 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                         itemBuilder: (context, index) {
                           final msg = _messages[index];
                           final isBot = msg['isBot'] as bool;
-                          return Align(
-                            alignment: isBot
-                                ? Alignment.centerLeft
-                                : Alignment.centerRight,
-                            child: Container(
-                              margin: EdgeInsets.symmetric(vertical: 6.h),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 16.w,
-                                vertical: 12.h,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: isBot
-                                    ? PBMCTheme.cardGradient
-                                    : PBMCTheme.primaryGradient,
-                                borderRadius: BorderRadius.circular(20.r),
-                                border: Border.all(
-                                  color: PBMCTheme.primaryLight.withValues(
-                                    alpha: 0.4,
-                                  ),
+                          final timestamp = msg['timestamp'] as DateTime?;
+
+                          return TweenAnimationBuilder<double>(
+                            duration: Duration(
+                              milliseconds: 400 + (index * 50),
+                            ),
+                            tween: Tween(begin: 0.0, end: 1.0),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, value, child) {
+                              return Transform.translate(
+                                offset: Offset(
+                                  isBot ? -30 * (1 - value) : 30 * (1 - value),
+                                  0,
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: PBMCTheme.primaryColor.withValues(
-                                      alpha: 0.08,
+                                child: Opacity(opacity: value, child: child),
+                              );
+                            },
+                            child: Align(
+                              alignment: isBot
+                                  ? Alignment.centerLeft
+                                  : Alignment.centerRight,
+                              child: Column(
+                                crossAxisAlignment: isBot
+                                    ? CrossAxisAlignment.start
+                                    : CrossAxisAlignment.end,
+                                children: [
+                                  Container(
+                                    margin: EdgeInsets.symmetric(vertical: 6.h),
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          MediaQuery.of(context).size.width *
+                                          0.75,
                                     ),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16.w,
+                                      vertical: 12.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: isBot
+                                          ? PBMCTheme.cardGradient
+                                          : PBMCTheme.primaryGradient,
+                                      borderRadius: BorderRadius.only(
+                                        topLeft: Radius.circular(20.r),
+                                        topRight: Radius.circular(20.r),
+                                        bottomLeft: Radius.circular(
+                                          isBot ? 4.r : 20.r,
+                                        ),
+                                        bottomRight: Radius.circular(
+                                          isBot ? 20.r : 4.r,
+                                        ),
+                                      ),
+                                      border: Border.all(
+                                        color: PBMCTheme.primaryLight
+                                            .withValues(alpha: 0.4),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: PBMCTheme.primaryColor
+                                              .withValues(alpha: 0.12),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      msg['text'],
+                                      style: TextStyle(
+                                        fontSize: 15.sp,
+                                        color: PBMCTheme.textPrimary,
+                                        height: 1.4,
+                                      ),
+                                    ),
                                   ),
+                                  if (timestamp != null)
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 8.w,
+                                        vertical: 2.h,
+                                      ),
+                                      child: Text(
+                                        _formatTimestamp(timestamp),
+                                        style: TextStyle(
+                                          fontSize: 11.sp,
+                                          color: PBMCTheme.textSecondary
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                      ),
+                                    ),
                                 ],
-                              ),
-                              child: Text(
-                                msg['text'],
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  color: PBMCTheme.textPrimary,
-                                ),
                               ),
                             ),
                           );
@@ -618,6 +719,10 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                     ),
 
                     if (_isTyping) _buildTypingIndicator(),
+
+                    // Quick Reply Suggestions
+                    if (_messages.length == 1 && !_isTyping)
+                      _buildQuickReplies(),
 
                     // Input (safe above system insets/keyboard)
                     SafeArea(top: false, child: _buildInputField()),
@@ -632,72 +737,203 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   }
 
   Widget _buildTypingIndicator() {
-    return Padding(
-      padding: EdgeInsets.only(left: 16.w, bottom: 16.h, right: 16.w),
-      child: Row(
-        children: [
-          TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 800),
-            tween: Tween(begin: 0.0, end: 1.0),
-            curve: Curves.easeInOut,
-            builder: (context, value, child) {
-              return Container(
-                width: 48.w,
-                height: 36.h,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      PBMCTheme.primaryLight.withValues(alpha: 0.2 * value),
-                      PBMCTheme.primaryColor.withValues(alpha: 0.15 * value),
-                    ],
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 300),
+      tween: Tween(begin: 0.0, end: 1.0),
+      curve: Curves.easeOut,
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(-20 * (1 - value), 0),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Padding(
+        padding: EdgeInsets.only(left: 16.w, bottom: 16.h, right: 16.w),
+        child: Row(
+          children: [
+            TweenAnimationBuilder<double>(
+              duration: const Duration(milliseconds: 800),
+              tween: Tween(begin: 0.0, end: 1.0),
+              curve: Curves.easeInOut,
+              builder: (context, value, child) {
+                return Container(
+                  width: 52.w,
+                  height: 38.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        PBMCTheme.primaryLight.withValues(alpha: 0.25 * value),
+                        PBMCTheme.primaryColor.withValues(alpha: 0.18 * value),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(19.r),
+                    border: Border.all(
+                      color: PBMCTheme.primaryLight.withValues(
+                        alpha: 0.3 * value,
+                      ),
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(18.r),
-                ),
-                child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(3, (i) {
-                      return TweenAnimationBuilder<double>(
-                        duration: const Duration(milliseconds: 600),
-                        tween: Tween(begin: 0.0, end: 1.0),
-                        curve: Curves.easeInOut,
-                        builder: (context, animValue, _) {
-                          final offset = (animValue * 2 * math.pi) + (i * 0.6);
-                          final scale =
-                              0.8 + (0.4 * (0.5 + 0.5 * math.sin(offset)));
+                  child: Center(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(3, (i) {
+                        return TweenAnimationBuilder<double>(
+                          duration: const Duration(milliseconds: 600),
+                          tween: Tween(begin: 0.0, end: 1.0),
+                          curve: Curves.easeInOut,
+                          builder: (context, animValue, _) {
+                            final offset =
+                                (animValue * 2 * math.pi) + (i * 0.6);
+                            final scale =
+                                0.7 + (0.5 * (0.5 + 0.5 * math.sin(offset)));
 
-                          return Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 2.w),
-                            child: Transform.scale(
-                              scale: scale,
-                              child: Container(
-                                width: 6.w,
-                                height: 6.w,
-                                decoration: BoxDecoration(
-                                  color: PBMCTheme.primaryColor,
-                                  shape: BoxShape.circle,
+                            return Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 2.5.w),
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Container(
+                                  width: 7.w,
+                                  height: 7.w,
+                                  decoration: BoxDecoration(
+                                    color: PBMCTheme.primaryColor,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: PBMCTheme.primaryColor
+                                            .withValues(alpha: 0.3),
+                                        blurRadius: 3,
+                                        spreadRadius: 1,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
-                      );
-                    }),
+                            );
+                          },
+                        );
+                      }),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          SizedBox(width: 8.w),
-          Text(
-            "Typing...",
-            style: TextStyle(
-              color: PBMCTheme.textSecondary,
-              fontSize: 13.sp,
-              fontStyle: FontStyle.italic,
+                );
+              },
             ),
-          ),
-        ],
+            SizedBox(width: 10.w),
+            Text(
+              "Thinking...",
+              style: TextStyle(
+                color: PBMCTheme.textSecondary,
+                fontSize: 13.sp,
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickReplies() {
+    final quickReplies = [
+      {'emoji': '😔', 'text': 'Feeling low'},
+      {'emoji': '😰', 'text': 'Feeling anxious'},
+      {'emoji': '😴', 'text': 'Sleep issues'},
+      {'emoji': '💭', 'text': 'Need to talk'},
+    ];
+
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 600),
+      tween: Tween(begin: 0.0, end: 1.0),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(0, 20 * (1 - value)),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
+              child: Text(
+                'Quick Replies',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: PBMCTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: quickReplies.asMap().entries.map((entry) {
+                final index = entry.key;
+                final reply = entry.value;
+
+                return TweenAnimationBuilder<double>(
+                  duration: Duration(milliseconds: 400 + (index * 100)),
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  curve: Curves.easeOutBack,
+                  builder: (context, animValue, child) {
+                    return Transform.scale(scale: animValue, child: child);
+                  },
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        _messageController.text = reply['text']!;
+                        _sendMessage(reply['text']!);
+                      },
+                      borderRadius: BorderRadius.circular(20.r),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 10.h,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              PBMCTheme.primaryLight.withValues(alpha: 0.15),
+                              PBMCTheme.primaryColor.withValues(alpha: 0.1),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(
+                            color: PBMCTheme.primaryLight.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              reply['emoji']!,
+                              style: TextStyle(fontSize: 16.sp),
+                            ),
+                            SizedBox(width: 6.w),
+                            Text(
+                              reply['text']!,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: PBMCTheme.textPrimary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -708,40 +944,63 @@ class _PpdChatScreenState extends State<PpdChatScreen>
       padding: EdgeInsets.only(
         left: 16.w,
         right: 16.w,
-        top: 12.h,
-        bottom: 12.h + (bottomInset > 0 ? 0 : 6.h),
+        top: 14.h,
+        bottom: 14.h + (bottomInset > 0 ? 0 : 6.h),
       ),
       decoration: BoxDecoration(
-        color: PBMCTheme.cardColor,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            PBMCTheme.cardColor.withValues(alpha: 0.0),
+            PBMCTheme.cardColor.withValues(alpha: 0.95),
+          ],
+        ),
         border: Border(
           top: BorderSide(
-            color: PBMCTheme.primaryLight.withValues(alpha: 0.1),
+            color: PBMCTheme.primaryLight.withValues(alpha: 0.15),
             width: 1,
           ),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: PBMCTheme.scaffoldBackground.withValues(alpha: 0.3),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    PBMCTheme.scaffoldBackground.withValues(alpha: 0.7),
-                    PBMCTheme.scaffoldBackground.withValues(alpha: 0.5),
+                    PBMCTheme.scaffoldBackground.withValues(alpha: 0.8),
+                    PBMCTheme.scaffoldBackground.withValues(alpha: 0.6),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(28.r),
                 border: Border.all(
-                  color: PBMCTheme.primaryLight.withValues(alpha: 0.2),
+                  color: PBMCTheme.primaryLight.withValues(alpha: 0.25),
+                  width: 1.5,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: PBMCTheme.primaryColor.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: TextField(
                 controller: _messageController,
                 decoration: InputDecoration(
                   hintText: "Share your feelings here... 💭",
                   hintStyle: TextStyle(
-                    color: PBMCTheme.textSecondary,
+                    color: PBMCTheme.textSecondary.withValues(alpha: 0.7),
                     fontSize: 15.sp,
                   ),
                   filled: false,
@@ -751,48 +1010,68 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                   ),
                   border: InputBorder.none,
                 ),
-                style: TextStyle(color: PBMCTheme.textPrimary, fontSize: 15.sp),
-                maxLines: null,
+                style: TextStyle(
+                  color: PBMCTheme.textPrimary,
+                  fontSize: 15.sp,
+                  height: 1.4,
+                ),
+                maxLines: 5,
+                minLines: 1,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (text) => _sendMessage(text),
               ),
             ),
           ),
-          SizedBox(width: 8.w),
+          SizedBox(width: 10.w),
           TweenAnimationBuilder<double>(
-            duration: const Duration(milliseconds: 300),
+            duration: const Duration(milliseconds: 1500),
             tween: Tween(begin: 0.0, end: 1.0),
-            curve: Curves.easeOutBack,
-            builder: (context, value, child) {
-              return Transform.scale(
-                scale: value,
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: PBMCTheme.primaryGradient,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: PBMCTheme.primaryColor.withValues(alpha: 0.4),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
+            curve: Curves.easeInOut,
+            builder: (context, pulseValue, child) {
+              final pulse = 0.5 + 0.5 * math.sin(pulseValue * 2 * math.pi);
+              return Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: PBMCTheme.primaryColor.withValues(
+                        alpha: 0.3 + (0.2 * pulse),
                       ),
-                    ],
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _sendMessage(_messageController.text),
-                      borderRadius: BorderRadius.circular(30.r),
-                      child: Padding(
-                        padding: EdgeInsets.all(14.w),
-                        child: Icon(
-                          Icons.send_rounded,
-                          color: PBMCTheme.textPrimary,
-                          size: 22.sp,
+                      blurRadius: 12 + (4 * pulse),
+                      spreadRadius: 1 + (2 * pulse),
+                    ),
+                  ],
+                ),
+                child: TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 400),
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  curve: Curves.easeOutBack,
+                  builder: (context, scaleValue, _) {
+                    return Transform.scale(
+                      scale: scaleValue,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: PBMCTheme.primaryGradient,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => _sendMessage(_messageController.text),
+                            borderRadius: BorderRadius.circular(30.r),
+                            child: Padding(
+                              padding: EdgeInsets.all(15.w),
+                              child: Icon(
+                                Icons.send_rounded,
+                                color: PBMCTheme.textPrimary,
+                                size: 22.sp,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               );
             },

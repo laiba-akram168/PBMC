@@ -427,13 +427,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      style: const TextStyle(color: Colors.black),
+      style: const TextStyle(color: Color.fromARGB(255, 251, 251, 251)),
       decoration: InputDecoration(
         labelText: "Email",
         filled: true,
         iconColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.white
-            : Colors.black87,
+            : const Color.fromARGB(221, 10, 10, 10),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
       ),
@@ -507,13 +507,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: controller,
       obscureText: isHidden,
-      style: const TextStyle(color: Colors.black),
+      style: const TextStyle(color: Color.fromARGB(255, 255, 255, 255)),
       decoration: InputDecoration(
         labelText: label,
         filled: true,
         iconColor: Theme.of(context).brightness == Brightness.dark
             ? Colors.white
-            : Colors.black87,
+            : const Color.fromARGB(221, 255, 254, 254),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         suffixIcon: IconButton(
@@ -551,7 +551,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 child: CircularProgressIndicator(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.white
-                      : Colors.black87,
+                      : const Color.fromARGB(221, 255, 252, 252),
                   strokeWidth: 2,
                 ),
               )
@@ -560,7 +560,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 style: GoogleFonts.poppins(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? Colors.white
-                      : Colors.black87,
+                      : const Color.fromARGB(221, 255, 253, 253),
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
                 ),

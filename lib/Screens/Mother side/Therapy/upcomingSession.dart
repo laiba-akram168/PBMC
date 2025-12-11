@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:open_file/open_file.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/services/session_visibility_service.dart';
 import 'package:pbmc/services/receipt_service.dart';
 import '../../../utils/audio_calling.dart';
 import '../../../utils/video_calling.dart';
 import 'Dashboard.dart';
+import 'TherapyChatScreen.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 class UpcomingSessionScreen extends StatefulWidget {
   const UpcomingSessionScreen({super.key});
@@ -23,9 +26,8 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  /// Join window
+  /// Join window: Can join 10 minutes before start, but only until session ends
   static const Duration kEarlyJoin = Duration(minutes: 10);
-  static const Duration kLateJoin = Duration(hours: 2);
 
   /// Collections
   static const String kAppointmentsColl = 'appointments';
@@ -185,10 +187,11 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
       );
     }
 
+    // Query mother's upcoming appointments
     final q = FirebaseFirestore.instance
         .collection(kAppointmentsColl)
         .where('motherId', isEqualTo: uid)
-        .where('status', whereIn: ['scheduled', 'paid']);
+        .where('status', whereIn: ['scheduled', 'paid', 'rescheduled_pending']);
 
     return Scaffold(
       appBar: AppBar(
@@ -220,15 +223,58 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
               final now = DateTime.now();
               final allDocs = (snap.data?.docs ?? []).toList();
 
-              // ✅ Auto-mark completed sessions (run in background)
+              // 🐛 Debug: Log all appointments with full details
+              print(
+                '📋 [MOTHER] Total appointments fetched: ${allDocs.length}',
+              );
+              print('📋 [MOTHER] Current user ID: $uid');
+              print('📋 [MOTHER] Current time: $now');
+              for (var doc in allDocs) {
+                final data = doc.data() as Map<String, dynamic>;
+                final startAt = data['startAt'] as Timestamp?;
+                final status = data['status'];
+                final slotLabel = data['slotLabel'];
+                print('  📌 Appointment ${doc.id}:');
+                print('     - startAt: ${startAt?.toDate()}');
+                print('     - status: $status');
+                print('     - slotLabel: $slotLabel');
+                print('     - motherId: ${data['motherId']}');
+                print('     - doctorName: ${data['doctorName']}');
+              }
+
+              // ⚠️ Auto-mark completed sessions (run in background)
               SessionVisibilityService.autoMarkCompletedSessions(
                 userId: uid,
                 isDoctor: false,
               ).catchError((e) => print('Error auto-marking sessions: $e'));
 
-              // ✅ Filter to show only upcoming sessions (haven't started yet)
-              var docs = SessionVisibilityService.filterUpcomingSessions(
-                allDocs,
+              // ✅ Filter appointments: Show only upcoming sessions
+              var docs = allDocs.where((doc) {
+                final m = doc.data() as Map<String, dynamic>;
+                final startAt = m['startAt'] as Timestamp?;
+                final endAt = m['endAt'] as Timestamp?;
+                final status = (m['status'] ?? '').toString();
+
+                // Hide cancelled or completed appointments
+                if (status == 'cancelled' || status == 'completed')
+                  return false;
+
+                // If no times set yet, show it (incomplete booking)
+                if (startAt == null) return true;
+
+                // Show sessions that haven't ended yet (or ended within grace period)
+                if (endAt != null) {
+                  final endTime = endAt.toDate();
+                  final gracePeriod = const Duration(minutes: 20);
+                  final ended = now.isAfter(endTime.add(gracePeriod));
+                  if (ended) return false; // Hide completed sessions
+                }
+
+                return true; // Show upcoming or active sessions
+              }).toList();
+
+              print(
+                '📋 [MOTHER] After filtering - Upcoming sessions: ${docs.length}',
               );
 
               // ✅ Sort by start time (earliest first)
@@ -274,6 +320,7 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                   itemBuilder: (_, i) {
                     final m = docs[i].data() as Map<String, dynamic>;
                     final apptId = (m['id'] ?? docs[i].id).toString();
+                    final doctorId = (m['doctorId'] ?? '').toString();
                     final doctorName = (m['doctorName'] ?? '').toString();
                     final doctorImg = (m['doctorImage'] ?? '').toString();
                     final slotLabel = (m['slotLabel'] ?? '').toString();
@@ -283,28 +330,40 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                     final isVideo = methodRaw.contains('video');
                     final fee = ((m['fee'] ?? 0) as num).toDouble();
                     final roomId = (m['roomId'] ?? '').toString();
+                    final status = (m['status'] ?? '').toString();
+                    final isReschedulePending = status == 'rescheduled_pending';
 
-                    // Derive next session time (UI roll)
+                    // Get actual timestamps from Firestore, fallback to parsed slot label
+                    final storedStartAt = m['startAt'] as Timestamp?;
+                    final storedEndAt = m['endAt'] as Timestamp?;
+
+                    // Derive next session time (UI roll for display if no stored times)
                     final parsed = _fromSlotLabel(slotLabel);
-                    final DateTime? startAt = parsed.start;
-                    final DateTime? endAt = parsed.end;
+                    final DateTime? startAt =
+                        storedStartAt?.toDate() ?? parsed.start;
+                    final DateTime? endAt = storedEndAt?.toDate() ?? parsed.end;
 
                     // Joinability & countdown
                     bool canJoin = false;
                     Duration? timeUntilJoin;
-                    if (startAt != null) {
+                    if (startAt != null && endAt != null) {
                       final earliest = startAt.subtract(kEarlyJoin);
-                      final latest = (endAt ?? startAt).add(kLateJoin);
+                      final latest = endAt; // Can only join until session ends
                       final now = DateTime.now();
                       if (now.isBefore(earliest)) {
+                        // Too early - show countdown
                         timeUntilJoin = earliest.difference(now);
-                      } else if (now.isBefore(latest)) {
+                      } else if (now.isAfter(earliest) &&
+                          now.isBefore(latest)) {
+                        // Within join window (10 min before to session end)
                         canJoin = roomId.isNotEmpty;
                       }
+                      // After session ends: can't join
                     }
 
                     return _SessionCard(
                       apptId: apptId,
+                      doctorId: doctorId,
                       doctorName: doctorName,
                       doctorImg: doctorImg,
                       startAt: startAt,
@@ -317,6 +376,7 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                       timeUntilJoin: timeUntilJoin,
                       roomId: roomId,
                       motherDisplayName: _motherDisplayName,
+                      isReschedulePending: isReschedulePending,
                     );
                   },
                 ),
@@ -331,6 +391,7 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
 
 class _SessionCard extends StatefulWidget {
   final String apptId;
+  final String doctorId;
   final String doctorName;
   final String doctorImg;
   final DateTime? startAt;
@@ -343,9 +404,11 @@ class _SessionCard extends StatefulWidget {
   final Duration? timeUntilJoin;
   final String roomId;
   final String motherDisplayName;
+  final bool isReschedulePending;
 
   const _SessionCard({
     required this.apptId,
+    required this.doctorId,
     required this.doctorName,
     required this.doctorImg,
     required this.startAt,
@@ -358,6 +421,7 @@ class _SessionCard extends StatefulWidget {
     required this.timeUntilJoin,
     required this.roomId,
     required this.motherDisplayName,
+    required this.isReschedulePending,
   });
 
   @override
@@ -399,6 +463,13 @@ class _SessionCardState extends State<_SessionCard> {
   }
 
   Future<void> _joinSession(BuildContext context) async {
+    // 🐛 Debug: Log join attempt
+    debugPrint('🎥 [JOIN SESSION] Attempting to join session');
+    debugPrint('   startAt: ${widget.startAt}');
+    debugPrint('   endAt: ${widget.endAt}');
+    debugPrint('   roomId: ${widget.roomId}');
+    debugPrint('   canJoin: ${widget.canJoin}');
+
     if (widget.startAt == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -410,16 +481,20 @@ class _SessionCardState extends State<_SessionCard> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       );
+      debugPrint('❌ [JOIN SESSION] Failed: No startAt time');
       return;
     }
 
     final earliest = widget.startAt!.subtract(
       _UpcomingSessionScreenState.kEarlyJoin,
     );
-    final latest = (widget.endAt ?? widget.startAt!).add(
-      _UpcomingSessionScreenState.kLateJoin,
-    );
+    final latest =
+        widget.endAt ?? widget.startAt!.add(const Duration(minutes: 30));
     final now = DateTime.now();
+
+    debugPrint('   earliest join: $earliest');
+    debugPrint('   latest join: $latest');
+    debugPrint('   current time: $now');
 
     if (now.isBefore(earliest)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -431,6 +506,9 @@ class _SessionCardState extends State<_SessionCard> {
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
+      );
+      debugPrint(
+        '❌ [JOIN SESSION] Failed: Too early (can join from $earliest)',
       );
       return;
     }
@@ -446,6 +524,7 @@ class _SessionCardState extends State<_SessionCard> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       );
+      debugPrint('❌ [JOIN SESSION] Failed: Window ended (latest was $latest)');
       return;
     }
 
@@ -453,18 +532,22 @@ class _SessionCardState extends State<_SessionCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text(
-            'Room is not ready yet. Please try again in a moment.',
+            'Room ID not found. Please contact doctor or try booking again.',
           ),
-          backgroundColor: Colors.orange[700],
+          backgroundColor: Colors.red[700],
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       );
+      debugPrint('❌ [JOIN SESSION] Failed: Empty roomId');
       return;
     }
 
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      debugPrint('❌ [JOIN SESSION] Failed: User not authenticated');
+      return;
+    }
 
     // ✅ Prefer profile name over auth displayName
     final displayName = widget.motherDisplayName.isNotEmpty
@@ -472,6 +555,12 @@ class _SessionCardState extends State<_SessionCard> {
         : (user.displayName?.trim().isNotEmpty == true
               ? user.displayName!.trim()
               : 'Mother');
+
+    debugPrint('✅ [JOIN SESSION] Joining call...');
+    debugPrint('   roomId: ${widget.roomId}');
+    debugPrint('   userId: ${user.uid}');
+    debugPrint('   userName: $displayName');
+    debugPrint('   isVideo: ${widget.isVideo}');
 
     if (widget.isVideo) {
       Navigator.push(
@@ -696,22 +785,110 @@ class _SessionCardState extends State<_SessionCard> {
                     ),
                   ),
 
-                // 🧾 Download Receipt Button
+                // 🔄 Reschedule Pending Banner
+                if (widget.isReschedulePending) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.orange, width: 1),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.schedule, color: Colors.orange, size: 16),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Reschedule request pending doctor approval',
+                            style: TextStyle(
+                              color: Colors.orange,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // 🧾 Download Receipt & Reschedule Buttons
                 const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () => _downloadReceipt(context),
-                    icon: const Icon(Icons.receipt_long, size: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Reschedule Button
+                    TextButton.icon(
+                      onPressed: () => _showRescheduleDialog(context),
+                      icon: const Icon(Icons.schedule, size: 16),
+                      label: const Text(
+                        'Reschedule',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.orange,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                      ),
+                    ),
+                    // Download Receipt Button
+                    TextButton.icon(
+                      onPressed: () => _downloadReceipt(context),
+                      icon: const Icon(Icons.receipt_long, size: 16),
+                      label: const Text(
+                        'Download Receipt',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: PBMCTheme.primaryColor,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                // Chat Button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TherapyChatScreen(
+                            doctorId: widget.doctorId,
+                            doctorName: widget.doctorName,
+                            doctorAvatarUrl: widget.doctorImg.isNotEmpty
+                                ? widget.doctorImg
+                                : null,
+                            appointmentId: widget.apptId,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Iconsax.message_copy, size: 16),
                     label: const Text(
-                      'Download Receipt',
+                      'Message Doctor',
                       style: TextStyle(fontSize: 12),
                     ),
-                    style: TextButton.styleFrom(
+                    style: OutlinedButton.styleFrom(
                       foregroundColor: PBMCTheme.primaryColor,
+                      side: BorderSide(
+                        color: PBMCTheme.primaryColor.withOpacity(0.5),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
+                        horizontal: 16,
+                        vertical: 10,
                       ),
                     ),
                   ),
@@ -753,23 +930,53 @@ class _SessionCardState extends State<_SessionCard> {
 
     if (context.mounted) {
       if (path != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle, color: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Receipt saved: ${path.split('/').last}')),
-              ],
+        // Open the receipt file
+        final result = await OpenFile.open(path);
+
+        if (result.type == ResultType.done) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.check_circle, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text('Receipt opened: ${path.split('/').last}'),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.green[700],
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-            backgroundColor: Colors.green[700],
-            duration: const Duration(seconds: 3),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+          );
+        } else {
+          // File saved but couldn't open
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(Icons.warning, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Receipt saved but could not open: ${result.message}',
+                    ),
+                  ),
+                ],
+              ),
+              backgroundColor: Colors.orange[700],
+              duration: const Duration(seconds: 4),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
-          ),
-        );
+          );
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -781,6 +988,302 @@ class _SessionCardState extends State<_SessionCard> {
               ],
             ),
             backgroundColor: Colors.red[700],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _showRescheduleDialog(BuildContext context) async {
+    final now = DateTime.now();
+    final currentStart = widget.startAt;
+
+    if (currentStart == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Cannot reschedule: Invalid appointment time'),
+          backgroundColor: Colors.red[700],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      );
+      return;
+    }
+
+    // Pick new date
+    final newDate = await showDatePicker(
+      context: context,
+      initialDate: currentStart.isAfter(now)
+          ? currentStart
+          : now.add(const Duration(days: 1)),
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 90)),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: PBMCTheme.primaryColor,
+              onPrimary: Colors.white,
+              surface: PBMCTheme.cardColor,
+              onSurface: Colors.white,
+            ),
+            dialogBackgroundColor: PBMCTheme.cardColor,
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (newDate == null || !context.mounted) return;
+
+    // Pick new time
+    final newTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(currentStart),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: PBMCTheme.primaryColor,
+              onPrimary: Colors.white,
+              surface: PBMCTheme.cardColor,
+              onSurface: Colors.white,
+            ),
+            dialogBackgroundColor: PBMCTheme.cardColor,
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (newTime == null || !context.mounted) return;
+
+    // Combine date and time
+    final newStartTime = DateTime(
+      newDate.year,
+      newDate.month,
+      newDate.day,
+      newTime.hour,
+      newTime.minute,
+    );
+
+    // Validate that new time is in the future
+    if (newStartTime.isBefore(now)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Please select a future date and time'),
+          backgroundColor: Colors.red[700],
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      );
+      return;
+    }
+
+    // Calculate end time (assume 30-minute session or use existing duration)
+    final currentEnd =
+        widget.endAt ?? currentStart.add(const Duration(minutes: 30));
+    final sessionDuration = currentEnd.difference(currentStart);
+    final newEndTime = newStartTime.add(sessionDuration);
+
+    // Show confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: PBMCTheme.cardColor,
+        title: const Text(
+          'Confirm Reschedule',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Current Time:',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            Text(
+              DateFormat('EEE, MMM d, yyyy • h:mm a').format(currentStart),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'New Time:',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            Text(
+              DateFormat('EEE, MMM d, yyyy • h:mm a').format(newStartTime),
+              style: TextStyle(
+                color: PBMCTheme.primaryColor,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Your doctor will be notified and needs to confirm this change.',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: PBMCTheme.primaryColor,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Confirm Reschedule'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    // Show loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Center(
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: PBMCTheme.cardColor,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: Colors.white),
+              SizedBox(height: 16),
+              Text(
+                'Rescheduling appointment...',
+                style: TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    try {
+      // Update appointment in Firestore
+      final db = FirebaseFirestore.instance;
+      final apptRef = db.collection('appointments').doc(widget.apptId);
+
+      // Get doctor ID from appointment
+      final apptSnap = await apptRef.get();
+      if (!apptSnap.exists) {
+        throw Exception('Appointment not found');
+      }
+
+      final apptData = apptSnap.data() as Map<String, dynamic>;
+      final doctorId = apptData['doctorId'] as String?;
+      final doctorName = apptData['doctorName'] as String? ?? 'Doctor';
+
+      if (doctorId == null) {
+        throw Exception('Doctor ID not found');
+      }
+
+      // Create new slot label
+      final weekdays = [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+      ];
+      final weekdayName = weekdays[newStartTime.weekday - 1];
+      final startTimeStr = DateFormat('hh:mm a').format(newStartTime);
+      final endTimeStr = DateFormat('hh:mm a').format(newEndTime);
+      final newSlotLabel = '$weekdayName $startTimeStr – $endTimeStr';
+
+      // Update appointment with reschedule data
+      await apptRef.update({
+        'startAt': Timestamp.fromDate(newStartTime),
+        'endAt': Timestamp.fromDate(newEndTime),
+        'slotLabel': newSlotLabel,
+        'status': 'rescheduled_pending',
+        'rescheduleHistory': FieldValue.arrayUnion([
+          {
+            'from': {
+              'startAt': Timestamp.fromDate(currentStart),
+              'endAt': Timestamp.fromDate(currentEnd),
+            },
+            'to': {
+              'startAt': Timestamp.fromDate(newStartTime),
+              'endAt': Timestamp.fromDate(newEndTime),
+            },
+            'requestedBy': 'mother',
+            'requestedAt': FieldValue.serverTimestamp(),
+            'status': 'pending',
+          },
+        ]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Send notification to doctor
+      await db.collection('notifications').add({
+        'toUser': doctorId,
+        'title': 'Appointment Reschedule Request',
+        'body':
+            'A patient has requested to reschedule their appointment to ${DateFormat('MMM d, h:mm a').format(newStartTime)}',
+        'type': 'reschedule_request',
+        'appointmentId': widget.apptId,
+        'createdAt': FieldValue.serverTimestamp(),
+        'read': false,
+      });
+
+      if (context.mounted) {
+        Navigator.pop(context); // Close loading dialog
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Reschedule request sent to $doctorName')),
+              ],
+            ),
+            backgroundColor: Colors.green[700],
+            duration: const Duration(seconds: 3),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context); // Close loading dialog
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Failed to reschedule: ${e.toString()}')),
+              ],
+            ),
+            backgroundColor: Colors.red[700],
+            duration: const Duration(seconds: 4),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),

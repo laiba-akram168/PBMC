@@ -19,7 +19,8 @@ class NutritionistDashboardScreen extends StatefulWidget {
       _NutritionistDashboardScreenState();
 }
 
-class _NutritionistDashboardScreenState extends State<NutritionistDashboardScreen>
+class _NutritionistDashboardScreenState
+    extends State<NutritionistDashboardScreen>
     with SingleTickerProviderStateMixin {
   String _doctorId = '';
 
@@ -31,19 +32,24 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
 
   List<Map<String, dynamic>> feedbacks = [];
 
-
-  late final AnimationController _animationController =
-  AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
-  late final Animation<double> _fadeAnimation =
-  Tween<double>(begin: 0, end: 1).animate(CurvedAnimation(
-    parent: _animationController,
-    curve: const Interval(0, .5, curve: Curves.easeIn),
-  ));
-  late final Animation<double> _scaleAnimation =
-  Tween<double>(begin: 0.95, end: 1).animate(
-    CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
+  late final AnimationController _animationController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
   );
-
+  late final Animation<double> _fadeAnimation = Tween<double>(begin: 0, end: 1)
+      .animate(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: const Interval(0, .5, curve: Curves.easeIn),
+        ),
+      );
+  late final Animation<double> _scaleAnimation =
+      Tween<double>(begin: 0.95, end: 1).animate(
+        CurvedAnimation(
+          parent: _animationController,
+          curve: Curves.easeOutBack,
+        ),
+      );
 
   StreamSubscription? _feedbackSub;
   StreamSubscription? _customPlansSub;
@@ -69,8 +75,14 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
 
   Future<void> _fetchDoctorId() async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
+    print('=== Dashboard Init ===');
+    print('Current User: ${user?.uid}');
+    if (user == null) {
+      print('⚠️ No user logged in!');
+      return;
+    }
     setState(() => _doctorId = user.uid);
+    print('Doctor ID set to: $_doctorId');
     _attachRealtime();
   }
 
@@ -86,32 +98,33 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
         .where('doctorId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) {
-      final list = <Map<String, dynamic>>[];
-      double sum = 0;
-      int count = 0;
+          final list = <Map<String, dynamic>>[];
+          double sum = 0;
+          int count = 0;
 
-      for (final d in qs.docs) {
-        final m = d.data();
+          for (final d in qs.docs) {
+            final m = d.data();
 
-        final raw = m['rating'];
-        final r = raw is num ? raw.toDouble() : double.tryParse('$raw') ?? 0.0;
-        sum += r;
-        count++;
+            final raw = m['rating'];
+            final r = raw is num
+                ? raw.toDouble()
+                : double.tryParse('$raw') ?? 0.0;
+            sum += r;
+            count++;
 
-        list.add({
-          'motherName': (m['motherName'] ?? 'Mother').toString(),
-          'comment'   : (m['comment'] ?? '').toString(),
-          'rating'    : r,
-          'timestamp' : m['timestamp'],
+            list.add({
+              'motherName': (m['motherName'] ?? 'Mother').toString(),
+              'comment': (m['comment'] ?? '').toString(),
+              'rating': r,
+              'timestamp': m['timestamp'],
+            });
+          }
+
+          setState(() {
+            feedbacks = list;
+            avgRating = count == 0 ? 0 : sum / count;
+          });
         });
-      }
-
-      setState(() {
-        feedbacks = list;
-        avgRating = count == 0 ? 0 : sum / count;
-      });
-    });
-
 
     _customPlansSub?.cancel();
     _customPlansSub = FirebaseFirestore.instance
@@ -119,35 +132,47 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
         .where('nutritionistId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) {
-      _customTotal = qs.size;
-      _customCompleted = qs.docs.where((d) => _isDone(d['status'])).length;
-      _recomputePlans();
-    });
-
-
+          print('=== Custom Plans Query ===');
+          print('Doctor ID: $_doctorId');
+          print('Documents found: ${qs.size}');
+          _customTotal = qs.size;
+          _customCompleted = qs.docs.where((d) => _isDone(d['status'])).length;
+          _recomputePlans();
+        });
     _recoveryPlansSub?.cancel();
     _recoveryPlansSub = FirebaseFirestore.instance
         .collection('recovery_plans') // keep if your collection is named this
-        .where('nutritionistId', isEqualTo: _doctorId)
+        .where('doctorId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) {
-      _recoveryTotal = qs.size;
-      _recoveryCompleted = qs.docs.where((d) => _isDone(d['status'])).length;
-      _recomputePlans();
-    });
-
-    // -------- Pending requests (mother -> doctor) --------
+          print('=== Recovery Plans Query ===');
+          print('Doctor ID: $_doctorId');
+          print('Documents found: ${qs.size}');
+          for (var doc in qs.docs) {
+            print(
+              'Plan ID: ${doc.id}, doctorId: ${doc['doctorId']}, title: ${doc['planTitle']}',
+            );
+          }
+          _recoveryTotal = qs.size;
+          _recoveryCompleted = qs.docs
+              .where((d) => _isDone(d['status']))
+              .length;
+          _recomputePlans();
+        });
     _requestsSub?.cancel();
     _requestsSub = FirebaseFirestore.instance
         .collection('recovery_requests')
         .where('nutritionistId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) {
-      _pendingRequests = qs.docs
-          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'pending')
-          .length;
-      _recomputePending();
-    });
+          _pendingRequests = qs.docs
+              .where(
+                (d) =>
+                    (d['status'] ?? '').toString().toLowerCase() == 'pending',
+              )
+              .length;
+          _recomputePending();
+        });
 
     // -------- Revisions waiting / in-progress --------
     _revisionsSub?.cancel();
@@ -156,15 +181,22 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
         .where('nutritionistId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) {
-      final pend = qs.docs
-          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'pending')
-          .length;
-      final inprog = qs.docs
-          .where((d) => (d['status'] ?? '').toString().toLowerCase() == 'in-progress')
-          .length;
-      _pendingOrInprogRevisions = pend + inprog;
-      _recomputePending();
-    });
+          final pend = qs.docs
+              .where(
+                (d) =>
+                    (d['status'] ?? '').toString().toLowerCase() == 'pending',
+              )
+              .length;
+          final inprog = qs.docs
+              .where(
+                (d) =>
+                    (d['status'] ?? '').toString().toLowerCase() ==
+                    'in-progress',
+              )
+              .length;
+          _pendingOrInprogRevisions = pend + inprog;
+          _recomputePending();
+        });
 
     // -------- Unread chat messages --------
     _chatsSub?.cancel();
@@ -173,26 +205,32 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
         .where('nutritionistId', isEqualTo: _doctorId)
         .snapshots()
         .listen((qs) async {
-      int totalUnread = 0;
-      for (final chatDoc in qs.docs) {
-        final messagesSnapshot = await chatDoc.reference
-            .collection('messages')
-            .where('receiverId', isEqualTo: _doctorId)
-            .where('read', isEqualTo: false)
-            .get();
-        totalUnread += messagesSnapshot.docs.length;
-      }
-      if (mounted) {
-        setState(() => _unreadChatCount = totalUnread);
-      }
-    });
+          int totalUnread = 0;
+          for (final chatDoc in qs.docs) {
+            final messagesSnapshot = await chatDoc.reference
+                .collection('messages')
+                .where('receiverId', isEqualTo: _doctorId)
+                .where('read', isEqualTo: false)
+                .get();
+            totalUnread += messagesSnapshot.docs.length;
+          }
+          if (mounted) {
+            setState(() => _unreadChatCount = totalUnread);
+          }
+        });
   }
 
   void _recomputePlans() {
+    print('=== Recompute Plans ===');
+    print('Custom Total: $_customTotal, Custom Completed: $_customCompleted');
+    print(
+      'Recovery Total: $_recoveryTotal, Recovery Completed: $_recoveryCompleted',
+    );
     setState(() {
       totalPlans = _customTotal + _recoveryTotal;
       completedPlans = _customCompleted + _recoveryCompleted;
     });
+    print('Total Plans: $totalPlans, Completed Plans: $completedPlans');
   }
 
   void _recomputePending() {
@@ -218,34 +256,34 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        body: PBMCTheme.buildBackground(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-        child: AnimatedBuilder(
-          animation: _animationController,
-          builder: (context, child) {
-            return Opacity(
-              opacity: _fadeAnimation.value,
-              child: Transform.scale(
-                scale: _scaleAnimation.value,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 20),
-                    _buildKPISection(),
-                    const SizedBox(height: 24),
-                    _buildFeedbackCarousel(),
-                    const SizedBox(height: 24),
-                    _buildQuickActions(),
-                  ],
+      body: PBMCTheme.buildBackground(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: AnimatedBuilder(
+            animation: _animationController,
+            builder: (context, child) {
+              return Opacity(
+                opacity: _fadeAnimation.value,
+                child: Transform.scale(
+                  scale: _scaleAnimation.value,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(),
+                      const SizedBox(height: 20),
+                      _buildKPISection(),
+                      const SizedBox(height: 24),
+                      _buildFeedbackCarousel(),
+                      const SizedBox(height: 24),
+                      _buildQuickActions(),
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
-    )
     );
   }
 
@@ -253,9 +291,14 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('Nutritionist Dashboard',
-            style: TextStyle(
-                fontSize: 24, fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        Text(
+          'Nutritionist Dashboard',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: PBMCTheme.textPrimary,
+          ),
+        ),
         Row(
           children: [
             Stack(
@@ -268,7 +311,8 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => const NutritionistChatListScreen()),
+                        builder: (_) => const NutritionistChatListScreen(),
+                      ),
                     );
                   },
                 ),
@@ -292,7 +336,9 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
                       ),
                       child: Center(
                         child: Text(
-                          _unreadChatCount > 99 ? '99+' : _unreadChatCount.toString(),
+                          _unreadChatCount > 99
+                              ? '99+'
+                              : _unreadChatCount.toString(),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -311,7 +357,9 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => NutritionistNotificationScreen(doctorId: _doctorId)),
+                    builder: (_) =>
+                        NutritionistNotificationScreen(doctorId: _doctorId),
+                  ),
                 );
               },
             ),
@@ -328,10 +376,30 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
       crossAxisCount: 2,
       childAspectRatio: 1.5,
       children: [
-        _kpi('Total Plans', '$totalPlans', Icons.assignment, PBMCTheme.accentColor),
-        _kpi('Pending Requests', '$pendingPlans', Icons.pending_actions, PBMCTheme.warningColor),
-        _kpi('Completed Plans', '$completedPlans', Icons.check_circle, PBMCTheme.successColor),
-        _kpi('Avg. Rating', avgRating.toStringAsFixed(1), Icons.star, PBMCTheme.accentColor),
+        _kpi(
+          'Total Plans',
+          '$totalPlans',
+          Icons.assignment,
+          PBMCTheme.accentColor,
+        ),
+        _kpi(
+          'Pending Requests',
+          '$pendingPlans',
+          Icons.pending_actions,
+          PBMCTheme.warningColor,
+        ),
+        _kpi(
+          'Completed Plans',
+          '$completedPlans',
+          Icons.check_circle,
+          PBMCTheme.successColor,
+        ),
+        _kpi(
+          'Avg. Rating',
+          avgRating.toStringAsFixed(1),
+          Icons.star,
+          PBMCTheme.accentColor,
+        ),
       ],
     );
   }
@@ -343,28 +411,48 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
       color: PBMCTheme.primaryColor,
       child: Padding(
         padding: const EdgeInsets.all(6),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(height: 8),
-          Text(title, style: TextStyle(fontSize: 12, color: PBMCTheme.accentColor)),
-          const SizedBox(height: 4),
-          Text(value,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: PBMCTheme.accentColor)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: TextStyle(fontSize: 12, color: PBMCTheme.accentColor),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: PBMCTheme.accentColor,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildFeedbackCarousel() {
     if (feedbacks.isEmpty) {
-      return Text("No recent feedback found", style: TextStyle(color: PBMCTheme.textSecondary));
+      return Text(
+        "No recent feedback found",
+        style: TextStyle(color: PBMCTheme.textSecondary),
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Recent Feedback',
-            style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        Text(
+          'Recent Feedback',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: PBMCTheme.textPrimary,
+          ),
+        ),
         const SizedBox(height: 12),
         SizedBox(
           height: 140,
@@ -382,8 +470,9 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
   Widget _feedbackCard(Map<String, dynamic> f) {
     final name = (f['motherName'] ?? 'Mother').toString();
     final comment = (f['comment'] ?? '').toString();
-    final rating =
-    (f['rating'] ?? 0.0) is num ? (f['rating'] as num).toDouble() : 0.0;
+    final rating = (f['rating'] ?? 0.0) is num
+        ? (f['rating'] as num).toDouble()
+        : 0.0;
 
     return SizedBox(
       width: 260,
@@ -396,28 +485,38 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(.15),
-                  child: Text(name.isNotEmpty ? name[0] : 'M',
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: PBMCTheme.primaryColor.withOpacity(.15),
+                    child: Text(
+                      name.isNotEmpty ? name[0] : 'M',
                       style: TextStyle(
-                          color: PBMCTheme.primaryColor,
-                          fontWeight: FontWeight.bold)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(name,
+                        color: PBMCTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          color: PBMCTheme.textPrimary,
-                          fontWeight: FontWeight.w600)),
-                ),
-                const Icon(Icons.star, color: Colors.amber, size: 18),
-                Text(rating.toStringAsFixed(1),
-                    style: TextStyle(color: PBMCTheme.textPrimary)),
-              ]),
+                        color: PBMCTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.star, color: Colors.amber, size: 18),
+                  Text(
+                    rating.toStringAsFixed(1),
+                    style: TextStyle(color: PBMCTheme.textPrimary),
+                  ),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
                 comment.isEmpty ? 'No comment' : comment,
@@ -437,8 +536,13 @@ class _NutritionistDashboardScreenState extends State<NutritionistDashboardScree
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Quick Actions',
-            style: TextStyle(fontWeight: FontWeight.bold, color: PBMCTheme.textPrimary)),
+        Text(
+          'Quick Actions',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: PBMCTheme.textPrimary,
+          ),
+        ),
         const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,

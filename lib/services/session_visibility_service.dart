@@ -3,16 +3,15 @@ import 'package:flutter/foundation.dart';
 
 /// Session status categories
 enum SessionStatus {
-  upcoming,   // Session hasn't started yet (startTime > now)
-  active,     // Session is currently in progress (now between startTime and endTime)
-  completed,  // Session has ended (endTime < now)
-  unknown     // Cannot determine status
+  upcoming, // Session hasn't started yet (startTime > now)
+  active, // Session is currently in progress (now between startTime and endTime)
+  completed, // Session has ended (endTime < now)
+  unknown, // Cannot determine status
 }
 
 /// Service for managing session visibility based on time status
 /// Automatically filters and categorizes sessions as upcoming, active, or completed
 class SessionVisibilityService {
-
   /// Determine the status of a session based on its time
   static SessionStatus getSessionStatus({
     required DateTime startTime,
@@ -114,7 +113,10 @@ class SessionVisibilityService {
     final query = await FirebaseFirestore.instance
         .collection('appointments')
         .where(field, isEqualTo: userId)
-        .where('status', whereIn: ['scheduled', 'paid', 'in_progress'])
+        .where(
+          'status',
+          whereIn: ['scheduled', 'paid', 'in_progress', 'rescheduled_pending'],
+        )
         .get();
 
     final batch = FirebaseFirestore.instance.batch();
@@ -173,7 +175,10 @@ class SessionVisibilityService {
   }
 
   /// Get time until session starts (for countdown displays)
-  static Duration? getTimeUntilStart(DateTime startTime, {DateTime? referenceTime}) {
+  static Duration? getTimeUntilStart(
+    DateTime startTime, {
+    DateTime? referenceTime,
+  }) {
     final now = referenceTime ?? DateTime.now();
 
     if (startTime.isAfter(now)) {
@@ -183,7 +188,10 @@ class SessionVisibilityService {
   }
 
   /// Get time remaining in session (for active sessions)
-  static Duration? getTimeRemaining(DateTime endTime, {DateTime? referenceTime}) {
+  static Duration? getTimeRemaining(
+    DateTime endTime, {
+    DateTime? referenceTime,
+  }) {
     final now = referenceTime ?? DateTime.now();
 
     if (endTime.isAfter(now)) {

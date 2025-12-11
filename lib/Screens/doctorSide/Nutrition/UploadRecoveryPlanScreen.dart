@@ -13,12 +13,14 @@ class UploadRecoveryPlanScreen extends StatefulWidget {
   const UploadRecoveryPlanScreen({super.key});
 
   @override
-  State<UploadRecoveryPlanScreen> createState() => _UploadRecoveryPlanScreenState();
+  State<UploadRecoveryPlanScreen> createState() =>
+      _UploadRecoveryPlanScreenState();
 }
 
 class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   final _formKey = GlobalKey<FormState>();
   final _planTitleController = TextEditingController();
+  final _descriptionController = TextEditingController();
   final _priceController = TextEditingController();
   final _durationController = TextEditingController();
   Uint8List? _fileBytes;
@@ -117,12 +119,16 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
       );
 
       // ✅ Cloudinary Upload (raw type for any file)
-      final uri = Uri.parse('https://api.cloudinary.com/v1_1/ddanhevqe/raw/upload');
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/ddanhevqe/raw/upload',
+      );
 
       final request = http.MultipartRequest('POST', uri)
         ..fields['upload_preset'] = 'pbmc_unsigned'
         ..fields['folder'] = 'recovery-plans'
-        ..files.add(http.MultipartFile.fromBytes('file', _fileBytes!, filename: fileName));
+        ..files.add(
+          http.MultipartFile.fromBytes('file', _fileBytes!, filename: fileName),
+        );
 
       final response = await request.send();
 
@@ -137,7 +143,9 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
       final fileUrl = jsonData['secure_url'];
 
       // ✅ Save to Firestore
-      final planRef = FirebaseFirestore.instance.collection('recovery_plans').doc();
+      final planRef = FirebaseFirestore.instance
+          .collection('recovery_plans')
+          .doc();
 
       await planRef.set({
         'planId': planRef.id,
@@ -146,6 +154,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
         'price': double.tryParse(_priceController.text.trim()) ?? 0.0,
         'durationWeeks': int.tryParse(_durationController.text.trim()) ?? 0,
         'planTitle': _planTitleController.text.trim(),
+        'description': _descriptionController.text.trim(),
         'fileUrl': fileUrl,
         'fileName': _fileName,
         'fileSize': _fileBytes?.lengthInBytes,
@@ -186,17 +195,33 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Upload Successful!',
-                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Upload Successful!',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text('Your recovery plan is now available',
-                        style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 14)),
+                    Text(
+                      'Your recovery plan is now available',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: 14,
+                      ),
+                    ),
                   ],
                 ),
               ),
               IconButton(
-                icon: Icon(Icons.close, color: Colors.white.withOpacity(0.8), size: 20),
-                onPressed: () => ScaffoldMessenger.of(context).hideCurrentSnackBar(),
+                icon: Icon(
+                  Icons.close,
+                  color: Colors.white.withOpacity(0.8),
+                  size: 20,
+                ),
+                onPressed: () =>
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar(),
               ),
             ],
           ),
@@ -245,7 +270,8 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
       return const SizedBox();
     }
 
-    final isImage = _fileExtension == 'jpg' ||
+    final isImage =
+        _fileExtension == 'jpg' ||
         _fileExtension == 'jpeg' ||
         _fileExtension == 'png';
 
@@ -267,10 +293,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
           decoration: BoxDecoration(
             color: PBMCTheme.cardColor.withOpacity(0.8),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white,
-              width: 1,
-            ),
+            border: Border.all(color: Colors.white, width: 1),
           ),
           child: Column(
             children: [
@@ -286,11 +309,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                   ),
                 )
               else
-                Icon(
-                  _getFileIcon(),
-                  size: 60,
-                  color: Colors.white,
-                ),
+                Icon(_getFileIcon(), size: 60, color: Colors.white),
               const SizedBox(height: 10),
               Text(
                 _fileName!,
@@ -305,10 +324,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
               const SizedBox(height: 10),
               Text(
                 '${(_fileBytes!.lengthInBytes / 1024).toStringAsFixed(2)} KB',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.white,
-                ),
+                style: const TextStyle(fontSize: 14, color: Colors.white),
               ),
               const SizedBox(height: 10),
               OutlinedButton(
@@ -355,8 +371,9 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   @override
   void dispose() {
     _planTitleController.dispose();
+    _descriptionController.dispose();
     _priceController.dispose();
-    _durationController.clear();
+    _durationController.dispose();
     super.dispose();
   }
 
@@ -364,202 +381,255 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upload Recovery Plan', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Upload Recovery Plan',
+          style: TextStyle(color: Colors.white),
+        ),
         centerTitle: true,
         elevation: 0,
         backgroundColor: PBMCTheme.primaryColor,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: PBMCTheme.buildBackground(
-          child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Create New Recovery Plan',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Create New Recovery Plan',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Fill in the details and upload the recovery plan file',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.white.withOpacity(0.8),
+                const SizedBox(height: 8),
+                Text(
+                  'Fill in the details and upload the recovery plan file',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.white.withOpacity(0.8),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              TextFormField(
-                controller: _planTitleController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Plan Title*',
-                  labelStyle: const TextStyle(color: Colors.white),
-                  prefixIcon: const Icon(Icons.title, color: Colors.white),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
+                const SizedBox(height: 24),
+                TextFormField(
+                  controller: _planTitleController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Plan Title*',
+                    labelStyle: const TextStyle(color: Colors.white),
+                    prefixIcon: const Icon(Icons.title, color: Colors.white),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Colors.white,
+                        width: 2,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    hintText: 'Enter plan title',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: PBMCTheme.cardColor.withOpacity(0.8),
-                  hintText: 'Enter plan title',
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  validator: (value) =>
+                      value == null || value.isEmpty ? 'Required field' : null,
                 ),
-                validator: (value) =>
-                value == null || value.isEmpty ? 'Required field' : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _priceController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Price*',
-                  labelStyle: const TextStyle(color: Colors.white),
-                  prefixIcon: const Icon(Icons.attach_money, color: Colors.white),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _descriptionController,
+                  style: const TextStyle(color: Colors.white),
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    labelText: 'Description',
+                    labelStyle: const TextStyle(color: Colors.white),
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(bottom: 60),
+                      child: Icon(
+                        Icons.description_outlined,
+                        color: Colors.white,
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Colors.white,
+                        width: 2,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    hintText: 'Describe what this recovery plan includes...',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                    alignLabelWithHint: true,
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: PBMCTheme.cardColor.withOpacity(0.8),
-                  hintText: '0.00',
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                 ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Required field';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'Enter valid number';
-                  }
-                  return null;
-                },
-
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _durationController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Duration of weeks*',
-                  labelStyle: const TextStyle(color: Colors.white),
-                  prefixIcon: const Icon(Icons.calendar_month, color: Colors.white),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white, width: 2),
-                  ),
-                  filled: true,
-                  fillColor: PBMCTheme.cardColor.withOpacity(0.8),
-                  hintText: '0',
-                  hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
-                ),
-                keyboardType: TextInputType.numberWithOptions(decimal: true),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Required field';
-                  }
-                  if (double.tryParse(value) == null) {
-                    return 'Enter valid number';
-                  }
-                  return null;
-                },
-
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _pickFile,
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  side: const BorderSide(color: Colors.white),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  backgroundColor: PBMCTheme.cardColor.withOpacity(0.8),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      _fileName == null ? Iconsax.document_upload : Iconsax.document,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _priceController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Price*',
+                    labelStyle: const TextStyle(color: Colors.white),
+                    prefixIcon: const Icon(
+                      Icons.attach_money,
                       color: Colors.white,
                     ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _fileName ?? 'Select Plan File (PDF, DOC, JPG, PNG)',
-                      style: const TextStyle(color: Colors.white),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
                     ),
-                  ],
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Colors.white,
+                        width: 2,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    hintText: '0.00',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  ),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Required field';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Enter valid number';
+                    }
+                    return null;
+                  },
                 ),
-              ),
-              _buildFilePreview(),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _isUploading ? null : _uploadPlan,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _durationController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Duration of weeks*',
+                    labelStyle: const TextStyle(color: Colors.white),
+                    prefixIcon: const Icon(
+                      Icons.calendar_month,
+                      color: Colors.white,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Colors.white),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(
+                        color: Colors.white,
+                        width: 2,
+                      ),
+                    ),
+                    filled: true,
+                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    hintText: '0',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
+                  ),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Required field';
+                    }
+                    if (double.tryParse(value) == null) {
+                      return 'Enter valid number';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  onPressed: _pickFile,
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    side: const BorderSide(color: Colors.white),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
+                    backgroundColor: PBMCTheme.cardColor.withOpacity(0.8),
                   ),
-                  child: _isUploading
-                      ? const CircularProgressIndicator(
-                    color: Colors.white,
-                  )
-                      : Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.cloud_upload, color: Colors.white),
-                      SizedBox(width: 10),
+                    children: [
+                      Icon(
+                        _fileName == null
+                            ? Iconsax.document_upload
+                            : Iconsax.document,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 10),
                       Text(
-                        'UPLOAD PLAN',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        _fileName ?? 'Select Plan File (PDF, DOC, JPG, PNG)',
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+                _buildFilePreview(),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: _isUploading ? null : _uploadPlan,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: PBMCTheme.primaryColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _isUploading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: const [
+                              Icon(Icons.cloud_upload, color: Colors.white),
+                              SizedBox(width: 10),
+                              Text(
+                                'UPLOAD PLAN',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    )
     );
   }
 }

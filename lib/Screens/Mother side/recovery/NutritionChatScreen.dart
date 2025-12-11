@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/utils/push_notification_helper.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 class NutritionChatScreen extends StatefulWidget {
@@ -146,17 +147,17 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
       debugPrint('✅ [MOTHER] Chat metadata updated');
       debugPrint('✅ [MOTHER] Nutritionist should see chat with ID: $chatId');
 
-      // Store simple notification in Firestore
-      await FirebaseFirestore.instance.collection('notifications').add({
-        'userId': widget.nutritionistId,
-        'type': 'nutrition_chat',
-        'title': 'New Message',
-        'message': 'You have a new message about recovery plans',
-        'chatId': chatId,
-        'senderId': motherId,
-        'timestamp': FieldValue.serverTimestamp(),
-        'read': false,
-      });
+      // 📱 Send notification using our helper
+      try {
+        await PushNotificationHelper.notifyNutritionistNewMessage(
+          nutritionistId: widget.nutritionistId,
+          motherName: motherName,
+          messagePreview: text,
+        );
+        debugPrint('✅ [MOTHER] Notification sent to nutritionist');
+      } catch (notifError) {
+        debugPrint('⚠️ Failed to send notification: $notifError');
+      }
 
       _textCtrl.clear();
       setState(() => _isTyping = false);

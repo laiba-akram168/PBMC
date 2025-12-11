@@ -85,9 +85,7 @@ dependencies:
   flutter_local_notifications: ^19.4.0
   timezone: ^0.10.1
   liquid_progress_indicator_v2: ^0.5.0
-  flutter_stripe: ^11.5.0
-  flutter_stripe_web: ^6.5.1
-  stripe_js: ^6.4.0
+  flutter_stripe: ^11.2.0
   http: ^1.1.0
   zego_express_engine: ^3.22.0
   get: ^4.7.2

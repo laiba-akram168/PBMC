@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:math' show min;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -82,23 +83,32 @@ class _TherapyScreenState extends State<TherapyScreen> {
                   }
                 }
                 // Notify doctor when payment is confirmed
-                if (status == 'paid' && !_animatedItems.containsKey('paid-$requestId')) {
+                if (status == 'paid' &&
+                    !_animatedItems.containsKey('paid-$requestId')) {
                   _animatedItems['paid-$requestId'] = true;
                   // Fetch doctor and mother details
                   final doctorId = (m['doctorId'] ?? '').toString();
                   final motherId = (m['motherId'] ?? '').toString();
                   final slotLabel = (m['slotLabel'] ?? '').toString();
                   final method = (m['method'] ?? '').toString();
-                  final fee = double.tryParse(m['fee']?.toString() ?? '0') ?? 0.0;
+                  final fee =
+                      double.tryParse(m['fee']?.toString() ?? '0') ?? 0.0;
                   Future(() async {
-                    final doctorSnap = await FirebaseFirestore.instance.collection('Doctors').doc(doctorId).get();
+                    final doctorSnap = await FirebaseFirestore.instance
+                        .collection('Doctors')
+                        .doc(doctorId)
+                        .get();
                     final doctorEmail = doctorSnap.data()?['email'] ?? '';
                     final doctorName = doctorSnap.data()?['name'] ?? '';
-                    final motherSnap = await FirebaseFirestore.instance.collection('users').doc(motherId).get();
+                    final motherSnap = await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(motherId)
+                        .get();
                     final motherEmail = motherSnap.data()?['email'] ?? '';
                     final motherName = motherSnap.data()?['displayName'] ?? '';
                     await sendSessionConfirmationEmail(
-                      sendGridApiKey: 'YOUR_SENDGRID_API_KEY', // TODO: Secure this
+                      sendGridApiKey:
+                          'YOUR_SENDGRID_API_KEY', // TODO: Secure this
                       doctorEmail: doctorEmail,
                       motherEmail: motherEmail,
                       doctorName: doctorName,
@@ -123,9 +133,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
               final motherIds = <String>{
                 for (final d in docs)
                   ((d.data() as Map<String, dynamic>)['motherId'] ?? '')
-                      .toString()
-              }
-                ..removeWhere((id) => id.isEmpty);
+                      .toString(),
+              }..removeWhere((id) => id.isEmpty);
 
               return FutureBuilder<Map<String, String>>(
                 future: _fetchMotherNamesWithCache(motherIds.toList()),
@@ -175,8 +184,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
                         curve: Curves.easeOut,
                         child: AnimatedPadding(
                           duration: const Duration(milliseconds: 350),
-                          padding: visible ? EdgeInsets.zero : const EdgeInsets
-                              .only(top: 50),
+                          padding: visible
+                              ? EdgeInsets.zero
+                              : const EdgeInsets.only(top: 50),
                           child: OpenContainer(
                             // Make the closed card background translucent (10% opacity)
                             closedColor: Colors.white.withOpacity(0.1),
@@ -187,7 +197,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
                               borderRadius: BorderRadius.circular(16),
                             ),
                             transitionDuration: const Duration(
-                                milliseconds: 550),
+                              milliseconds: 550,
+                            ),
 
                             closedBuilder: (_, openContainer) {
                               return _buildRequestCard(
@@ -226,9 +237,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
                   );
                 },
               );
-            }
-            ),
-        )
+            },
+          ),
+        ),
       ),
     );
   }
@@ -253,9 +264,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
     return Card(
       elevation: 4,
       color: Colors.white.withOpacity(0.1), // Match detail card transparency
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: openContainer,
         borderRadius: BorderRadius.circular(16),
@@ -279,7 +288,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
@@ -329,11 +341,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    method == 'video' ? 'Video Consultation' : 'Phone Consultation',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
+                    method == 'video'
+                        ? 'Video Consultation'
+                        : 'Phone Consultation',
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   const Spacer(),
                   Text(
@@ -511,11 +522,16 @@ class _TherapyScreenState extends State<TherapyScreen> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
                             decoration: BoxDecoration(
                               color: statusColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: statusColor.withOpacity(0.3)),
+                              border: Border.all(
+                                color: statusColor.withOpacity(0.3),
+                              ),
                             ),
                             child: Text(
                               status.toUpperCase(),
@@ -535,7 +551,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       _buildDetailItem(
                         icon: Icons.calendar_today,
                         title: 'Appointment Date',
-                        value: createdAt != null ? dateFormat.format(createdAt) : 'Not specified',
+                        value: createdAt != null
+                            ? dateFormat.format(createdAt)
+                            : 'Not specified',
                       ),
 
                       _buildDetailItem(
@@ -573,7 +591,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.2)),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.2),
+                            ),
                           ),
                           child: Text(
                             msg,
@@ -616,10 +636,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                       _buildInfoRow('Request ID', requestId),
                       _buildInfoRow('Mother ID', motherId),
                       _buildInfoRow(
-                          'Request Date',
-                          createdAt != null
-                              ? '${dateFormat.format(createdAt)} at ${timeFormat.format(createdAt)}'
-                              : 'Not available'
+                        'Request Date',
+                        createdAt != null
+                            ? '${dateFormat.format(createdAt)} at ${timeFormat.format(createdAt)}'
+                            : 'Not available',
                       ),
                     ],
                   ),
@@ -640,7 +660,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
                               .collection('Doctors')
                               .doc(FirebaseAuth.instance.currentUser?.uid)
                               .get();
-                          final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                          final doctorName =
+                              docSnap.data()?['name'] ?? 'Doctor';
                           await PushNotificationHelper.notifyMotherRequestStatus(
                             motherId: motherId,
                             status: 'rejected',
@@ -666,7 +687,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                           children: [
                             Icon(Icons.close, size: 20),
                             SizedBox(width: 8),
-                            Text('REJECT REQUEST', style: TextStyle(fontWeight: FontWeight.w600)),
+                            Text(
+                              'REJECT REQUEST',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ],
                         ),
                       ),
@@ -681,7 +705,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
                               .collection('Doctors')
                               .doc(FirebaseAuth.instance.currentUser?.uid)
                               .get();
-                          final doctorName = docSnap.data()?['name'] ?? 'Doctor';
+                          final doctorName =
+                              docSnap.data()?['name'] ?? 'Doctor';
                           await PushNotificationHelper.notifyMotherRequestStatus(
                             motherId: motherId,
                             status: 'accepted',
@@ -707,7 +732,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                           children: [
                             Icon(Icons.check, size: 20),
                             SizedBox(width: 8),
-                            Text('ACCEPT REQUEST', style: TextStyle(fontWeight: FontWeight.w600)),
+                            Text(
+                              'ACCEPT REQUEST',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ],
                         ),
                       ),
@@ -747,10 +775,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
                                 : status == 'rejected'
                                 ? 'This request has been rejected.'
                                 : 'This request is being processed.',
-                            style: TextStyle(
-                              color: statusColor,
-                              fontSize: 14,
-                            ),
+                            style: TextStyle(color: statusColor, fontSize: 14),
                           ),
                         ),
                       ],
@@ -783,10 +808,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -826,10 +848,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
             flex: 3,
             child: Text(
               value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 14),
             ),
           ),
         ],
@@ -856,10 +875,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
     await FirebaseFirestore.instance
         .collection('therapy_requests')
         .doc(requestId)
-        .update({
-      'status': status,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+        .update({'status': status, 'updatedAt': FieldValue.serverTimestamp()});
   }
 
   Future<void> _notify({
@@ -868,17 +884,16 @@ class _TherapyScreenState extends State<TherapyScreen> {
     required String body,
     bool alsoCallBackend = false,
   }) async {
-    await FirebaseFirestore.instance.collection('notifications').add({
-      'toUser': toUserId,
-      'title': title,
-      'body': body,
-      'createdAt': FieldValue.serverTimestamp(),
-      'read': false,
-    });
+    // Use local notification instead of Firestore
+    await LocalNotify.showInstant(title: title, body: body);
+
+    log('✅ [LOCAL_NOTIF] Notification shown: $title - $body');
 
     if (alsoCallBackend) {
-      final userDoc =
-      await FirebaseFirestore.instance.collection('users').doc(toUserId).get();
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(toUserId)
+          .get();
       final fcmToken = userDoc.data()?['fcmToken'] as String?;
       if (fcmToken != null && fcmToken.isNotEmpty) {
         const backendBaseUrl = String.fromEnvironment(
@@ -889,7 +904,11 @@ class _TherapyScreenState extends State<TherapyScreen> {
         await http.post(
           url,
           headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'fcmToken': fcmToken, 'title': title, 'body': body}),
+          body: jsonEncode({
+            'fcmToken': fcmToken,
+            'title': title,
+            'body': body,
+          }),
         );
       }
     }
@@ -906,25 +925,26 @@ class _TherapyScreenState extends State<TherapyScreen> {
     required double fee,
   }) async {
     final url = Uri.parse('https://api.sendgrid.com/v3/mail/send');
-    final sessionDetails = '''\nSession Confirmed!\nDoctor: $doctorName\nMother: $motherName\nDate/Slot: $slotLabel\nMethod: $method\nFee: Rs $fee\n''';
+    final sessionDetails =
+        '''\nSession Confirmed!\nDoctor: $doctorName\nMother: $motherName\nDate/Slot: $slotLabel\nMethod: $method\nFee: Rs $fee\n''';
 
     final emailBody = {
       "personalizations": [
         {
           "to": [
             {"email": doctorEmail},
-            {"email": motherEmail}
+            {"email": motherEmail},
           ],
-          "subject": "Upcoming Appointment Confirmed"
-        }
+          "subject": "Upcoming Appointment Confirmed",
+        },
       ],
       "from": {"email": "your_verified_sendgrid_email@example.com"},
       "content": [
         {
           "type": "text/plain",
-          "value": "Your upcoming appointment is confirmed.\n$sessionDetails"
-        }
-      ]
+          "value": "Your upcoming appointment is confirmed.\n$sessionDetails",
+        },
+      ],
     };
 
     final response = await http.post(
@@ -943,7 +963,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
     }
   }
 
-  Future<Map<String, String>> _fetchMotherNamesWithCache(List<String> ids) async {
+  Future<Map<String, String>> _fetchMotherNamesWithCache(
+    List<String> ids,
+  ) async {
     final need = ids.where((id) => !_nameCache.containsKey(id)).toList();
     if (need.isEmpty) return Map<String, String>.from(_nameCache);
 
@@ -964,7 +986,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
   }
 
   Future<Map<String, String>> _fetchNamesFromCollection(
-      String collection, List<String> ids) async {
+    String collection,
+    List<String> ids,
+  ) async {
     final result = <String, String>{};
 
     for (int i = 0; i < ids.length; i += 10) {
@@ -988,7 +1012,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
       (data['name'] ?? '').toString(),
       (data['fullName'] ?? '').toString(),
       (data['firstName'] != null || data['lastName'] != null)
-          ? '${(data['firstName'] ?? '').toString()} ${(data['lastName'] ?? '').toString()}'.trim()
+          ? '${(data['firstName'] ?? '').toString()} ${(data['lastName'] ?? '').toString()}'
+                .trim()
           : '',
       (data['profile'] is Map && (data['profile']['name'] ?? '') is String)
           ? data['profile']['name'] as String
@@ -1009,4 +1034,3 @@ class _TherapyScreenState extends State<TherapyScreen> {
     return '';
   }
 }
-

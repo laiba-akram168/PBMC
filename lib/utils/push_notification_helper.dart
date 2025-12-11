@@ -6,7 +6,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 /// No cloud functions or HTTP requests needed!
 class PushNotificationHelper {
   /// Send push notification to a specific user
-  /// This queues the notification in Firestore and uses Firebase's built-in delivery
+  /// Uses Firestore listener - notifications appear when user opens the app
+  /// 100% FREE - No Firebase Functions or Blaze Plan needed!
   static Future<bool> sendNotificationToUser({
     required String userId,
     required String title,
@@ -15,20 +16,8 @@ class PushNotificationHelper {
     Map<String, dynamic>? data,
   }) async {
     try {
-      // 1. Fetch user's FCM token from Firestore
-      final userDoc = await FirebaseFirestore.instance
-          .collection(userCollection)
-          .doc(userId)
-          .get();
-
-      final fcmToken = userDoc.data()?['fcmToken'] as String?;
-
-      if (fcmToken == null || fcmToken.isEmpty) {
-        print('⚠️ WARNING: FCM token not found for user $userId in $userCollection');
-        return false;
-      }
-
-      // 2. Save notification to Firestore for in-app display
+      // Save notification to Firestore
+      // The recipient's app will listen to this collection and show notification
       await FirebaseFirestore.instance.collection('notifications').add({
         'toUser': userId,
         'title': title,
@@ -36,39 +25,15 @@ class PushNotificationHelper {
         'data': data,
         'createdAt': FieldValue.serverTimestamp(),
         'read': false,
-      });
-
-      // 3. Queue notification in Firestore for background delivery
-      // This creates a document that can be monitored by a Firestore listener
-      // or Firebase Extension (Trigger Email/FCM)
-      await FirebaseFirestore.instance.collection('fcm_notifications').add({
-        'fcmToken': fcmToken,
-        'toUser': userId,
         'userCollection': userCollection,
-        'notification': {
-          'title': title,
-          'body': body,
-        },
-        'data': data ?? {
-          'click_action': 'FLUTTER_NOTIFICATION_CLICK',
-        },
-        'priority': 'high',
-        'status': 'pending',
-        'createdAt': FieldValue.serverTimestamp(),
-        'attempts': 0,
-        'platform': 'android', // Can be 'ios' or 'android'
       });
 
-      print('✅ Notification queued successfully for user $userId');
-
-      // 4. ALTERNATIVE: Use Firebase Messaging to send directly (if sender device has permission)
-      // This works peer-to-peer without cloud functions for testing
-      // Note: This requires the sending device to have FCM access
-      // Production apps should use Firestore triggers + Firebase Functions
+      print('✅ Notification saved to Firestore');
+      print('📱 Recipient will see notification when app is open');
 
       return true;
     } catch (e, st) {
-      print('❌ ERROR sending push notification: $e');
+      print('❌ ERROR saving notification: $e');
       print('Stack trace: $st');
       return false;
     }
@@ -87,23 +52,28 @@ class PushNotificationHelper {
     switch (status) {
       case 'accepted':
         title = '✅ Request Accepted';
-        body = 'Dr. $doctorName accepted your therapy request for $slotLabel. Please proceed with payment.';
+        body =
+            'Dr. $doctorName accepted your therapy request for $slotLabel. Please proceed with payment.';
         break;
       case 'rejected':
         title = '❌ Request Rejected';
-        body = 'Dr. $doctorName declined your therapy request for $slotLabel. Please select another time slot.';
+        body =
+            'Dr. $doctorName declined your therapy request for $slotLabel. Please select another time slot.';
         break;
       case 'paid':
         title = '💳 Payment Confirmed';
-        body = 'Your payment is confirmed. Appointment with Dr. $doctorName scheduled for $slotLabel.';
+        body =
+            'Your payment is confirmed. Appointment with Dr. $doctorName scheduled for $slotLabel.';
         break;
       case 'completed':
         title = '✅ Session Completed';
-        body = 'Your therapy session with Dr. $doctorName is marked as completed.';
+        body =
+            'Your therapy session with Dr. $doctorName is marked as completed.';
         break;
       case 'scheduled':
         title = '📅 Appointment Scheduled';
-        body = 'Your appointment with Dr. $doctorName is confirmed for $slotLabel.';
+        body =
+            'Your appointment with Dr. $doctorName is confirmed for $slotLabel.';
         break;
       default:
         title = 'Therapy Request Update';
@@ -157,7 +127,8 @@ class PushNotificationHelper {
     return await sendNotificationToUser(
       userId: doctorId,
       title: '💰 Payment Confirmed',
-      body: '$motherName paid Rs ${fee.toStringAsFixed(0)} for appointment on $slotLabel.',
+      body:
+          '$motherName paid Rs ${fee.toStringAsFixed(0)} for appointment on $slotLabel.',
       userCollection: 'Doctors',
       data: {
         'type': 'payment_confirmed',
@@ -180,7 +151,8 @@ class PushNotificationHelper {
     return await sendNotificationToUser(
       userId: userId,
       title: '⏰ Appointment Reminder',
-      body: 'Your appointment with Dr. $doctorName starts in $minutesBefore minutes ($slotLabel).',
+      body:
+          'Your appointment with Dr. $doctorName starts in $minutesBefore minutes ($slotLabel).',
       userCollection: userCollection,
       data: {
         'type': 'appointment_reminder',
@@ -203,7 +175,8 @@ class PushNotificationHelper {
     return await sendNotificationToUser(
       userId: userId,
       title: '🚫 Appointment Cancelled',
-      body: 'Your appointment with Dr. $doctorName for $slotLabel has been cancelled by $cancelledBy.',
+      body:
+          'Your appointment with Dr. $doctorName for $slotLabel has been cancelled by $cancelledBy.',
       userCollection: userCollection,
       data: {
         'type': 'appointment_cancelled',
@@ -230,6 +203,164 @@ class PushNotificationHelper {
         'type': 'prescription_uploaded',
         'doctorName': doctorName,
         'appointmentId': appointmentId,
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  // ==================== RECOVERY / NUTRITIONIST NOTIFICATIONS ====================
+
+  /// Send notification to nutritionist about new recovery plan request
+  static Future<bool> notifyNutritionistNewRequest({
+    required String nutritionistId,
+    required String motherName,
+    required List<String> healthGoals,
+    required String requestId,
+  }) async {
+    final goalsText = healthGoals.isEmpty
+        ? 'custom recovery plan'
+        : healthGoals.join(', ');
+
+    return await sendNotificationToUser(
+      userId: nutritionistId,
+      title: '🔔 New Recovery Plan Request',
+      body: '$motherName requested a recovery plan for: $goalsText',
+      userCollection: 'Doctors',
+      data: {
+        'type': 'new_recovery_request',
+        'requestId': requestId,
+        'motherName': motherName,
+        'healthGoals': healthGoals.join(','),
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  /// Send notification to mother about recovery request status
+  static Future<bool> notifyMotherRecoveryStatus({
+    required String motherId,
+    required String status, // 'in-progress', 'completed', 'rejected'
+    required String nutritionistName,
+  }) async {
+    String title;
+    String body;
+
+    switch (status) {
+      case 'in-progress':
+        title = '⏳ Recovery Plan In Progress';
+        body =
+            '$nutritionistName is working on your custom recovery plan. You\'ll be notified when it\'s ready.';
+        break;
+      case 'completed':
+        title = '✅ Recovery Plan Ready';
+        body =
+            '$nutritionistName has completed your custom recovery plan. Tap to view and download.';
+        break;
+      case 'rejected':
+        title = '❌ Request Declined';
+        body =
+            '$nutritionistName couldn\'t process your recovery plan request. Please contact them for details.';
+        break;
+      default:
+        title = '📋 Recovery Plan Update';
+        body = 'Your recovery plan request status has been updated.';
+    }
+
+    return await sendNotificationToUser(
+      userId: motherId,
+      title: title,
+      body: body,
+      userCollection: 'users',
+      data: {
+        'type': 'recovery_request_status',
+        'status': status,
+        'nutritionistName': nutritionistName,
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  /// Send notification to mother when nutritionist uploads recovery plan
+  static Future<bool> notifyMotherRecoveryPlanUploaded({
+    required String motherId,
+    required String nutritionistName,
+    required String requestId,
+    required String planTitle,
+  }) async {
+    return await sendNotificationToUser(
+      userId: motherId,
+      title: '🎉 Recovery Plan Ready!',
+      body:
+          '$nutritionistName uploaded your "$planTitle" recovery plan. View it now!',
+      userCollection: 'users',
+      data: {
+        'type': 'recovery_plan_uploaded',
+        'nutritionistName': nutritionistName,
+        'requestId': requestId,
+        'planTitle': planTitle,
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  /// Send notification to nutritionist when mother sends a message
+  static Future<bool> notifyNutritionistNewMessage({
+    required String nutritionistId,
+    required String motherName,
+    required String messagePreview,
+  }) async {
+    return await sendNotificationToUser(
+      userId: nutritionistId,
+      title: '💬 New Message from $motherName',
+      body: messagePreview.length > 50
+          ? '${messagePreview.substring(0, 50)}...'
+          : messagePreview,
+      userCollection: 'Doctors',
+      data: {
+        'type': 'new_chat_message',
+        'motherName': motherName,
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  /// Send notification to mother when nutritionist sends a message
+  static Future<bool> notifyMotherNewMessage({
+    required String motherId,
+    required String nutritionistName,
+    required String messagePreview,
+  }) async {
+    return await sendNotificationToUser(
+      userId: motherId,
+      title: '💬 New Message from $nutritionistName',
+      body: messagePreview.length > 50
+          ? '${messagePreview.substring(0, 50)}...'
+          : messagePreview,
+      userCollection: 'users',
+      data: {
+        'type': 'new_chat_message',
+        'nutritionistName': nutritionistName,
+        'click_action': 'FLUTTER_NOTIFICATION_CLICK',
+      },
+    );
+  }
+
+  /// Send notification when recovery plan payment is confirmed
+  static Future<bool> notifyNutritionistPaymentConfirmed({
+    required String nutritionistId,
+    required String motherName,
+    required double amount,
+  }) async {
+    return await sendNotificationToUser(
+      userId: nutritionistId,
+      title: '💰 Payment Received',
+      body:
+          '$motherName paid Rs ${amount.toStringAsFixed(0)} for custom recovery plan request.',
+      userCollection: 'Doctors',
+      data: {
+        'type': 'recovery_payment_confirmed',
+        'motherName': motherName,
+        'amount': amount.toString(),
         'click_action': 'FLUTTER_NOTIFICATION_CLICK',
       },
     );
