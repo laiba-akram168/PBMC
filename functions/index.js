@@ -4,6 +4,9 @@ const nodemailer = require('nodemailer');
 const stripe = require('stripe')(functions.config().stripe.secret);
 const twilio = require('twilio');
 
+// Import marketplace functions
+const marketplaceOrders = require('./marketplace-orders');
+
 
 try {
   admin.app();
@@ -1183,3 +1186,10 @@ exports.sendOrderDeliveredNotifications = functions.firestore
       }
     }
   });
+
+// Export marketplace functions
+exports.onOrderCreated = marketplaceOrders.onOrderCreated;
+exports.onOrderStatusChanged = marketplaceOrders.onOrderStatusChanged;
+exports.updateOrderStatus = marketplaceOrders.updateOrderStatus;
+exports.dailyOrderSummary = marketplaceOrders.dailyOrderSummary;
+exports.getOrderStatistics = marketplaceOrders.getOrderStatistics;

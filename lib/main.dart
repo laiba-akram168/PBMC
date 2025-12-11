@@ -14,6 +14,7 @@ import 'core/local_notify.dart';
 import 'core/app_settings.dart';
 import 'firebase_options.dart';
 import 'services/notification_listener.dart' as pbmc;
+import 'services/cart_service.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -34,7 +35,6 @@ void main() async {
   await LocalNotify.init();
   await LocalNotify.requestPermission();
 
-  // Start listening for notifications when user logs in
   FirebaseAuth.instance.authStateChanges().listen((user) {
     if (user != null) {
       print('✅ User logged in, starting notification listener');
@@ -46,7 +46,13 @@ void main() async {
   });
 
   runApp(
-    ChangeNotifierProvider(create: (_) => AppSettings(), child: const MyApp()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppSettings()),
+        ChangeNotifierProvider(create: (_) => CartService()),
+      ],
+      child: const MyApp(),
+    ),
   );
 }
 

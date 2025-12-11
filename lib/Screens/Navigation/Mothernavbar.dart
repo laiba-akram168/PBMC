@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_nav_bar/google_nav_bar.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
-import 'package:pbmc/Screens/Mother%20side/Marketplace/marketplace_home.dart';
+import 'package:pbmc/Screens/marketplace/marketplace_screen.dart';
 import '../Mother side/Mother/Mother_Dashboard.dart';
 import '../Mother side/Mother/chatbot_screen.dart';
 import '../Mother side/Mother/profile_screen.dart';
@@ -37,7 +37,7 @@ class _MotherDashboardState extends State<MotherDashboard> {
     _screens = <Widget>[
       Dashboard(),
       MotherTherapyHomeScreen(),
-      MarketplaceHome(),
+      MarketplaceScreen(),
       PpdChatScreen(),
       MotherProfileScreen(userId: widget.userId, email: widget.email),
     ];
