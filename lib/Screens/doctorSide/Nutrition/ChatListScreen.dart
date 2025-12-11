@@ -24,7 +24,9 @@ class _NutritionistChatListScreenState
     // Debug logging
     debugPrint('👨‍⚕️ [NUTRITIONIST] Chat list initialized');
     debugPrint('👨‍⚕️ [NUTRITIONIST] My ID: $nutritionistId');
-    debugPrint('👨‍⚕️ [NUTRITIONIST] Querying: nutrition_chats where nutritionistId == $nutritionistId');
+    debugPrint(
+      '👨‍⚕️ [NUTRITIONIST] Querying: nutrition_chats where nutritionistId == $nutritionistId',
+    );
   }
 
   String _formatTime(Timestamp? timestamp) {
@@ -72,7 +74,37 @@ class _NutritionistChatListScreenState
           .doc(motherId)
           .get();
       if (doc.exists) {
-        return doc.data();
+        final data = doc.data();
+        if (data != null) {
+          // Build full name from firstName and lastName
+          final firstName = (data['firstName'] ?? '').toString().trim();
+          final lastName = (data['lastName'] ?? '').toString().trim();
+          final displayName = (data['displayName'] ?? '').toString().trim();
+          final name = (data['name'] ?? '').toString().trim();
+
+          String fullName = '';
+          if (firstName.isNotEmpty || lastName.isNotEmpty) {
+            fullName = [
+              firstName,
+              lastName,
+            ].where((s) => s.isNotEmpty).join(' ');
+          } else if (displayName.isNotEmpty) {
+            fullName = displayName;
+          } else if (name.isNotEmpty) {
+            fullName = name;
+          } else {
+            fullName = 'Mother';
+          }
+
+          // Get profile picture URL
+          final profilePicture =
+              data['profilePicture'] ??
+              data['profileImageUrl'] ??
+              data['photoURL'] ??
+              '';
+
+          return {'name': fullName, 'profileImageUrl': profilePicture};
+        }
       }
     } catch (e) {
       debugPrint('Error fetching mother info: $e');

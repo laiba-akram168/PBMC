@@ -197,6 +197,29 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
   }
 
   Future<void> _viewPlan(Map<String, dynamic> plan) async {
+    // Check if plan is purchased
+    final isPurchased = _purchaseStatus[plan['planId']] ?? false;
+    if (!isPurchased) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(Iconsax.lock, color: Colors.white),
+              SizedBox(width: 8),
+              Expanded(child: Text('Please purchase this plan to view it')),
+            ],
+          ),
+          backgroundColor: PBMCTheme.errorColor,
+          action: SnackBarAction(
+            label: 'Pay Now',
+            textColor: Colors.white,
+            onPressed: () => _navigateToPayment(plan),
+          ),
+        ),
+      );
+      return;
+    }
+
     try {
       // Show loading indicator
       showDialog(
@@ -651,7 +674,16 @@ class _NutritionistPlansScreenState extends State<NutritionistPlansScreen> {
                                   ),
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(16),
-                                    onTap: () => _viewPlan(plan),
+                                    onTap: () {
+                                      final isPurchased =
+                                          _purchaseStatus[plan['planId']] ??
+                                          false;
+                                      if (isPurchased) {
+                                        _viewPlan(plan);
+                                      } else {
+                                        _navigateToPayment(plan);
+                                      }
+                                    },
                                     child: Padding(
                                       padding: const EdgeInsets.all(16),
                                       child: Column(
