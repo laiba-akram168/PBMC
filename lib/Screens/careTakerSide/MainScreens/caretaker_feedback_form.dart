@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pbmc/model/feedback_model.dart';
+import 'package:pbmc/services/feedback_service.dart';
 import '../../../constants/pbmc_theme.dart';
-import '../../../Service/feedback_service.dart';
-import '../../../model/feedback_model.dart';
 
 class CaretakerFeedbackFormScreen extends StatefulWidget {
   final String jobRequestId;
@@ -21,10 +21,12 @@ class CaretakerFeedbackFormScreen extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<CaretakerFeedbackFormScreen> createState() => _CaretakerFeedbackFormScreenState();
+  State<CaretakerFeedbackFormScreen> createState() =>
+      _CaretakerFeedbackFormScreenState();
 }
 
-class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScreen> {
+class _CaretakerFeedbackFormScreenState
+    extends State<CaretakerFeedbackFormScreen> {
   final FeedbackService _feedbackService = FeedbackService();
   final TextEditingController _commentController = TextEditingController();
   int _selectedRating = 0;
@@ -98,7 +100,9 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
         print('Error fetching caretaker name: $e');
       }
 
-      final motherName = widget.motherName.isEmpty ? 'Mother' : widget.motherName;
+      final motherName = widget.motherName.isEmpty
+          ? 'Mother'
+          : widget.motherName;
 
       await _feedbackService.submitFeedback(
         jobRequestId: widget.jobRequestId,
@@ -108,8 +112,8 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
         caretakerName: caretakerName.isEmpty ? 'Caretaker' : caretakerName,
         feedbackType: 'caretaker_to_mother',
         rating: _selectedRating,
-        comment: _commentController.text.trim().isEmpty 
-            ? null 
+        comment: _commentController.text.trim().isEmpty
+            ? null
             : _commentController.text.trim(),
       );
 
@@ -164,10 +168,7 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
             SizedBox(height: 8.h),
             Text(
               'Your feedback helps improve our platform',
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: Colors.white70,
-              ),
+              style: TextStyle(fontSize: 14.sp, color: Colors.white70),
             ),
             SizedBox(height: 32.h),
 
@@ -213,7 +214,10 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12.r),
-                  borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 2),
+                  borderSide: BorderSide(
+                    color: PBMCTheme.secondaryColor,
+                    width: 2,
+                  ),
                 ),
               ),
             ),
@@ -243,7 +247,10 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
                     Icons.calendar_today,
                     'Date',
                     widget.jobRequestData['createdAt'] != null
-                        ? ((widget.jobRequestData['createdAt'] as Timestamp).toDate().toString().substring(0, 10))
+                        ? ((widget.jobRequestData['createdAt'] as Timestamp)
+                              .toDate()
+                              .toString()
+                              .substring(0, 10))
                         : '-',
                   ),
                   SizedBox(height: 4.h),
@@ -281,11 +288,15 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
                         width: 20.w,
                         child: const CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
                       )
                     : Text(
-                        _existingFeedback != null ? 'Update Feedback' : 'Submit Feedback',
+                        _existingFeedback != null
+                            ? 'Update Feedback'
+                            : 'Submit Feedback',
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.bold,
@@ -340,14 +351,10 @@ class _CaretakerFeedbackFormScreenState extends State<CaretakerFeedbackFormScree
         Expanded(
           child: Text(
             value,
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: Colors.white,
-            ),
+            style: TextStyle(fontSize: 14.sp, color: Colors.white),
           ),
         ),
       ],
     );
   }
 }
-

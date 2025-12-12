@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:dotted_border/dotted_border.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
@@ -18,7 +17,6 @@ class CaretakerSignUpScreen extends StatefulWidget {
   @override
   State<CaretakerSignUpScreen> createState() => _CaretakerSignUpScreenState();
 }
-
 
 class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   String? _availabilityError;
@@ -38,7 +36,8 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
   final TextEditingController _experienceController = TextEditingController();
   Uint8List? _profileImageBytes;
   String? _profileImageName;
@@ -48,7 +47,8 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   String? _idProofImageName;
   TimeOfDay? _availableFrom;
   TimeOfDay? _availableTo;
-  final TextEditingController _initialAmountController = TextEditingController();
+  final TextEditingController _initialAmountController =
+      TextEditingController();
   final TextEditingController _locationController = TextEditingController();
 
   // --- Validators ---
@@ -78,7 +78,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         _profileImageBytes = result.files.single.bytes;
         _profileImageName = result.files.single.name;
       });
-      print('Profile image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}');
+      print(
+        'Profile image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}',
+      );
     } else {
       print('Profile image NOT selected');
     }
@@ -91,18 +93,25 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         _idProofImageBytes = result.files.single.bytes;
         _idProofImageName = result.files.single.name;
       });
-      print('ID proof image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}');
+      print(
+        'ID proof image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}',
+      );
     } else {
       print('ID proof image NOT selected');
     }
   }
 
-  Future<String?> _uploadImageToCloudinary(Uint8List imageBytes, String fileName) async {
+  Future<String?> _uploadImageToCloudinary(
+    Uint8List imageBytes,
+    String fileName,
+  ) async {
     final cloudName = 'dnxnnhrag';
     final uploadUrl = 'https://api.cloudinary.com/v1_1/$cloudName/image/upload';
     final request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
     request.fields['upload_preset'] = 'pbmc_unsigned';
-    request.files.add(http.MultipartFile.fromBytes('file', imageBytes, filename: fileName));
+    request.files.add(
+      http.MultipartFile.fromBytes('file', imageBytes, filename: fileName),
+    );
     final response = await request.send();
     if (response.statusCode == 200) {
       final respStr = await response.stream.bytesToString();
@@ -120,24 +129,28 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         backgroundColor: Colors.redAccent,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 5),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
 
   Future<void> _submitRegistration() async {
-    setState(() { _availabilityError = null; });
+    setState(() {
+      _availabilityError = null;
+    });
     // Validate both forms
     final validStep1 = _formKeyStep1.currentState?.validate() ?? false;
     final validStep2 = _formKeyStep2.currentState?.validate() ?? false;
     if (!validStep1 || !validStep2) {
-      _showErrorSnackbar('Please fill all required fields (form validation failed).');
+      _showErrorSnackbar(
+        'Please fill all required fields (form validation failed).',
+      );
       return;
     }
     if (_availableFrom == null || _availableTo == null) {
-      setState(() { _availabilityError = 'Please select both available from and to times.'; });
+      setState(() {
+        _availabilityError = 'Please select both available from and to times.';
+      });
       _showErrorSnackbar('Please select both available from and to times.');
       return;
     }
@@ -190,12 +203,16 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       return;
     }
     if (_profileImageBytes == null || _profileImageName == null) {
-      print('DEBUG: _profileImageBytes=$_profileImageBytes, _profileImageName=$_profileImageName');
+      print(
+        'DEBUG: _profileImageBytes=$_profileImageBytes, _profileImageName=$_profileImageName',
+      );
       _showErrorSnackbar('Please select a profile image.');
       return;
     }
     if (_idProofImageBytes == null || _idProofImageName == null) {
-      print('DEBUG: _idProofImageBytes=$_idProofImageBytes, _idProofImageName=$_idProofImageName');
+      print(
+        'DEBUG: _idProofImageBytes=$_idProofImageBytes, _idProofImageName=$_idProofImageName',
+      );
       _showErrorSnackbar('Please select an ID proof image.');
       return;
     }
@@ -212,7 +229,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         final existingUser = querySnapshot.docs.first.data();
         final existingRole = existingUser['userType'];
         if (existingRole != 'caretaker') {
-          _showErrorSnackbar('This email is already registered as a $existingRole.');
+          _showErrorSnackbar(
+            'This email is already registered as a $existingRole.',
+          );
           setState(() => _isLoading = false);
           return;
         }
@@ -221,7 +240,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       // Upload images
       String? profileUrl;
       if (_profileImageBytes != null && _profileImageName != null) {
-        profileUrl = await _uploadImageToCloudinary(_profileImageBytes!, _profileImageName!);
+        profileUrl = await _uploadImageToCloudinary(
+          _profileImageBytes!,
+          _profileImageName!,
+        );
         if (profileUrl == null) {
           _showErrorSnackbar('Failed to upload profile image.');
           setState(() => _isLoading = false);
@@ -234,7 +256,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       }
       String? idProofUrl;
       if (_idProofImageBytes != null && _idProofImageName != null) {
-        idProofUrl = await _uploadImageToCloudinary(_idProofImageBytes!, _idProofImageName!);
+        idProofUrl = await _uploadImageToCloudinary(
+          _idProofImageBytes!,
+          _idProofImageName!,
+        );
         if (idProofUrl == null) {
           _showErrorSnackbar('Failed to upload ID proof image.');
           setState(() => _isLoading = false);
@@ -247,11 +272,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       }
 
       // Create user
-      print('DEBUG: Registering with email=$email, pass=***, first=$first, last=$last, experience=$expStr, initialAmount=$initialAmount, location=$location, profileImageName=$_profileImageName, idProofImageName=$_idProofImageName, availableFrom=$availableFrom, availableTo=$availableTo');
-      await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: pass,
+      print(
+        'DEBUG: Registering with email=$email, pass=***, first=$first, last=$last, experience=$expStr, initialAmount=$initialAmount, location=$location, profileImageName=$_profileImageName, idProofImageName=$_idProofImageName, availableFrom=$availableFrom, availableTo=$availableTo',
       );
+      await _auth.createUserWithEmailAndPassword(email: email, password: pass);
       await _auth.currentUser?.reload();
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
@@ -262,7 +286,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       await currentUser.updateDisplayName('$first $last');
 
       // Save to Firestore
-      final registrationRef = _firestore.collection('caretaker_registration').doc(currentUser.uid);
+      final registrationRef = _firestore
+          .collection('caretaker_registration')
+          .doc(currentUser.uid);
       final registrationData = {
         'uid': currentUser.uid,
         'firstName': first,
@@ -271,10 +297,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         'experience': experienceInt,
         'profile_url': profileUrl,
         'id_proof_url': idProofUrl,
-        'availability': {
-          'from': availableFrom,
-          'to': availableTo,
-        },
+        'availability': {'from': availableFrom, 'to': availableTo},
         'initial_amount': initialAmount,
         'location': location,
         'userType': 'caretaker',
@@ -287,9 +310,13 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         await registrationRef.set(registrationData, SetOptions(merge: true));
       } on FirebaseException catch (e) {
         if (e.code == 'permission-denied') {
-          _showErrorSnackbar('Permission denied: Please try again after a few seconds.');
+          _showErrorSnackbar(
+            'Permission denied: Please try again after a few seconds.',
+          );
         } else {
-          _showErrorSnackbar('Database error: ${e.message ?? 'Please try again'}');
+          _showErrorSnackbar(
+            'Database error: ${e.message ?? 'Please try again'}',
+          );
         }
         setState(() => _isLoading = false);
         return;
@@ -309,7 +336,8 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       String errorMessage;
       switch (e.code) {
         case 'weak-password':
-          errorMessage = 'Password should be at least 8 chars incl. upper/lower/digit';
+          errorMessage =
+              'Password should be at least 8 chars incl. upper/lower/digit';
           break;
         case 'email-already-in-use':
           errorMessage = 'Account already exists for this email';
@@ -342,34 +370,37 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // PBMC title like mother login
-              Text('PBMC',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.greatVibes(
-                    fontSize: 42,
-                    color: Colors.white,
-                  )),
+              Text(
+                'PBMC',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.greatVibes(
+                  fontSize: 42,
+                  color: Colors.white,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text('Join as a Caretaker',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  )),
+              Text(
+                'Join as a Caretaker',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 18),
 
               // Card container for form
               Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 elevation: 6,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: IndexedStack(
                     index: _currentStep,
-                    children: [
-                      _buildStep1(),
-                      _buildStep2(),
-                    ],
+                    children: [_buildStep1(), _buildStep2()],
                   ),
                 ),
               ),
@@ -382,13 +413,23 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                   if (_currentStep == 1)
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: _isLoading ? null : () => setState(() => _currentStep = 0),
+                        onPressed: _isLoading
+                            ? null
+                            : () => setState(() => _currentStep = 0),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.white70, width: 1.2),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          side: const BorderSide(
+                            color: Colors.white70,
+                            width: 1.2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text('Back', style: GoogleFonts.poppins(color: Colors.white)),
+                        child: Text(
+                          'Back',
+                          style: GoogleFonts.poppins(color: Colors.white),
+                        ),
                       ),
                     ),
                   if (_currentStep == 1) const SizedBox(width: 12),
@@ -408,7 +449,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                             },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: PBMCTheme.primaryColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         side: const BorderSide(color: Colors.white, width: 1.5),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
@@ -416,9 +459,18 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                           ? const SizedBox(
                               height: 20,
                               width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
-                          : Text(_currentStep == 0 ? 'Next' : 'Register', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)),
+                          : Text(
+                              _currentStep == 0 ? 'Next' : 'Register',
+                              style: GoogleFonts.poppins(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ],
@@ -429,15 +481,23 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text("Already have an account? ", style: TextStyle(color: Colors.white)),
+                  Text(
+                    "Already have an account? ",
+                    style: TextStyle(color: Colors.white),
+                  ),
                   TextButton(
                     onPressed: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const CSignInScreen()),
+                        MaterialPageRoute(
+                          builder: (context) => const CSignInScreen(),
+                        ),
                       );
                     },
-                    child: const Text("Sign In", style: TextStyle(color: Colors.white)),
+                    child: const Text(
+                      "Sign In",
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ],
               ),
@@ -565,8 +625,19 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                         radius: 40,
                         backgroundColor: const Color(0xFFF2F4F7),
                         child: _profileImageBytes != null
-                            ? ClipOval(child: Image.memory(_profileImageBytes!, width: 76, height: 76, fit: BoxFit.cover))
-                            : Icon(Icons.person, size: 48, color: Colors.grey[600]),
+                            ? ClipOval(
+                                child: Image.memory(
+                                  _profileImageBytes!,
+                                  width: 76,
+                                  height: 76,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Icon(
+                                Icons.person,
+                                size: 48,
+                                color: Colors.grey[600],
+                              ),
                       ),
                       Positioned(
                         right: 0,
@@ -580,7 +651,11 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                               shape: BoxShape.circle,
                               border: Border.all(color: Colors.white, width: 2),
                             ),
-                            child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
+                            child: const Icon(
+                              Icons.camera_alt,
+                              color: Colors.white,
+                              size: 16,
+                            ),
                           ),
                         ),
                       ),
@@ -590,7 +665,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                   Expanded(
                     child: Text(
                       _profileImageName ?? 'No image selected',
-                      style: GoogleFonts.poppins(color: Colors.grey[800], fontSize: 13),
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[800],
+                        fontSize: 13,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -626,34 +704,51 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                 children: [
                   GestureDetector(
                     onTap: _pickIdProofImage,
-                    child: DottedBorder(
-                      color: Colors.grey.shade300,
-                      strokeWidth: 1,
-                      dashPattern: const [6, 4],
-                      borderType: BorderType.RRect,
-                      radius: const Radius.circular(12),
-                      child: Container(
-                        width: 92,
-                        height: 92,
-                        alignment: Alignment.center,
-                        child: _idProofImageBytes != null
-                            ? Image.memory(_idProofImageBytes!, width: 90, height: 90, fit: BoxFit.cover)
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.cloud_upload, color: Colors.grey[500]),
-                                  const SizedBox(height: 6),
-                                  Text('Upload', style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey[600])),
-                                ],
-                              ),
+                    child: Container(
+                      width: 92,
+                      height: 92,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.grey.shade300,
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
+                      alignment: Alignment.center,
+                      child: _idProofImageBytes != null
+                          ? Image.memory(
+                              _idProofImageBytes!,
+                              width: 90,
+                              height: 90,
+                              fit: BoxFit.cover,
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.cloud_upload,
+                                  color: Colors.grey[500],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Upload',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       _idProofImageName ?? 'No file selected',
-                      style: GoogleFonts.poppins(color: Colors.grey[800], fontSize: 13),
+                      style: GoogleFonts.poppins(
+                        color: Colors.grey[800],
+                        fontSize: 13,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -678,21 +773,27 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                   onTap: () async {
                     final picked = await showTimePicker(
                       context: context,
-                      initialTime: _availableFrom ?? TimeOfDay(hour: 9, minute: 0),
+                      initialTime:
+                          _availableFrom ?? TimeOfDay(hour: 9, minute: 0),
                     );
                     if (picked != null) {
                       setState(() => _availableFrom = picked);
                     }
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Color(0xFFE2E8F0), width: 1.5),
                     ),
                     child: Text(
-                      _availableFrom != null ? _availableFrom!.format(context) : 'From',
+                      _availableFrom != null
+                          ? _availableFrom!.format(context)
+                          : 'From',
                       style: GoogleFonts.poppins(
                         color: const Color(0xFF0E0E0E),
                         fontSize: 14,
@@ -707,21 +808,27 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                   onTap: () async {
                     final picked = await showTimePicker(
                       context: context,
-                      initialTime: _availableTo ?? TimeOfDay(hour: 17, minute: 0),
+                      initialTime:
+                          _availableTo ?? TimeOfDay(hour: 17, minute: 0),
                     );
                     if (picked != null) {
                       setState(() => _availableTo = picked);
                     }
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 14,
+                      horizontal: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Color(0xFFE2E8F0), width: 1.5),
                     ),
                     child: Text(
-                      _availableTo != null ? _availableTo!.format(context) : 'To',
+                      _availableTo != null
+                          ? _availableTo!.format(context)
+                          : 'To',
                       style: GoogleFonts.poppins(
                         color: const Color(0xFF0E0E0E),
                         fontSize: 14,
@@ -735,7 +842,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           if (_availabilityError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(_availabilityError!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+              child: Text(
+                _availabilityError!,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+              ),
             ),
           const SizedBox(height: 12),
           _buildTextFormField(
@@ -768,12 +878,17 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Theme(
-                data: Theme.of(context).copyWith(unselectedWidgetColor: Colors.black54),
+                data: Theme.of(
+                  context,
+                ).copyWith(unselectedWidgetColor: Colors.black54),
                 child: Checkbox(
                   value: _isAgreed,
-                  onChanged: (value) => setState(() => _isAgreed = value ?? false),
+                  onChanged: (value) =>
+                      setState(() => _isAgreed = value ?? false),
                   activeColor: const Color(0xFF51395E),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                   side: const BorderSide(color: Colors.black26),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -789,7 +904,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                         fontSize: 13,
                       ),
                       children: [
-                        const TextSpan(text: 'By creating an account, you agree to our '),
+                        const TextSpan(
+                          text: 'By creating an account, you agree to our ',
+                        ),
                         TextSpan(
                           text: 'Terms of Service',
                           style: const TextStyle(
@@ -854,7 +971,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
@@ -931,7 +1051,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
@@ -966,7 +1089,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             ),
             suffixIcon: IconButton(
               icon: Icon(
-                obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                obscureText
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 color: const Color(0xFF51395E),
               ),
               onPressed: onToggleVisibility,

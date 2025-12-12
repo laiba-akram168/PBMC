@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pbmc/Screens/Mother%20side/Mother/mother_feedback_form.dart';
+import 'package:pbmc/services/feedback_service.dart';
 import '../../../constants/pbmc_theme.dart';
-import '../feedback/mother_feedback_form.dart';
-import '../../../Service/feedback_service.dart';
 
 class MotherJobRequestsScreen extends StatelessWidget {
   const MotherJobRequestsScreen({Key? key}) : super(key: key);
@@ -13,7 +13,10 @@ class MotherJobRequestsScreen extends StatelessWidget {
     final motherUid = FirebaseAuth.instance.currentUser?.uid ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Job Requests', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'My Job Requests',
+          style: TextStyle(color: Colors.white),
+        ),
         backgroundColor: PBMCTheme.secondaryColor,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
@@ -29,11 +32,21 @@ class MotherJobRequestsScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return const Center(child: Text('Error loading requests', style: TextStyle(color: Colors.white)));
+            return const Center(
+              child: Text(
+                'Error loading requests',
+                style: TextStyle(color: Colors.white),
+              ),
+            );
           }
           final docs = snapshot.data?.docs ?? [];
           if (docs.isEmpty) {
-            return const Center(child: Text('No job requests found.', style: TextStyle(color: Colors.white70)));
+            return const Center(
+              child: Text(
+                'No job requests found.',
+                style: TextStyle(color: Colors.white70),
+              ),
+            );
           }
           return ListView.separated(
             itemCount: docs.length,
@@ -50,10 +63,12 @@ class MotherJobRequestsScreen extends StatelessWidget {
               final caretakerEmail = data?['caretakerEmail'] ?? '';
               final caretakerName = data?['caretakerName'] ?? '';
               final docId = docs[i].id;
-              
+
               return Card(
                 color: Colors.white10,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -64,7 +79,9 @@ class MotherJobRequestsScreen extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              caretakerName.isNotEmpty ? caretakerName : 'Caretaker: ${caretakerUid.toString().substring(0, caretakerUid.toString().length > 8 ? 8 : caretakerUid.toString().length)}',
+                              caretakerName.isNotEmpty
+                                  ? caretakerName
+                                  : 'Caretaker: ${caretakerUid.toString().substring(0, caretakerUid.toString().length > 8 ? 8 : caretakerUid.toString().length)}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -73,13 +90,16 @@ class MotherJobRequestsScreen extends StatelessWidget {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: status == 'pending' 
-                                  ? Colors.orange 
-                                  : status == 'accepted' 
-                                      ? Colors.green 
-                                      : Colors.red,
+                              color: status == 'pending'
+                                  ? Colors.orange
+                                  : status == 'accepted'
+                                  ? Colors.green
+                                  : Colors.red,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
@@ -96,9 +116,16 @@ class MotherJobRequestsScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       _buildInfoRow(Icons.location_on, 'Address: $address'),
                       const SizedBox(height: 4),
-                      _buildInfoRow(Icons.access_time, 'Time: $fromTime - $toTime'),
+                      _buildInfoRow(
+                        Icons.access_time,
+                        'Time: $fromTime - $toTime',
+                      ),
                       const SizedBox(height: 4),
-                      if (description != '-') _buildInfoRow(Icons.description, 'Description: $description'),
+                      if (description != '-')
+                        _buildInfoRow(
+                          Icons.description,
+                          'Description: $description',
+                        ),
                       if (services != '-') ...[
                         const SizedBox(height: 4),
                         _buildInfoRow(Icons.work, 'Services: $services'),
@@ -106,7 +133,13 @@ class MotherJobRequestsScreen extends StatelessWidget {
                       // Feedback Button (only for accepted jobs)
                       if (status.toString().toLowerCase() == 'accepted') ...[
                         const SizedBox(height: 12),
-                        _buildFeedbackButton(context, docId, data ?? {}, caretakerUid.toString(), caretakerEmail.toString()),
+                        _buildFeedbackButton(
+                          context,
+                          docId,
+                          data ?? {},
+                          caretakerUid.toString(),
+                          caretakerEmail.toString(),
+                        ),
                       ],
                     ],
                   ),
@@ -153,14 +186,17 @@ class MotherJobRequestsScreen extends StatelessWidget {
         }
 
         final feedbackExists = snapshot.data ?? false;
-        
+
         return SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: () async {
               // Resolve caretaker name
-              String caretakerName = await _resolveCaretakerName(caretakerUid, caretakerEmail);
-              
+              String caretakerName = await _resolveCaretakerName(
+                caretakerUid,
+                caretakerEmail,
+              );
+
               await Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -173,10 +209,16 @@ class MotherJobRequestsScreen extends StatelessWidget {
                 ),
               );
             },
-            icon: Icon(feedbackExists ? Icons.edit : Icons.star, color: Colors.white),
+            icon: Icon(
+              feedbackExists ? Icons.edit : Icons.star,
+              color: Colors.white,
+            ),
             label: Text(
               feedbackExists ? 'View/Edit Feedback' : 'Give Feedback',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6F5792),
@@ -195,7 +237,10 @@ class MotherJobRequestsScreen extends StatelessWidget {
     try {
       final firestore = FirebaseFirestore.instance;
       if (uid != null && uid.isNotEmpty) {
-        final doc = await firestore.collection('caretaker_registration').doc(uid).get();
+        final doc = await firestore
+            .collection('caretaker_registration')
+            .doc(uid)
+            .get();
         if (doc.exists) {
           final data = doc.data();
           final first = (data?['firstName'] ?? '').toString();
@@ -205,7 +250,11 @@ class MotherJobRequestsScreen extends StatelessWidget {
         }
       }
       if (email != null && email.isNotEmpty) {
-        final q = await firestore.collection('caretaker_registration').where('email', isEqualTo: email).limit(1).get();
+        final q = await firestore
+            .collection('caretaker_registration')
+            .where('email', isEqualTo: email)
+            .limit(1)
+            .get();
         if (q.docs.isNotEmpty) {
           final data = q.docs.first.data();
           final first = (data['firstName'] ?? '').toString();

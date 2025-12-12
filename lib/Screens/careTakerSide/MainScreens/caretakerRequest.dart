@@ -1,18 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:pbmc/services/feedback_service.dart';
 import 'caretaker_feedback_form.dart';
-import '../../../Service/feedback_service.dart';
 import 'caretaker_chat_screen.dart';
 
 class CaretakerRequestsScreen extends StatefulWidget {
   const CaretakerRequestsScreen({Key? key}) : super(key: key);
 
   @override
-  State<CaretakerRequestsScreen> createState() => _CaretakerRequestsScreenState();
+  State<CaretakerRequestsScreen> createState() =>
+      _CaretakerRequestsScreenState();
 }
 
-class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with SingleTickerProviderStateMixin {
+class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
+    with SingleTickerProviderStateMixin {
   final Color primaryColor = const Color(0xFF6F5792);
   final Color backgroundColor = const Color(0xFF452B53);
   final Color accentColor = const Color(0xFFA67DC8);
@@ -22,7 +24,7 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
 
   // Local overrides so the card updates immediately when user accepts/rejects
   final Map<String, String> _localStatusOverrides = {};
-  
+
   // Tab controller for filtering
   late TabController _tabController;
 
@@ -42,8 +44,8 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final scaleFactor = screenWidth / 375; // base width for scaling
-  final caretakerEmail = FirebaseAuth.instance.currentUser?.email ?? '';
-//print('Current Caretaker Email: ' + caretakerEmail);
+    final caretakerEmail = FirebaseAuth.instance.currentUser?.email ?? '';
+    //print('Current Caretaker Email: ' + caretakerEmail);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -92,9 +94,21 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildFilteredJobRequestsList(caretakerEmail, 'pending', scaleFactor),
-                _buildFilteredJobRequestsList(caretakerEmail, 'accepted', scaleFactor),
-                _buildFilteredJobRequestsList(caretakerEmail, 'rejected', scaleFactor),
+                _buildFilteredJobRequestsList(
+                  caretakerEmail,
+                  'pending',
+                  scaleFactor,
+                ),
+                _buildFilteredJobRequestsList(
+                  caretakerEmail,
+                  'accepted',
+                  scaleFactor,
+                ),
+                _buildFilteredJobRequestsList(
+                  caretakerEmail,
+                  'rejected',
+                  scaleFactor,
+                ),
               ],
             ),
           ),
@@ -103,7 +117,11 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
     );
   }
 
-  Widget _buildFilteredJobRequestsList(String caretakerEmail, String status, double scaleFactor) {
+  Widget _buildFilteredJobRequestsList(
+    String caretakerEmail,
+    String status,
+    double scaleFactor,
+  ) {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
           .collection('job_requests')
@@ -115,25 +133,33 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return const Center(child: Text('Error loading requests', style: TextStyle(color: Colors.white)));
+          return const Center(
+            child: Text(
+              'Error loading requests',
+              style: TextStyle(color: Colors.white),
+            ),
+          );
         }
         final docs = snapshot.data?.docs ?? [];
-        
+
         // Filter by status at UI level
         final filteredDocs = docs.where((doc) {
           final data = doc.data() as Map<String, dynamic>?;
           final docStatus = data?['status'] ?? 'pending';
           return docStatus == status;
         }).toList();
-        
+
         if (filteredDocs.isEmpty) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  status == 'accepted' ? Icons.check_circle_outline :
-                  status == 'rejected' ? Icons.cancel_outlined : Icons.pending_outlined,
+                  status == 'accepted'
+                      ? Icons.check_circle_outline
+                      : status == 'rejected'
+                      ? Icons.cancel_outlined
+                      : Icons.pending_outlined,
                   size: 64 * scaleFactor,
                   color: Colors.white54,
                 ),
@@ -164,10 +190,13 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
             // price removed from card display; keep raw data if needed later
             final requestStatus = data?['status'] ?? 'pending';
             // Apply optimistic override if present
-            final effectiveStatus = _localStatusOverrides[docId] ?? requestStatus;
+            final effectiveStatus =
+                _localStatusOverrides[docId] ?? requestStatus;
             final services = (data?['services'] as List?)?.join(', ') ?? '-';
             final description = data?['description'] ?? '-';
-            final createdAt = data?['createdAt'] is Timestamp ? (data?['createdAt'] as Timestamp).toDate() : null;
+            final createdAt = data?['createdAt'] is Timestamp
+                ? (data?['createdAt'] as Timestamp).toDate()
+                : null;
             return Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 15 * scaleFactor,
@@ -191,7 +220,11 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                           CircleAvatar(
                             radius: 20 * scaleFactor,
                             backgroundColor: primaryColor.withOpacity(0.12),
-                            child: Icon(Icons.person, color: primaryColor, size: 22 * scaleFactor),
+                            child: Icon(
+                              Icons.person,
+                              color: primaryColor,
+                              size: 22 * scaleFactor,
+                            ),
                           ),
                           SizedBox(width: 12 * scaleFactor),
                           Expanded(
@@ -208,10 +241,15 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                                 ),
                                 if (createdAt != null)
                                   Padding(
-                                    padding: EdgeInsets.only(top: 4 * scaleFactor),
+                                    padding: EdgeInsets.only(
+                                      top: 4 * scaleFactor,
+                                    ),
                                     child: Text(
                                       '${createdAt.toLocal().toString().substring(0, 16)}',
-                                      style: TextStyle(color: Colors.black54, fontSize: 12 * scaleFactor),
+                                      style: TextStyle(
+                                        color: Colors.black54,
+                                        fontSize: 12 * scaleFactor,
+                                      ),
                                     ),
                                   ),
                               ],
@@ -219,15 +257,29 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                           ),
                           // status chip
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 10 * scaleFactor, vertical: 6 * scaleFactor),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10 * scaleFactor,
+                              vertical: 6 * scaleFactor,
+                            ),
                             decoration: BoxDecoration(
-                              color: effectiveStatus == 'accepted' ? Colors.green.withOpacity(0.12) : effectiveStatus == 'rejected' ? Colors.red.withOpacity(0.06) : Colors.grey.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(20 * scaleFactor),
+                              color: effectiveStatus == 'accepted'
+                                  ? Colors.green.withOpacity(0.12)
+                                  : effectiveStatus == 'rejected'
+                                  ? Colors.red.withOpacity(0.06)
+                                  : Colors.grey.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(
+                                20 * scaleFactor,
+                              ),
                             ),
                             child: Text(
-                              effectiveStatus[0].toUpperCase() + effectiveStatus.substring(1),
+                              effectiveStatus[0].toUpperCase() +
+                                  effectiveStatus.substring(1),
                               style: TextStyle(
-                                color: effectiveStatus == 'accepted' ? Colors.green : effectiveStatus == 'rejected' ? Colors.red : Colors.black54,
+                                color: effectiveStatus == 'accepted'
+                                    ? Colors.green
+                                    : effectiveStatus == 'rejected'
+                                    ? Colors.red
+                                    : Colors.black54,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12 * scaleFactor,
                               ),
@@ -244,18 +296,40 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                           Expanded(
                             child: Row(
                               children: [
-                                Icon(Icons.location_on, color: accentColor, size: 16 * scaleFactor),
+                                Icon(
+                                  Icons.location_on,
+                                  color: accentColor,
+                                  size: 16 * scaleFactor,
+                                ),
                                 SizedBox(width: 6 * scaleFactor),
-                                Expanded(child: Text(location, style: TextStyle(color: Colors.black87, fontSize: 13 * scaleFactor))),
+                                Expanded(
+                                  child: Text(
+                                    location,
+                                    style: TextStyle(
+                                      color: Colors.black87,
+                                      fontSize: 13 * scaleFactor,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           SizedBox(width: 12 * scaleFactor),
                           Row(
                             children: [
-                              Icon(Icons.access_time, color: accentColor, size: 16 * scaleFactor),
+                              Icon(
+                                Icons.access_time,
+                                color: accentColor,
+                                size: 16 * scaleFactor,
+                              ),
                               SizedBox(width: 6 * scaleFactor),
-                              Text('$fromTime - $toTime', style: TextStyle(color: Colors.black87, fontSize: 13 * scaleFactor)),
+                              Text(
+                                '$fromTime - $toTime',
+                                style: TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 13 * scaleFactor,
+                                ),
+                              ),
                             ],
                           ),
                         ],
@@ -271,7 +345,13 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                             final label = s.trim();
                             if (label.isEmpty) return const SizedBox();
                             return Chip(
-                              label: Text(label, style: TextStyle(fontSize: 12 * scaleFactor, color: Colors.black87)),
+                              label: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 12 * scaleFactor,
+                                  color: Colors.black87,
+                                ),
+                              ),
                               backgroundColor: Colors.grey[100],
                             );
                           }).toList(),
@@ -281,7 +361,13 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                       // Description
                       if (description != '-' && description.isNotEmpty) ...[
                         SizedBox(height: 10 * scaleFactor),
-                        Text(description, style: TextStyle(color: Colors.black87, fontSize: 13 * scaleFactor)),
+                        Text(
+                          description,
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontSize: 13 * scaleFactor,
+                          ),
+                        ),
                       ],
 
                       SizedBox(height: 12 * scaleFactor),
@@ -293,50 +379,91 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
-                                icon: const Icon(Icons.check, color: Colors.white),
-                                label: Text('Accept', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14 * scaleFactor)),
+                                icon: const Icon(
+                                  Icons.check,
+                                  color: Colors.white,
+                                ),
+                                label: Text(
+                                  'Accept',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14 * scaleFactor,
+                                  ),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.green,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10 * scaleFactor)),
-                                  padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      10 * scaleFactor,
+                                    ),
+                                  ),
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: 12 * scaleFactor,
+                                  ),
                                 ),
                                 onPressed: () async {
                                   // optimistic update
-                                  setState(() => _localStatusOverrides[docId] = 'accepted');
+                                  setState(
+                                    () => _localStatusOverrides[docId] =
+                                        'accepted',
+                                  );
                                   try {
                                     await docRef.update({'status': 'accepted'});
                                     final motherUid = data?['motherUid'] ?? '';
-                                    final caretakerUid = data?['caretakerUid'] ?? '';
-                                    final motherName = data?['motherName'] ?? '';
+                                    final caretakerUid =
+                                        data?['caretakerUid'] ?? '';
+                                    final motherName =
+                                        data?['motherName'] ?? '';
                                     final caretakerName = '';
-                                    String chatId = motherUid.compareTo(caretakerUid) < 0
+                                    String chatId =
+                                        motherUid.compareTo(caretakerUid) < 0
                                         ? 'motherUid_caretakerUid'
                                         : 'caretakerUid_motherUid';
-                                    final chatDoc = FirebaseFirestore.instance.collection('chats').doc(chatId);
+                                    final chatDoc = FirebaseFirestore.instance
+                                        .collection('chats')
+                                        .doc(chatId);
                                     final chatSnapshot = await chatDoc.get();
                                     if (!chatSnapshot.exists) {
                                       await chatDoc.set({
                                         'motherUid': motherUid,
                                         'caretakerUid': caretakerUid,
-                                        'participants': [motherUid, caretakerUid],
-                                        'createdAt': FieldValue.serverTimestamp(),
+                                        'participants': [
+                                          motherUid,
+                                          caretakerUid,
+                                        ],
+                                        'createdAt':
+                                            FieldValue.serverTimestamp(),
                                         'lastMessage': '',
-                                        'lastTimestamp': FieldValue.serverTimestamp(),
+                                        'lastTimestamp':
+                                            FieldValue.serverTimestamp(),
                                         'enabled': true,
                                         'motherName': motherName,
                                         'caretakerName': caretakerName,
                                       });
                                     } else {
-                                      await chatDoc.set({'enabled': true}, SetOptions(merge: true));
+                                      await chatDoc.set({
+                                        'enabled': true,
+                                      }, SetOptions(merge: true));
                                     }
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Chat enabled!'), backgroundColor: Colors.green),
+                                      SnackBar(
+                                        content: Text('Chat enabled!'),
+                                        backgroundColor: Colors.green,
+                                      ),
                                     );
                                   } catch (e) {
                                     // rollback on failure
-                                    setState(() => _localStatusOverrides.remove(docId));
+                                    setState(
+                                      () => _localStatusOverrides.remove(docId),
+                                    );
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Failed to accept: ${e.toString()}'), backgroundColor: Colors.red),
+                                      SnackBar(
+                                        content: Text(
+                                          'Failed to accept: ${e.toString()}',
+                                        ),
+                                        backgroundColor: Colors.red,
+                                      ),
                                     );
                                   }
                                 },
@@ -345,21 +472,47 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                             SizedBox(width: 12 * scaleFactor),
                             Expanded(
                               child: OutlinedButton.icon(
-                                icon: const Icon(Icons.close, color: Colors.red),
-                                label: Text('Decline', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600, fontSize: 14 * scaleFactor)),
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.red,
+                                ),
+                                label: Text(
+                                  'Decline',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14 * scaleFactor,
+                                  ),
+                                ),
                                 style: OutlinedButton.styleFrom(
                                   side: const BorderSide(color: Colors.red),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10 * scaleFactor)),
-                                  padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                      10 * scaleFactor,
+                                    ),
+                                  ),
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: 12 * scaleFactor,
+                                  ),
                                 ),
                                 onPressed: () async {
-                                  setState(() => _localStatusOverrides[docId] = 'rejected');
+                                  setState(
+                                    () => _localStatusOverrides[docId] =
+                                        'rejected',
+                                  );
                                   try {
                                     await docRef.update({'status': 'rejected'});
                                   } catch (e) {
-                                    setState(() => _localStatusOverrides.remove(docId));
+                                    setState(
+                                      () => _localStatusOverrides.remove(docId),
+                                    );
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Failed to decline: ${e.toString()}'), backgroundColor: Colors.red),
+                                      SnackBar(
+                                        content: Text(
+                                          'Failed to decline: ${e.toString()}',
+                                        ),
+                                        backgroundColor: Colors.red,
+                                      ),
                                     );
                                   }
                                 },
@@ -371,11 +524,21 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                         Row(
                           children: [
                             Expanded(
-                              child: _buildChatButton(context, docId, data!, scaleFactor),
+                              child: _buildChatButton(
+                                context,
+                                docId,
+                                data!,
+                                scaleFactor,
+                              ),
                             ),
                             SizedBox(width: 8 * scaleFactor),
                             Expanded(
-                              child: _buildFeedbackButton(context, docId, data!, scaleFactor),
+                              child: _buildFeedbackButton(
+                                context,
+                                docId,
+                                data!,
+                                scaleFactor,
+                              ),
                             ),
                           ],
                         ),
@@ -390,7 +553,12 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
     );
   }
 
-  Widget _buildFeedbackButton(BuildContext context, String jobRequestId, Map<String, dynamic> jobData, double scaleFactor) {
+  Widget _buildFeedbackButton(
+    BuildContext context,
+    String jobRequestId,
+    Map<String, dynamic> jobData,
+    double scaleFactor,
+  ) {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return const SizedBox.shrink();
 
@@ -424,15 +592,25 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
                 ),
               );
             },
-            icon: Icon(feedbackExists ? Icons.edit : Icons.star, color: Colors.white, size: 18 * scaleFactor),
+            icon: Icon(
+              feedbackExists ? Icons.edit : Icons.star,
+              color: Colors.white,
+              size: 18 * scaleFactor,
+            ),
             label: Text(
               feedbackExists ? 'View/Edit Feedback' : 'Rate Mother',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14 * scaleFactor),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 14 * scaleFactor,
+              ),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6F5792),
               padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10 * scaleFactor)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10 * scaleFactor),
+              ),
             ),
           ),
         );
@@ -440,7 +618,12 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
     );
   }
 
-  Widget _buildChatButton(BuildContext context, String jobRequestId, Map<String, dynamic> jobData, double scaleFactor) {
+  Widget _buildChatButton(
+    BuildContext context,
+    String jobRequestId,
+    Map<String, dynamic> jobData,
+    double scaleFactor,
+  ) {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) return const SizedBox.shrink();
 
@@ -463,22 +646,26 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen> with 
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => CaretakerChatScreen(
-              chatId: chatId,
-              motherUid: motherUid,
-            ),
+            builder: (context) =>
+                CaretakerChatScreen(chatId: chatId, motherUid: motherUid),
           ),
         );
       },
       icon: Icon(Icons.chat, color: Colors.white, size: 18 * scaleFactor),
       label: Text(
         'Chat',
-        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 14 * scaleFactor),
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontSize: 14 * scaleFactor,
+        ),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: const Color(0xFF4BA869),
         padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10 * scaleFactor)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10 * scaleFactor),
+        ),
       ),
     );
   }
