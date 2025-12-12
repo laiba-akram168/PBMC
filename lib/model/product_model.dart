@@ -54,11 +54,11 @@ class Product {
 
   /// Format price as currency string
   String get formattedPrice {
-    return '\$PKR{(price / 100).toStringAsFixed(2)}';
+    return 'PKR ${(price / 100).toStringAsFixed(0)}';
   }
 
   String get formattedDiscountedPrice {
-    return '\$${(discountedPrice / 100).toStringAsFixed(2)}';
+    return 'PKR ${(discountedPrice / 100).toStringAsFixed(0)}';
   }
 
   /// Convert from Firestore document

@@ -4,7 +4,7 @@ import '../model/product_model.dart';
 /// Service for managing marketplace products
 class ProductService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  static const String _collectionName = 'marketplace_products';
+  static const String _collectionName = 'Products';
 
   /// Get all products
   Stream<List<Product>> getAllProducts() {

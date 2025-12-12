@@ -136,14 +136,20 @@ class _DashboardState extends State<Dashboard>
     try {
       setState(() => _isLoading = true);
       final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null) return;
+      if (uid == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
 
       final doc = await FirebaseFirestore.instance
           .collection('mother-profiles')
           .doc(uid)
           .get();
 
-      if (!doc.exists) return;
+      if (!doc.exists) {
+        setState(() => _isLoading = false);
+        return;
+      }
       final data = doc.data()!;
 
       final String? name = (data['name'] as String?)?.trim();
@@ -167,7 +173,9 @@ class _DashboardState extends State<Dashboard>
       });
     } catch (e) {
       debugPrint('loadMotherProfile error: $e');
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -242,12 +250,7 @@ class _DashboardState extends State<Dashboard>
                 children: [
                   Text(
                     "Welcome back,",
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white.withOpacity(0.8)
-                          : Colors.grey[600],
-                    ),
+                    style: TextStyle(fontSize: 16.sp, color: Colors.white70),
                   ),
                   _isLoading
                       ? Shimmer.fromColors(
@@ -273,7 +276,7 @@ class _DashboardState extends State<Dashboard>
                           style: TextStyle(
                             fontSize: 22.sp,
                             fontWeight: FontWeight.bold,
-                            color: _getTextColor(),
+                            color: Colors.white,
                           ),
                         ),
                 ],
@@ -383,9 +386,7 @@ class _DashboardState extends State<Dashboard>
                         "Your Recovery Status",
                         style: TextStyle(
                           fontSize: 16.sp,
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white
-                              : Colors.black87,
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -421,10 +422,7 @@ class _DashboardState extends State<Dashboard>
                               : "Day $_postpartumDays Postpartum",
                           style: TextStyle(
                             fontSize: 20.sp,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black87,
+                            color: Colors.white,
                             fontWeight: FontWeight.bold,
                           ),
                         ),

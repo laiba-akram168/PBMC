@@ -1,0 +1,455 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'caretakerCalender.dart';
+import 'caretaker_chat_list.dart';
+import 'caretakerRequest.dart';
+import 'caretaker_my_services_screen.dart';
+
+class CaretakerDashboard extends StatefulWidget {
+  const CaretakerDashboard({Key? key}) : super(key: key);
+
+  @override
+  State<CaretakerDashboard> createState() => _CaretakerDashboardState();
+}
+
+
+class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProviderStateMixin {
+  // Original Color Palette
+  final Color primaryColor = const Color(0xFF6F5792);
+  final Color secondaryColor = const Color(0xFF452B53);
+  final Color accentColor = const Color(0xFFA67DC8);
+  final Color successColor = const Color(0xFF10B981); // Keep success green
+  final Color warningColor = const Color(0xFFF59E0B); // Keep warning amber
+  final Color backgroundColor = const Color(0xFF452B53);
+  final Color cardColor = Colors.white;
+  final Color textColor = Colors.white;
+
+  String _displayName = '';
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeAnimations();
+    _loadProfileName();
+  }
+
+  void _initializeAnimations() {
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 1200),
+      vsync: this,
+    );
+
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+    ));
+
+    _slideAnimation = Tween<Offset>( 
+      begin: const Offset(0, 0.3),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _animationController,
+      curve: const Interval(0.2, 1.0, curve: Curves.easeOutBack),
+    ));
+
+    _animationController.forward();
+  }
+
+  Future<void> _loadProfileName() async {
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      final doc = await FirebaseFirestore.instance.collection('caretaker_registration').doc(uid).get();
+      final data = doc.data();
+      if (data != null) {
+        final first = data['firstName'] ?? '';
+        final last = data['lastName'] ?? '';
+        setState(() {
+          _displayName = ('$first $last').trim();
+        });
+      }
+    } catch (_) {
+      // ignore errors silently
+    }
+  }
+
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      body: CustomScrollView(
+        slivers: [
+          // Modern App Bar with Gradient
+          SliverAppBar(
+            expandedHeight: 140.h,
+            floating: false,
+            pinned: true,
+            backgroundColor: primaryColor,
+            automaticallyImplyLeading: false,
+            iconTheme: const IconThemeData(color: Colors.white),
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [primaryColor, secondaryColor],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Good ${_getGreeting()}!',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                SizedBox(height: 4.h),
+                                Text(
+                                  _displayName.isNotEmpty ? _displayName : 'Caretaker',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 24.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          
+          // Main Content
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h), // Reduced padding
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Welcome Card
+                  FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: _buildWelcomeCard(),
+                    ),
+                  ),
+                  
+                  SizedBox(height: 20.h),
+                  
+                  // Quick Actions
+                  FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: _buildQuickActionsSection(),
+                    ),
+                  ),
+                  
+                  SizedBox(height: 20.h),
+                  
+                  // Recent Activity
+                  FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: _buildRecentActivitySection(),
+                    ),
+                  ),
+                  
+                  SizedBox(height: 60.h),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Morning';
+    if (hour < 17) return 'Afternoon';
+    return 'Evening';
+  }
+
+  Widget _buildWelcomeCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(20.w),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [primaryColor, secondaryColor],
+        ),
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: primaryColor.withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome Back!',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Ready to help mothers today?',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Iconsax.heart,
+                  color: Colors.white,
+                  size: 28.sp,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickActionsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: TextStyle(
+            color: textColor,
+            fontSize: 18.sp, // Smaller font
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: 12.h), // Reduced spacing
+        GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: 2,
+          mainAxisSpacing: 8.h, // Further reduced spacing
+          crossAxisSpacing: 8.w,
+          childAspectRatio: 1.0, // More compact aspect ratio
+          children: [
+            _buildActionCard(
+              'Add Service',
+              Iconsax.calendar_1,
+              primaryColor,
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CalendarScreen())),
+            ),
+            _buildActionCard(
+              'Job Requests',
+              Iconsax.task_square,
+              successColor,
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CaretakerRequestsScreen())),
+            ),
+            _buildActionCard(
+              'My Services',
+              Iconsax.setting_2,
+              accentColor,
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaretakerMyServicesScreen())),
+            ),
+            _buildActionCard(
+              'Chats',
+              Iconsax.message,
+              warningColor,
+              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CaretakerChatListScreen())),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(12.w), // Further reduced padding
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(12.r), // Smaller radius
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8, // Reduced blur
+              offset: const Offset(0, 2), // Reduced offset
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min, // Prevent overflow
+          children: [
+            Container(
+              padding: EdgeInsets.all(8.w), // Further reduced padding
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8.r), // Smaller radius
+              ),
+              child: Icon(icon, color: color, size: 20.sp), // Smaller icon
+            ),
+            SizedBox(height: 6.h), // Reduced spacing
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.sp, // Smaller font
+                fontWeight: FontWeight.w600,
+                color: primaryColor,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentActivitySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Tips',
+          style: TextStyle(
+            color: textColor,
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: 12.h),
+        Container(
+          padding: EdgeInsets.all(16.w),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(16.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              _buildTipItem(
+                'Keep your profile updated to get more job requests',
+                Iconsax.info_circle,
+                primaryColor,
+              ),
+              SizedBox(height: 12.h),
+              _buildTipItem(
+                'Respond quickly to job requests for better ratings',
+                Iconsax.star,
+                warningColor,
+              ),
+              SizedBox(height: 12.h),
+              _buildTipItem(
+                'Maintain good communication with mothers',
+                Iconsax.message,
+                successColor,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTipItem(String tip, IconData icon, Color color) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: EdgeInsets.all(6.w),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+          child: Icon(icon, color: color, size: 16.sp),
+        ),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Text(
+            tip,
+            style: TextStyle(
+              color: Colors.black87,
+              fontSize: 13.sp,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+}

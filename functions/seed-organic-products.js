@@ -15,15 +15,18 @@ admin.initializeApp({
 
 const db = admin.firestore();
 
+// Helper function to generate random price between PKR 2000-3000 (in cents: 200000-300000)
+const randomPrice = () => Math.floor(Math.random() * (300000 - 200000 + 1)) + 200000;
+
 // Organic Postpartum Healing Products - 50 Curated Products
 const organicProducts = [
   // === VITAMINS & SUPPLEMENTS (15 products) ===
   {
     name: 'Postnatal Multivitamin Complex',
     description: 'Complete organic multivitamin specifically formulated for postpartum mothers. Contains essential vitamins A, B-complex, C, D3, E, and K2, plus iron, calcium, and folate. Supports energy levels, immune function, and breastfeeding nutrition. Third-party tested, non-GMO, and gentle on stomach.',
-    price: 3499,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1550572017-4fade3f8c0d9?w=800', 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.q635JV91G-eGOkTkdvpoXgHaHF?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 50,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -36,9 +39,9 @@ const organicProducts = [
   {
     name: 'Vitamin D3 + K2 Drops',
     description: 'Organic liquid vitamin D3 (5000 IU) combined with vitamin K2 for optimal calcium absorption and bone health. Essential for postpartum recovery, mood support, and calcium metabolism. MCT oil base for better absorption. Perfect for breastfeeding mothers.',
-    price: 1899,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800', 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=800'],
+    images: ['https://m.media-amazon.com/images/I/71f6xL+oDBL._AC_SL1500_.jpg'],
     stock: 75,
     vendor: 'Nature\'s Healing',
     isOrganic: true,
@@ -49,9 +52,9 @@ const organicProducts = [
   {
     name: 'Iron + Vitamin C Complex',
     description: 'Gentle iron supplement with vitamin C for maximum absorption. Helps rebuild iron stores depleted during pregnancy and childbirth. Includes organic beetroot and spinach extracts. Non-constipating formula with delayed-release capsules.',
-    price: 2199,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.kTTKbbOfd7msAJ0dX3wpvgHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 60,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -63,9 +66,9 @@ const organicProducts = [
   {
     name: 'Omega-3 DHA Fish Oil',
     description: 'Premium wild-caught fish oil with high DHA concentration for brain health and postpartum mood support. Supports baby\'s brain development through breast milk. Molecularly distilled, mercury-free, and lemon-flavored to eliminate fishy aftertaste.',
-    price: 2799,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.Rhu1_MpFpl_rlw4-gqNWeAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 45,
     vendor: 'Ocean Pure',
     isOrganic: true,
@@ -77,9 +80,9 @@ const organicProducts = [
   {
     name: 'B-Complex + Folate',
     description: 'Organic B-vitamin complex with methylfolate (active B9) for energy, mood, and nervous system support. Helps combat postpartum fatigue and supports breastfeeding nutrition. Contains all 8 B vitamins in bioavailable forms.',
-    price: 1699,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800'],
+    images: ['https://i5.walmartimages.com/seo/1-Body-Vitamin-B-Complex-Supplement-5-MTHF-Folate-with-B1-B2-B5-B6-Methyl-B12-Niacin-Biotin_561a6f8e-9e68-4371-a819-0a66f56c347a.2cd8ce7c1ebb22f6c362374aad19a5af.png?odnHeight=580&odnWidth=580&odnBg=FFFFFF'],
     stock: 55,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -90,9 +93,9 @@ const organicProducts = [
   {
     name: 'Calcium + Magnesium Citrate',
     description: 'Highly absorbable calcium and magnesium in citrate form for bone health, muscle recovery, and sleep support. Essential minerals often depleted during pregnancy and breastfeeding. 2:1 calcium to magnesium ratio for optimal balance.',
-    price: 1999,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1526571114947-ed57c57cbb59?w=800'],
+    images: ['https://m.media-amazon.com/images/I/819JqZ1BXWL._AC_SL1500_.jpg'],
     stock: 70,
     vendor: 'Nature\'s Healing',
     isOrganic: true,
@@ -103,9 +106,9 @@ const organicProducts = [
   {
     name: 'Vitamin C Immune Boost',
     description: 'Organic vitamin C from acerola cherry and camu camu berry. Supports immune function, collagen production, and iron absorption. Gentle on stomach with added bioflavonoids for enhanced absorption. 1000mg per serving.',
-    price: 1499,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.7vba9PYxHJIz7NAyFGJVrwHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 80,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -117,9 +120,9 @@ const organicProducts = [
   {
     name: 'Zinc + Selenium Complex',
     description: 'Essential minerals for immune function, wound healing, and thyroid health. Supports postpartum recovery and skin healing from C-section or perineal tears. Includes copper to prevent zinc-copper imbalance.',
-    price: 1299,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?w=800'],
+    images: ['https://tetra-lab.ru/wp-content/uploads/2022/04/tetralab_selenium_zinc_complex_90t.jpg'],
     stock: 65,
     vendor: 'Nature\'s Healing',
     isOrganic: true,
@@ -130,9 +133,9 @@ const organicProducts = [
   {
     name: 'Probiotic + Prebiotic Blend',
     description: '50 billion CFU multi-strain probiotic with organic prebiotic fiber. Supports digestive health, immune function, and mood balance through the gut-brain axis. Shelf-stable and dairy-free. Essential for postpartum gut health.',
-    price: 2499,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1587854692152-cbe660dbde88?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.3zE85rxHOrdpjSFwFhDbRwHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 40,
     vendor: 'Gut Health Pro',
     isOrganic: true,
@@ -144,9 +147,9 @@ const organicProducts = [
   {
     name: 'Collagen Peptides Powder',
     description: 'Grass-fed bovine collagen peptides for skin elasticity, hair strength, and joint health. Helps repair stretched skin and strengthen pelvic floor. Unflavored, easily dissolved in any beverage. Type I and III collagen.',
-    price: 3299,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.hzBnib5a5hAmtES_ZVVmxgHaKV?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 35,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -158,9 +161,9 @@ const organicProducts = [
   {
     name: 'Turmeric Curcumin Complex',
     description: 'Organic turmeric with black pepper extract (BioPerine) for enhanced absorption. Powerful anti-inflammatory for postpartum recovery, joint pain, and mood support. 1500mg curcuminoids per serving with 95% standardization.',
-    price: 1899,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1615485500704-8e990f9900f7?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.65-dlRpFF6tq6JT_gN8MSAHaOq?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 50,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -171,9 +174,9 @@ const organicProducts = [
   {
     name: 'Evening Primrose Oil',
     description: 'Organic cold-pressed evening primrose oil rich in gamma-linolenic acid (GLA). Supports hormonal balance, breast health, and skin healing. Helps with postpartum mood swings and promotes healthy milk production.',
-    price: 1699,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.ob7lh1P59H12lKpseYpqMwHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 45,
     vendor: 'Nature\'s Healing',
     isOrganic: true,
@@ -184,9 +187,9 @@ const organicProducts = [
   {
     name: 'Ashwagandha Root Extract',
     description: 'Organic ashwagandha (KSM-66) for stress relief, energy, and hormonal balance. Adaptogenic herb that helps the body cope with postpartum stress. Supports thyroid function and reduces cortisol levels. 600mg per capsule.',
-    price: 2099,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.FXlKtXuuG_fsGc8gNGznnQHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 55,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -198,9 +201,9 @@ const organicProducts = [
   {
     name: 'Vitamin E + Mixed Tocopherols',
     description: 'Natural vitamin E complex from sunflower oil with mixed tocopherols and tocotrienols. Powerful antioxidant for skin healing, scar reduction, and immune support. Supports perineal and C-section healing.',
-    price: 1399,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=800'],
+    images: ['https://i5.walmartimages.com/asr/4121a982-056e-41fb-8b26-02511b8533b5.01cbd14e127e865b41219e2c93eb384b.png?odnWidth=612&odnHeight=612&odnBg=ffffff'],
     stock: 60,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -211,9 +214,9 @@ const organicProducts = [
   {
     name: 'Herbal Sleep Support',
     description: 'Organic herbal blend with valerian root, passionflower, chamomile, and magnesium. Promotes restful sleep between baby feedings. Non-habit forming and safe for breastfeeding mothers. Helps with postpartum insomnia.',
-    price: 1799,
+    price: randomPrice(),
     category: 'Vitamins & Supplements',
-    images: ['https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.G4PLqdwhLe4vdwvHDtq9oAHaJ4?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 42,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -226,9 +229,9 @@ const organicProducts = [
   {
     name: 'Organic Lactation Tea Blend',
     description: 'Premium herbal tea with fenugreek, blessed thistle, fennel, and raspberry leaf. Naturally supports healthy milk production. Delicious vanilla-spice flavor. Caffeine-free. 30 biodegradable tea bags per box.',
-    price: 1299,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800', 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800'],
+    images: ['https://themotherhoododyssey.com.au/cdn/shop/files/D943301B-243C-46F2-BAE1-C0A2FE0EDD67.jpg?v=1711319461&width=1946'],
     stock: 100,
     vendor: 'Mother\'s Milk Co',
     isOrganic: true,
@@ -241,9 +244,9 @@ const organicProducts = [
   {
     name: 'Lactation Support Capsules',
     description: 'Comprehensive herbal lactation supplement with fenugreek, blessed thistle, fennel, and goat\'s rue. Clinically studied ingredients to support milk production. Vegan capsules, gluten-free. 60 capsules per bottle.',
-    price: 2199,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800'],
+    images: ['https://www.bing.com/images/search?view=detailV2&ccid=z32%2f5lP6&id=E6890D1459107858F4EB1A8DCD54D91E80E33B11&thid=OIP.z32_5lP6gV664Sw6dT2NwQHaG6&mediaurl=https%3a%2f%2fi5.walmartimages.com%2fseo%2fPure-Mom-Organic-Lactation-Support-60-Vegan-Capsules-Pure-Co_9d1b7b98-0d1e-4da2-82d9-d363b71aaa82.8fe03b7a680348e9fc60b4b663683db9.jpeg&cdnurl=https%3a%2f%2fth.bing.com%2fth%2fid%2fR.cf7dbfe653fa815ebae12c3a753d8dc1%3frik%3dETvjgB7ZVM2NGg%26pid%3dImgRaw%26r%3d0&exph=1600&expw=1715&q=Lactation+Support+Capsules&FORM=IRPRST&ck=4AEA0CDEC69A9D048BF5B85F10AC1627&selectedIndex=0&itb=0'],
     stock: 85,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -254,9 +257,9 @@ const organicProducts = [
   {
     name: 'Moringa Leaf Powder',
     description: 'Pure organic moringa leaf powder, rich in vitamins, minerals, and antioxidants. Naturally supports milk production and provides essential nutrients. Mix into smoothies, oatmeal, or beverages. 227g powder.',
-    price: 1699,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1505253468034-514d2507d914?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.O9rvNGhQqTS37oxnHzGK6gHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 70,
     vendor: 'Green Earth',
     isOrganic: true,
@@ -267,9 +270,9 @@ const organicProducts = [
   {
     name: 'Brewer\'s Yeast Lactation Supplement',
     description: 'High-quality nutritional brewer\'s yeast fortified with B-vitamins and chromium. Supports energy and healthy milk supply. Great for lactation cookies and smoothies. Gluten-free, non-GMO. 400g powder.',
-    price: 1499,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800'],
+    images: ['https://i5.walmartimages.com/seo/Brewers-Yeast-Powder-for-Lactation-Brewer-s-Yeast-for-Breastfeeding-Mothers-Mild-Nutty-Flavored-Unsweetened-and-Debittered-2-lb_6519c9da-1467-4db7-8497-ef5e8c3a45c2.fbde6e12a4fe6fe6a91e57759ffba8bd.jpeg'],
     stock: 65,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -280,9 +283,9 @@ const organicProducts = [
   {
     name: 'Organic Lactation Cookie Mix',
     description: 'Delicious oatmeal chocolate chip lactation cookie mix with brewers yeast, flaxseed, and fenugreek. Just add butter and eggs. Makes 24 cookies. Supports milk supply while satisfying sweet cravings.',
-    price: 1899,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.-aTX_T6kovHaoGw2aguz4QAAAA?cb=ucfimg2&ucfimg=1&w=450&h=450&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 55,
     vendor: 'Mother\'s Milk Co',
     isOrganic: true,
@@ -295,9 +298,9 @@ const organicProducts = [
   {
     name: 'Fennel Seed Tea',
     description: 'Organic whole fennel seeds for brewing lactation tea. Traditional galactagogue used for centuries. Helps with digestion and may reduce colic in baby. Sweet licorice-like flavor. 113g per package.',
-    price: 899,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'],
+    images: ['https://th.bing.com/th/id/R.ef125501318c6469d3aed6735d6dd498?rik=ivZgT7t5ptXVmA&riu=http%3a%2f%2fwww.crystalrockproducts.com%2fcdn%2fshop%2ffiles%2fFennelSeedTea_1_1024x1024.jpg%3fv%3d1686753316&ehk=5p2e8lg54LWguBpOpHFfpYTWjCkb4HVV3HBYxHuXbxc%3d&risl=&pid=ImgRaw&r=0'],
     stock: 90,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -308,9 +311,9 @@ const organicProducts = [
   {
     name: 'Lactation Protein Powder',
     description: 'Organic plant-based protein powder with added lactation herbs. Vanilla flavor with fenugreek, blessed thistle, and fennel. 20g protein per serving. Perfect for smoothies. 454g container.',
-    price: 3499,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1579722820308-d74e571900a9?w=800'],
+    images: ['https://m.media-amazon.com/images/I/61DHHifYu8L._SL1200_.jpg'],
     stock: 45,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -321,9 +324,9 @@ const organicProducts = [
   {
     name: 'Herbal Milk Flow Tincture',
     description: 'Liquid herbal extract with fenugreek, goat\'s rue, and fennel. Fast-absorbing tincture for lactation support. Alcohol-free glycerin base. Take directly or add to beverages. 60ml bottle with dropper.',
-    price: 2299,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.3uur4nEFwJYEvI5j8hShUgHaJ4?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 50,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -334,9 +337,9 @@ const organicProducts = [
   {
     name: 'Oat Milk Lactation Booster',
     description: 'Organic oat milk powder enriched with lactation herbs. High in beta-glucan to support milk production. Creamy vanilla flavor. Mix with water for instant oat milk. Dairy-free, gluten-free. 340g powder.',
-    price: 1999,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1550583724-b2692b85b150?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.qZkPDxKuXvl3hqMp0zWLdwHaIo?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 60,
     vendor: 'Mother\'s Milk Co',
     isOrganic: true,
@@ -347,9 +350,9 @@ const organicProducts = [
   {
     name: 'Lactation Energy Bites',
     description: 'Ready-to-eat organic energy balls with oats, dates, almond butter, flaxseed, and brewers yeast. Convenient lactation snacks packed with nutrients. Gluten-free, vegan. Pack of 12 bites.',
-    price: 1599,
+    price: randomPrice(),
     category: 'Lactation Support',
-    images: ['https://images.unsplash.com/photo-1559181567-c3190ca9959b?w=800'],
+    images: ['https://i0.wp.com/vigoritout.com/wp-content/uploads/2019/02/www.VigorItOut.com-4.jpg?resize=665%2C997&ssl=1'],
     stock: 75,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -362,9 +365,9 @@ const organicProducts = [
   {
     name: 'Red Raspberry Leaf Tea',
     description: 'Organic red raspberry leaf tea for uterine toning and postpartum recovery. Rich in vitamins and minerals. Supports uterine healing after delivery. Traditional postpartum herb. 50 biodegradable tea bags.',
-    price: 1199,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'],
+    images: ['https://m.media-amazon.com/images/I/71Q3llaCe+L._SL1500_.jpg'],
     stock: 95,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -376,9 +379,9 @@ const organicProducts = [
   {
     name: 'Chamomile Relaxation Tea',
     description: 'Premium organic chamomile flowers for stress relief and better sleep. Gentle, calming herb safe for breastfeeding. Helps with postpartum anxiety and promotes relaxation. 40 pyramid tea bags.',
-    price: 1099,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.tWRYKWrGfzoy5HiKdmRfzAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 110,
     vendor: 'Mother Nature Teas',
     isOrganic: true,
@@ -389,9 +392,9 @@ const organicProducts = [
   {
     name: 'Nettle Leaf Tea',
     description: 'Organic stinging nettle leaf tea, rich in iron, calcium, and vitamins. Supports postpartum nutrition and milk production. Naturally replenishes minerals lost during pregnancy. Earthy, mild flavor. 50 tea bags.',
-    price: 1299,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.9QY0EUvBE6J8p4oOAZwoZwHaHa?cb=ucfimg2&ucfimg=1&w=500&h=500&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 80,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -402,9 +405,9 @@ const organicProducts = [
   {
     name: 'Ginger Root Tea',
     description: 'Organic ginger root tea for digestive support and nausea relief. Anti-inflammatory properties support postpartum healing. Warming and energizing. Can help with postpartum digestive issues. 30 tea bags.',
-    price: 999,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1587974928442-77dc3e0dba72?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.mzGAHo-766N_HC61akHJCAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 100,
     vendor: 'Mother Nature Teas',
     isOrganic: true,
@@ -415,9 +418,9 @@ const organicProducts = [
   {
     name: 'Lavender Stress Relief Tea',
     description: 'Organic lavender flower tea for stress relief and emotional balance. Gentle, aromatic herb that promotes relaxation and better sleep. Helps with postpartum mood swings. Naturally caffeine-free. 30 tea bags.',
-    price: 1199,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.38oYb-VvmqKpeALq2w9s6QHaKr?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 85,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -428,9 +431,9 @@ const organicProducts = [
   {
     name: 'Peppermint Digestive Tea',
     description: 'Organic peppermint leaf tea for digestive comfort and mental clarity. Refreshing and energizing without caffeine. Helps with gas, bloating, and digestive discomfort. 40 tea bags.',
-    price: 1099,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'],
+    images: ['https://i5.walmartimages.com/seo/Organic-Peppermint-Tea-Alleviates-Digestive-Discomfort-Pack-of-3-48-Tea-Bags-Total_fe62aa4b-64c4-402f-bf5a-5a4789439b10.4038cea98c025aabb056386e5d419939.jpeg'],
     stock: 95,
     vendor: 'Mother Nature Teas',
     isOrganic: true,
@@ -441,9 +444,9 @@ const organicProducts = [
   {
     name: 'Rooibos Red Tea',
     description: 'Organic South African rooibos tea rich in antioxidants. Naturally caffeine-free and gentle. Contains minerals like iron, calcium, and magnesium. Sweet, smooth flavor. Safe for breastfeeding. 50 tea bags.',
-    price: 1399,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP._xuPWIkbdHxb0H-B4t3eEAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 75,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -454,9 +457,9 @@ const organicProducts = [
   {
     name: 'Turmeric Golden Milk Mix',
     description: 'Organic turmeric latte mix with ginger, cinnamon, and black pepper. Anti-inflammatory golden milk for postpartum healing. Just add warm milk or milk alternative. Sweet, warming spice blend. 200g powder.',
-    price: 1799,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1615485500704-8e990f9900f7?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.6NF8hZ_a23dzEbFtb0fsrQHaHa?cb=ucfimg2&ucfimg=1&w=3568&h=3568&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 65,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -469,9 +472,9 @@ const organicProducts = [
   {
     name: 'Lemon Balm Mood Tea',
     description: 'Organic lemon balm leaf tea for mood support and stress relief. Traditional herb for emotional balance and relaxation. Gentle, lemony flavor. Supports postpartum emotional wellness. 30 tea bags.',
-    price: 1199,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.ueUjqrUEIrlhFAibUSotLwHaJ3?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 70,
     vendor: 'Mother Nature Teas',
     isOrganic: true,
@@ -482,9 +485,9 @@ const organicProducts = [
   {
     name: 'Herbal Postpartum Recovery Blend',
     description: 'Comprehensive herbal tea blend specifically for postpartum recovery. Contains red raspberry leaf, nettle, chamomile, and oatstraw. Supports uterine healing, milk production, and relaxation. 40 tea bags.',
-    price: 1599,
+    price: randomPrice(),
     category: 'Healing Herbs & Teas',
-    images: ['https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.akuwId6lODOv8THwHN0S5wHaIL?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 60,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -498,9 +501,9 @@ const organicProducts = [
   {
     name: 'Organic Belly Butter',
     description: 'Rich, luxurious organic belly butter with shea butter, cocoa butter, and vitamin E. Helps fade stretch marks and restore skin elasticity. Deeply moisturizes postpartum belly skin. Unscented for sensitive skin. 240ml jar.',
-    price: 2199,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800', 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800'],
+    images: ['https://tse4.mm.bing.net/th/id/OIP.k3pDSosmc-9eIWrTmzFvyAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 70,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -513,9 +516,9 @@ const organicProducts = [
   {
     name: 'Perineal Healing Spray',
     description: 'Organic herbal spray with witch hazel, aloe vera, and lavender essential oil. Provides cooling relief for perineal tears and episiotomies. Anti-inflammatory and antimicrobial. Soothing, healing formula. 120ml spray bottle.',
-    price: 1699,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.svdZZVZyeMck5EmCvqSqxAHaIt?cb=ucfimg2&ucfimg=1&w=828&h=974&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 85,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -527,9 +530,9 @@ const organicProducts = [
   {
     name: 'Nipple Cream',
     description: 'Organic lanolin-free nipple cream with calendula, coconut oil, and shea butter. Soothes and heals sore, cracked nipples. Safe for baby - no need to wash off before nursing. Hypoallergenic. 60ml tube.',
-    price: 1499,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800'],
+    images: ['https://i5.walmartimages.com/seo/Nipple-Moist-Cream-Relieves-Dry-Skin-Moisturizing-Plant-Ingredients-Breastfeeding-Nipple-Cream-25g_706fd25d-ed63-4003-9162-10728e8bf644.9db47db216d911ca9363aff837c0c68d.jpeg'],
     stock: 90,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -540,9 +543,9 @@ const organicProducts = [
   {
     name: 'C-Section Scar Healing Oil',
     description: 'Organic healing oil blend with rosehip, tamanu, and vitamin E. Reduces scar appearance and promotes healthy healing. Lightweight, fast-absorbing. Safe to use after incision has closed. 30ml bottle.',
-    price: 1899,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.Ek-tZfwPEJf2KPLuZ9XORwAAAA?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 65,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -553,9 +556,9 @@ const organicProducts = [
   {
     name: 'Organic Stretch Mark Oil',
     description: 'Nourishing oil blend with argan, jojoba, and sweet almond oil. Improves skin elasticity and reduces stretch mark appearance. Light, non-greasy formula. Contains neroli and lavender essential oils. 100ml bottle.',
-    price: 2299,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse1.mm.bing.net/th/id/OIP.QyzM-a-Ojj6TfOXlt1CuvwHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 75,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -566,9 +569,9 @@ const organicProducts = [
   {
     name: 'Postpartum Bath Soak',
     description: 'Organic herbal bath soak with Epsom salt, sea salt, lavender, and calendula. Promotes healing, reduces swelling, and provides relaxation. Soothing for perineal tears and general soreness. 500g pouch.',
-    price: 1799,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://th.bing.com/th/id/R.a4d1f72d980228fed7ca48c877f303f0?rik=m3uT3sCb02T74g&riu=http%3a%2f%2fmumbubhub.co.uk%2fcdn%2fshop%2ffiles%2fPospartumBathSoak.jpg%3fv%3d1695985069&ehk=g%2fJN5b3aR73TeT4MTXJ2C1a3PSCFdIlM0q2y4klKm1Q%3d&risl=&pid=ImgRaw&r=0'],
     stock: 55,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -580,9 +583,9 @@ const organicProducts = [
   {
     name: 'Organic Body Lotion',
     description: 'Lightweight organic body lotion with aloe vera, shea butter, and jojoba oil. Deeply hydrates postpartum skin without feeling greasy. Unscented and hypoallergenic. Safe for nursing mothers. 250ml pump bottle.',
-    price: 1899,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800'],
+    images: ['https://i.etsystatic.com/15397898/r/il/847c99/3162989665/il_fullxfull.3162989665_n0il.jpg'],
     stock: 80,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -593,9 +596,9 @@ const organicProducts = [
   {
     name: 'Postpartum Padsicles Kit',
     description: 'DIY padsicles kit with organic witch hazel, aloe vera gel, and lavender essential oil. Make your own soothing cold compress pads for perineal relief. Includes recipe card and instructions. Supplies for 10 padsicles.',
-    price: 1599,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://i.pinimg.com/originals/09/83/36/098336aa345989c1914f9b2f4fa05c71.png'],
     stock: 60,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -606,9 +609,9 @@ const organicProducts = [
   {
     name: 'Organic Hand Cream',
     description: 'Fast-absorbing organic hand cream for frequent hand-washing new mothers. Contains shea butter, calendula, and chamomile. Repairs dry, cracked hands. Non-greasy formula. Unscented. 75ml tube.',
-    price: 1099,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800'],
+    images: ['https://m.media-amazon.com/images/I/71j-jiYZJ0S._AC_SL1500_.jpg'],
     stock: 100,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -619,9 +622,9 @@ const organicProducts = [
   {
     name: 'Organic Lip Balm',
     description: 'Nourishing organic lip balm with beeswax, coconut oil, and vitamin E. Heals dry, chapped lips. Unscented and unflavored. Safe for breastfeeding mothers. Pack of 3 tubes (4.25g each).',
-    price: 899,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://homesteadandchill.com/wp-content/uploads/2020/09/organic-lip-balm-3-pack-feature.jpeg'],
     stock: 120,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -633,9 +636,9 @@ const organicProducts = [
   {
     name: 'Organic Massage Oil',
     description: 'Relaxing massage oil blend with sweet almond, jojoba, and lavender. Perfect for postpartum massage to relieve muscle tension. Can also be used for infant massage. Lightweight, non-staining. 120ml bottle.',
-    price: 1799,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse2.mm.bing.net/th/id/OIP.8rxmLJKqDFO3we-Y1DCvqQHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 70,
     vendor: 'PBMC Organics',
     isOrganic: true,
@@ -646,9 +649,9 @@ const organicProducts = [
   {
     name: 'Belly Wrap Support Band',
     description: 'Organic cotton postpartum belly wrap for gentle abdominal support. Helps with diastasis recti and provides back support. Breathable, adjustable fabric. Promotes better posture. One size fits most.',
-    price: 2999,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800'],
+    images: ['https://i5.walmartimages.com/asr/77312aa3-9749-44ed-ba65-7202614857d9.8ca48495ceb394a07870031901043171.jpeg?odnHeight=450&odnWidth=450&odnBg=ffffff'],
     stock: 45,
     vendor: 'Mother Support',
     isOrganic: true,
@@ -659,9 +662,9 @@ const organicProducts = [
   {
     name: 'Organic Deodorant',
     description: 'Natural aluminum-free deodorant with coconut oil, shea butter, and essential oils. Keeps you fresh without harsh chemicals. Safe for breastfeeding. Lavender-vanilla scent or unscented. 75g stick.',
-    price: 1299,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=800'],
+    images: ['https://th.bing.com/th/id/R.8b8922c7b996932ef21ef79e6dc58147?rik=SqG%2bYAS4adQvYQ&riu=http%3a%2f%2fcdn.shopify.com%2fs%2ffiles%2f1%2f1538%2f9493%2fproducts%2fTangerine-1_1024x1024.jpg%3fv%3d1571345214&ehk=62WKzb8HjFdiHputINoNts%2fbrqzgGsSF8ZitC0wpedc%3d&risl=&pid=ImgRaw&r=0'],
     stock: 95,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -672,9 +675,9 @@ const organicProducts = [
   {
     name: 'Sitz Bath Herbs',
     description: 'Organic herbal blend for sitz baths with calendula, lavender, witch hazel bark, and comfrey. Promotes perineal healing and reduces swelling. Pre-portioned sachets for convenience. 10 bath sachets.',
-    price: 1499,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.80puP319zeI6MNbYW9-H2QHaLK?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 65,
     vendor: 'Herbal Wellness',
     isOrganic: true,
@@ -685,9 +688,9 @@ const organicProducts = [
   {
     name: 'Organic Face Serum',
     description: 'Lightweight organic face serum with rosehip oil, vitamin C, and hyaluronic acid. Addresses postpartum skin changes, dark spots, and dullness. Restores radiance. Non-comedogenic. 30ml dropper bottle.',
-    price: 2799,
+    price: randomPrice(),
     category: 'Organic Body Care',
-    images: ['https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=800'],
+    images: ['https://tse3.mm.bing.net/th/id/OIP.eNX-6caGQp295TGBezT2cgHaJQ?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
     stock: 50,
     vendor: 'Mother Earth Body',
     isOrganic: true,
@@ -695,6 +698,211 @@ const organicProducts = [
     tags: ['face-serum', 'vitamin-c', 'rosehip', 'skin-care'],
     rating: 4.7,
     reviewCount: 123,
+  },
+
+  // === TRADITIONAL POSTPARTUM FOODS (15 products) ===
+  {
+    name: 'Pure Desi Ghee ',
+    description: 'Premium quality pure desi ghee made from organic cow milk. Rich in omega-3 fatty acids, vitamins A, D, E, and K. Essential for postpartum healing, lactation support, and joint lubrication. Traditional Ayurvedic superfood. 500g glass jar.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://tse3.mm.bing.net/th/id/OIP.VHxuNjB1htRTgB72A20NfAHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 80,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    isFeatured: true,
+    tags: ['ghee', 'clarified-butter', 'traditional', 'lactation', 'healing'],
+    rating: 4.9,
+    reviewCount: 245,
+    discount: 10.0,
+  },
+  {
+    name: 'Panjiri Postpartum Mix',
+    description: 'Traditional panjiri made with whole wheat flour, desi ghee, almonds, cashews, coconut, melon seeds, and jaggery. Powerful energy booster for new mothers. Promotes lactation and postpartum recovery. Ready to eat. 500g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://tse3.mm.bing.net/th/id/OIP.M1XMGBCeYsMQ865qh_azzwHaJ4?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 60,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    isFeatured: true,
+    tags: ['panjiri', 'postpartum', 'energy', 'lactation', 'traditional'],
+    rating: 4.8,
+    reviewCount: 198,
+    discount: 15.0,
+  },
+  {
+    name: 'Goond Katira ',
+    description: 'Pure organic goond katira  for postpartum strength and recovery. Natural coolant that helps with body heat regulation. Strengthens back and joints. Mix with milk or make ladoos. 250g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://tse4.mm.bing.net/th/id/OIP.ml0ygx6GvPOmfEBNr7jsiQHaHa?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 70,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['goond', 'edible-gum', 'postpartum', 'joints', 'strength'],
+    rating: 4.7,
+    reviewCount: 156,
+  },
+  {
+    name: 'Gondh Ladoo ',
+    description: 'Handmade gondh ladoos with edible gum, wheat flour, desi ghee, almonds, cashews, dates, and jaggery. Traditional postpartum superfood for strength and warmth. Helps heal joints and back pain. 12 pieces per box.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://tse2.mm.bing.net/th/id/OIP.nEWKWAo6-3SDuZY-KpupqQHaE5?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 50,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    isFeatured: true,
+    tags: ['gondh-ladoo', 'ladoo', 'postpartum', 'strength', 'traditional'],
+    rating: 4.9,
+    reviewCount: 234,
+    discount: 12.0,
+  },
+  {
+    name: 'Dried Coconut Powder ',
+    description: 'Fresh organic dried coconut powder (copra powder). Rich in healthy fats, fiber, and minerals. Perfect for panjiri, ladoos, or adding to milk. Boosts energy and supports lactation. 500g resealable pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://tse3.mm.bing.net/th/id/OIP.0ihrIpNlFtqrBDdIj7NqYQHaI2?cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 85,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['coconut', 'nariyal', 'powder', 'energy', 'lactation'],
+    rating: 4.6,
+    reviewCount: 142,
+  },
+  {
+    name: 'Methi Dana ',
+    description: 'Premium organic fenugreek seeds for lactation support. Natural galactagogue that increases milk supply. Rich in iron and vitamins. Can be soaked, sprouted, or added to meals. 250g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://th.bing.com/th/id/R.b2185c80dc64ba51ef23333825c4e678?rik=b14KRh0wWPiYtw&riu=http%3a%2f%2forganicles.pk%2fcdn%2fshop%2ffiles%2fmethi_dana_1024x1024.jpg%3fv%3d1728459897&ehk=3batdoybBOQiUQkjU%2f56TFjpUP3xSrvfsRoA2aZ17N4%3d&risl=&pid=ImgRaw&r=0'],
+    stock: 95,
+    vendor: 'Herbal Wellness',
+    isOrganic: true,
+    tags: ['methi', 'fenugreek', 'lactation', 'milk-supply', 'seeds'],
+    rating: 4.8,
+    reviewCount: 187,
+  },
+  {
+    name: 'Saunf (Fennel Seeds)',
+    description: 'Premium organic fennel seeds for digestion and lactation. Natural digestive aid that reduces gas and colic in babies through breast milk. Sweetly aromatic. 250g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://th.bing.com/th?id=OIF.xxbbW%2BsQttrBSYo92BzMNg&cb=ucfimg2&ucfimg=1&rs=1&pid=ImgDetMain&o=7&rm=3'],
+    stock: 90,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['saunf', 'fennel', 'digestion', 'lactation', 'seeds'],
+    rating: 4.7,
+    reviewCount: 165,
+  },
+  {
+    name: 'Ajwain (Carom Seeds)',
+    description: 'Pure organic ajwain seeds for postpartum digestion and gas relief. Helps with uterine recovery and reduces bloating. Traditional remedy for new mothers. Strong aromatic flavor. 200g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/71-0nB4VvTL._SX679_.jpg', 'https://m.media-amazon.com/images/I/81Vbp3J2xrL._SX679_.jpg'],
+    stock: 75,
+    vendor: 'Herbal Wellness',
+    isOrganic: true,
+    tags: ['ajwain', 'carom-seeds', 'digestion', 'postpartum', 'gas-relief'],
+    rating: 4.6,
+    reviewCount: 134,
+  },
+  {
+    name: 'Organic Dates (Khajoor)',
+    description: 'Premium organic Medjool dates rich in iron, fiber, and natural sugars. Essential for postpartum energy and blood building. Helps with constipation and milk production. 500g premium quality.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/71lxJv9yUcL._SX679_.jpg', 'https://m.media-amazon.com/images/I/71oGzTpRe2L._SX679_.jpg'],
+    stock: 70,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    tags: ['dates', 'khajoor', 'iron', 'energy', 'lactation'],
+    rating: 4.8,
+    reviewCount: 176,
+  },
+  {
+    name: 'Almond Powder (Badam)',
+    description: 'Fresh organic almond powder made from premium California almonds. Rich in protein, healthy fats, and vitamin E. Mix with milk for postpartum strength. Perfect for ladoos and panjiri. 400g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/71fJCvVh4QL._SX679_.jpg', 'https://m.media-amazon.com/images/I/71WA7jX2RCL._SX679_.jpg'],
+    stock: 65,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['almond', 'badam', 'powder', 'protein', 'strength'],
+    rating: 4.7,
+    reviewCount: 154,
+  },
+  {
+    name: 'Ginger Powder (Adrak)',
+    description: 'Pure organic ginger powder for warmth and digestion. Anti-inflammatory properties help with postpartum recovery. Boosts immunity and circulation. Add to tea, milk, or meals. 200g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/61C5GsgG0ML._SX679_.jpg', 'https://m.media-amazon.com/images/I/71v3TXU3XmL._SX679_.jpg'],
+    stock: 80,
+    vendor: 'Herbal Wellness',
+    isOrganic: true,
+    tags: ['ginger', 'adrak', 'powder', 'digestion', 'immunity'],
+    rating: 4.6,
+    reviewCount: 128,
+  },
+  {
+    name: 'Turmeric Powder (Haldi)',
+    description: 'Premium organic turmeric powder with high curcumin content. Powerful anti-inflammatory for postpartum healing. Supports immunity and reduces inflammation. 250g pure turmeric.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/71RrD8cXzZL._SX679_.jpg', 'https://m.media-amazon.com/images/I/71Fm4SQZrWL._SX679_.jpg'],
+    stock: 90,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['turmeric', 'haldi', 'anti-inflammatory', 'healing', 'immunity'],
+    rating: 4.8,
+    reviewCount: 201,
+  },
+  {
+    name: 'Jaggery (Gur)',
+    description: 'Organic unrefined jaggery rich in iron and minerals. Healthier alternative to sugar for postpartum mothers. Purifies blood and boosts hemoglobin. Perfect for ladoos and panjiri. 500g block.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/71vtQQ8fhUL._SX679_.jpg', 'https://m.media-amazon.com/images/I/71K-Tr-hgYL._SX679_.jpg'],
+    stock: 75,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    tags: ['jaggery', 'gur', 'iron', 'natural-sweetener', 'blood-purifier'],
+    rating: 4.7,
+    reviewCount: 167,
+  },
+  {
+    name: 'Mixed Dry Fruits (Mewa)',
+    description: 'Premium organic mixed dry fruits: almonds, cashews, pistachios, walnuts, raisins. Essential for postpartum nutrition and energy. Rich in proteins, healthy fats, and minerals. 500g luxury mix.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/81dqxBnxJBL._SX679_.jpg', 'https://m.media-amazon.com/images/I/91UYrZqkHSL._SX679_.jpg'],
+    stock: 60,
+    vendor: 'Desi Traditions',
+    isOrganic: true,
+    isFeatured: true,
+    tags: ['dry-fruits', 'mewa', 'nuts', 'energy', 'nutrition'],
+    rating: 4.9,
+    reviewCount: 212,
+    discount: 10.0,
+  },
+  {
+    name: 'Organic Cumin Seeds (Jeera)',
+    description: 'Premium organic cumin seeds for digestion and lactation. Helps reduce gas, improve milk supply, and aid postpartum digestion. Essential spice for new mothers. 250g pack.',
+    price: randomPrice(),
+    category: 'Traditional Foods',
+    images: ['https://m.media-amazon.com/images/I/81IgI0K7uJL._SX679_.jpg', 'https://m.media-amazon.com/images/I/71gJM+L6bZL._SX679_.jpg'],
+    stock: 85,
+    vendor: 'Heritage Foods',
+    isOrganic: true,
+    tags: ['cumin', 'jeera', 'digestion', 'lactation', 'spices'],
+    rating: 4.6,
+    reviewCount: 143,
   },
 ];
 
@@ -727,6 +935,13 @@ const categories = [
     icon: '✨',
     status: 'active',
     order: 3,
+  },
+  {
+    name: 'Traditional Foods',
+    description: 'Traditional Pakistani and South Asian postpartum foods for strength and recovery',
+    icon: '🍯',
+    status: 'active',
+    order: 4,
   },
 ];
 
@@ -970,29 +1185,23 @@ async function seedProducts() {
   let batchCount = 0;
   const MAX_BATCH_SIZE = 500;
 
-  for (const [category, categoryData] of Object.entries(productCategories)) {
-    console.log(`📦 Category: ${category}`);
+  for (const product of organicProducts) {
+    console.log(`📦 Adding: ${product.name}`);
 
-    for (const [subcategory, products] of Object.entries(categoryData.subcategories)) {
-      console.log(`  📂 Subcategory: ${subcategory}`);
+    const productRef = db.collection('Products').doc();
+    batch.set(productRef, {
+      ...product,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    batchCount++;
+    totalProducts++;
 
-      for (const baseProduct of products) {
-        const variations = generateProductVariations(baseProduct, category, subcategory);
-
-        for (const product of variations) {
-          const productRef = db.collection('Products').doc();
-          batch.set(productRef, product);
-          batchCount++;
-          totalProducts++;
-
-          if (batchCount >= MAX_BATCH_SIZE) {
-            await batch.commit();
-            console.log(`    ✅ Committed batch of ${batchCount} products`);
-            batch = db.batch();
-            batchCount = 0;
-          }
-        }
-      }
+    if (batchCount >= MAX_BATCH_SIZE) {
+      await batch.commit();
+      console.log(`    ✅ Committed batch of ${batchCount} products`);
+      batch = db.batch();
+      batchCount = 0;
     }
   }
 
@@ -1008,12 +1217,8 @@ async function seedProducts() {
 async function seedCategories() {
   console.log('\n📁 Creating categories...');
 
-  const categoriesData = Object.entries(productCategories).map(([name, data], index) => ({
-    name,
-    description: `Organic and traditional ${name.toLowerCase()}`,
-    icon: data.icon,
-    status: 'active',
-    order: index,
+  const categoriesData = categories.map((category, index) => ({
+    ...category,
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   }));
 

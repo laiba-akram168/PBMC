@@ -7,8 +7,9 @@ class AudioCallingScreen extends StatelessWidget {
   final String userId;
   final String userName;
 
-  static const int _appID = 1515251091;
-  static const String _appSign = 'c8a2644bbba2edb94a4e7400117c049014612810e12372fea1ab31edbd98c7a4';
+  static const int _appID = 206219535;
+  static const String _appSign =
+      'd9a6e5dde020f17341a67c59c491eaa980db0aef898d65ab9200c565b2a744b1';
 
   const AudioCallingScreen({
     super.key,
@@ -44,8 +45,8 @@ class AudioCallingScreen extends StatelessWidget {
           ..avatarBuilder = (context, size, user, extraInfo) => CircleAvatar(
             radius: size.width / 2,
             child: Text(
-              (user?.name?.isNotEmpty == true ? user?.name![0] : '?')
-                  !.toUpperCase(),
+              (user?.name?.isNotEmpty == true ? user?.name![0] : '?')!
+                  .toUpperCase(),
             ),
           ),
       ),

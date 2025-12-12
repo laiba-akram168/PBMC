@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:provider/provider.dart';
 import '../../model/product_model.dart';
 import '../../services/cart_service.dart';
@@ -226,7 +227,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                         Text(
-                          'You save ${widget.product.formattedPrice != widget.product.formattedDiscountedPrice ? '\$${((widget.product.price - widget.product.discountedPrice) / 100).toStringAsFixed(2)}' : '\$0.00'}',
+                          'You save ${widget.product.formattedPrice != widget.product.formattedDiscountedPrice ? 'PKR ${((widget.product.price - widget.product.discountedPrice) / 100).toStringAsFixed(0)}' : 'PKR 0'}',
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.green[700],
@@ -337,7 +338,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       children: widget.product.tags.map((tag) {
                         return Chip(
                           label: Text(tag),
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: PBMCTheme.cardColor,
                         );
                       }).toList(),
                     ),
@@ -353,10 +354,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: PBMCTheme.cardColor,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: const Color.fromARGB(255, 253, 252, 252).withOpacity(0.1),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -368,7 +369,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               // Quantity selector
               Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey),
+                  border: Border.all(
+                    color: const Color.fromARGB(255, 254, 254, 254),
+                  ),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -429,16 +432,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           );
                         }
                       : null,
-                  icon: const Icon(Icons.shopping_cart),
+                  icon: const Icon(Icons.shopping_cart, color: Colors.white),
                   label: const Text(
                     'Add to Cart',
-                    style: TextStyle(fontSize: 16),
+                    style: TextStyle(fontSize: 16, color: Colors.white),
                   ),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
+                    side: const BorderSide(color: Colors.white, width: 2),
                   ),
                 ),
               ),

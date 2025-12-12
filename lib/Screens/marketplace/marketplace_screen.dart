@@ -79,14 +79,17 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: TextField(
+              style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 hintText: 'Search products...',
-                prefixIcon: const Icon(Icons.search),
+                hintStyle: const TextStyle(color: Colors.white60),
+                prefixIcon: const Icon(Icons.search, color: Colors.white70),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
                 ),
                 filled: true,
-                fillColor: Colors.grey[100],
+                fillColor: const Color(0xFF3D3D5C),
               ),
               onChanged: (value) {
                 setState(() {
@@ -355,24 +358,28 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   // Price
                   if (product.hasDiscount)
-                    Row(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           product.formattedPrice,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 11,
                             color: Colors.grey[600],
                             decoration: TextDecoration.lineThrough,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(width: 4),
                         Text(
                           product.formattedDiscountedPrice,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                            fontSize: 13,
                             color: Colors.red,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     )
@@ -381,8 +388,10 @@ class ProductCard extends StatelessWidget {
                       product.formattedPrice,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        fontSize: 13,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                 ],
               ),
