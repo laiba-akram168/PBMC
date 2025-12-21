@@ -164,7 +164,7 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                   height: 4,
                   margin: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: PBMCTheme.motherPrimary.withOpacity(0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -172,9 +172,7 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                 Text(
                   'Pain & Bleeding History (Last 30 days)',
                   style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black87,
+                    color: PBMCTheme.motherTextPrimary,
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
                   ),
@@ -211,7 +209,9 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                           padding: EdgeInsets.all(24),
                           child: Text(
                             'No entries in the last 30 days.',
-                            style: TextStyle(color: Colors.white70),
+                            style: TextStyle(
+                              color: PBMCTheme.motherTextPrimary,
+                            ),
                           ),
                         );
                       }
@@ -219,8 +219,10 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                       return ListView.separated(
                         shrinkWrap: true,
                         itemCount: docs.length,
-                        separatorBuilder: (_, __) =>
-                            const Divider(color: Colors.white12, height: 1),
+                        separatorBuilder: (_, __) => Divider(
+                          color: PBMCTheme.motherPrimary.withOpacity(0.2),
+                          height: 1,
+                        ),
                         itemBuilder: (context, i) {
                           final d = docs[i].data();
                           final day =
@@ -232,7 +234,7 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
 
                           return ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: Colors.white12,
+                              backgroundColor: PBMCTheme.motherCardLight,
                               child: Text(
                                 pain.toString(),
                                 style: TextStyle(

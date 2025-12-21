@@ -279,28 +279,28 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
             ),
           ),
           _loadingToday
-            ? const Center(child: CircularProgressIndicator())
-            : Container(
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildAnimatedSleepSection(theme, colors),
-                          const SizedBox(height: 24),
-                          _buildAnimatedMealsSection(theme, colors),
-                          const SizedBox(height: 32),
-                          _buildAnimatedSaveButton(theme, colors),
-                        ],
+              ? const Center(child: CircularProgressIndicator())
+              : Container(
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildAnimatedSleepSection(theme, colors),
+                            const SizedBox(height: 24),
+                            _buildAnimatedMealsSection(theme, colors),
+                            const SizedBox(height: 32),
+                            _buildAnimatedSaveButton(theme, colors),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
         ],
       ),
     );
@@ -433,7 +433,9 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                                 value
                                     ? Icons.check_circle_outlined
                                     : Icons.radio_button_unchecked,
-                                color: value ? colors.primary : Colors.white,
+                                color: value
+                                    ? PBMCTheme.motherPrimary
+                                    : PBMCTheme.motherSecondary,
                                 size: 28,
                               ),
                             ),
@@ -442,11 +444,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                               key,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w500,
-                                color:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black87,
+                                color: PBMCTheme.motherTextPrimary,
                               ),
                             ),
                             const Spacer(),

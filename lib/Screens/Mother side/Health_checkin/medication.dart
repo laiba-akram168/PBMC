@@ -393,9 +393,7 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : Colors.black87,
+              color: PBMCTheme.motherTextPrimary,
               letterSpacing: 0.5,
             ),
           ),
@@ -406,9 +404,9 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
               gradient: LinearGradient(
                 colors: [
                   Colors.transparent,
-                  Colors.white.withOpacity(0.3),
-                  Colors.white,
-                  Colors.white.withOpacity(0.3),
+                  PBMCTheme.motherPrimary.withOpacity(0.3),
+                  PBMCTheme.motherPrimary,
+                  PBMCTheme.motherPrimary.withOpacity(0.3),
                   Colors.transparent,
                 ],
                 stops: const [0.0, 0.2, 0.5, 0.8, 1.0],
@@ -428,21 +426,18 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
           Icon(
             Icons.medication_outlined,
             size: 64,
-            color: Colors.white.withOpacity(0.3),
+            color: PBMCTheme.motherTextSecondary,
           ),
           const SizedBox(height: 16),
           Text(
             'No medications added yet',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
-              fontSize: 16,
-            ),
+            style: TextStyle(color: PBMCTheme.motherTextPrimary, fontSize: 16),
           ),
           const SizedBox(height: 8),
           Text(
             'Add your first medication above',
             style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
+              color: PBMCTheme.motherTextSecondary,
               fontSize: 14,
             ),
           ),

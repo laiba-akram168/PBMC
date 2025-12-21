@@ -347,85 +347,91 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                               ),
                               SlideTransition(
                                 position: _slideAnimation,
-                                child: _buildMoodSelector(context, primaryColor),
+                                child: _buildMoodSelector(
+                                  context,
+                                  primaryColor,
+                                ),
                               ),
 
                               const SizedBox(height: 24),
 
-                            _buildSectionTitle(
-                              'Health Trackers',
-                              animation: _controller,
-                            ),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 2,
-                              childAspectRatio: 1.3,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                              children: [
-                                _buildAnimatedTrackerCard(
-                                  context,
-                                  title: 'Pain & Bleeding',
-                                  icon: Icons.healing_outlined,
-                                  onTap: () => _navigateToPainTracker(context),
-                                  color: primaryColor,
-                                  delay: 0,
-                                ),
-                                _buildAnimatedTrackerCard(
-                                  context,
-                                  title: 'Sleep & Meals',
-                                  icon: Icons.local_dining_outlined,
-                                  onTap: () => _navigateToWellness(context),
-                                  color: primaryColor,
-                                  delay: 100,
-                                ),
-                                _buildAnimatedTrackerCard(
-                                  context,
-                                  title: 'Medications',
-                                  icon: Icons.medical_services_outlined,
-                                  onTap: () => _navigateToMedications(context),
-                                  color: primaryColor,
-                                  delay: 200,
-                                ),
-                                _buildAnimatedTrackerCard(
-                                  context,
-                                  title: 'Mental Health',
-                                  icon: Icons.psychology_outlined,
-                                  onTap: () => _navigateToMoodTracker(context),
-                                  color: primaryColor,
-                                  delay: 300,
-                                ),
-                              ],
-                            ),
+                              _buildSectionTitle(
+                                'Health Trackers',
+                                animation: _controller,
+                              ),
+                              GridView.count(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisCount: 2,
+                                childAspectRatio: 1.3,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                children: [
+                                  _buildAnimatedTrackerCard(
+                                    context,
+                                    title: 'Pain & Bleeding',
+                                    icon: Icons.healing_outlined,
+                                    onTap: () =>
+                                        _navigateToPainTracker(context),
+                                    color: primaryColor,
+                                    delay: 0,
+                                  ),
+                                  _buildAnimatedTrackerCard(
+                                    context,
+                                    title: 'Sleep & Meals',
+                                    icon: Icons.local_dining_outlined,
+                                    onTap: () => _navigateToWellness(context),
+                                    color: primaryColor,
+                                    delay: 100,
+                                  ),
+                                  _buildAnimatedTrackerCard(
+                                    context,
+                                    title: 'Medications',
+                                    icon: Icons.medical_services_outlined,
+                                    onTap: () =>
+                                        _navigateToMedications(context),
+                                    color: primaryColor,
+                                    delay: 200,
+                                  ),
+                                  _buildAnimatedTrackerCard(
+                                    context,
+                                    title: 'Mental Health',
+                                    icon: Icons.psychology_outlined,
+                                    onTap: () =>
+                                        _navigateToMoodTracker(context),
+                                    color: primaryColor,
+                                    delay: 300,
+                                  ),
+                                ],
+                              ),
 
-                            const SizedBox(height: 24),
+                              const SizedBox(height: 24),
 
-                            // Checklist
-                            _buildSectionTitle(
-                              'Today\'s Checklist',
-                              animation: _controller,
-                            ),
-                            ...todaysChecklist.entries.map(
-                              (entry) => _buildAnimatedChecklistItem(
-                                context,
-                                key: entry.key,
-                                value: entry.value,
-                                color: primaryColor,
-                                index: todaysChecklist.keys.toList().indexOf(
-                                  entry.key,
+                              // Checklist
+                              _buildSectionTitle(
+                                'Today\'s Checklist',
+                                animation: _controller,
+                              ),
+                              ...todaysChecklist.entries.map(
+                                (entry) => _buildAnimatedChecklistItem(
+                                  context,
+                                  key: entry.key,
+                                  value: entry.value,
+                                  color: primaryColor,
+                                  index: todaysChecklist.keys.toList().indexOf(
+                                    entry.key,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+                    );
+                  },
+                ),
+              ],
+            ),
     );
   }
 
@@ -542,10 +548,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  PBMCTheme.primaryColor,
-                  PBMCTheme.secondaryColor,
-                ],
+                colors: [PBMCTheme.primaryColor, PBMCTheme.secondaryColor],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -575,7 +578,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: PBMCTheme.motherTextPrimary,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -585,14 +588,14 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                     Icon(
                       Icons.calendar_today_rounded,
                       size: 14,
-                      color: Colors.white.withOpacity(0.8),
+                      color: PBMCTheme.motherTextSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       DateFormat('EEEE, MMMM d').format(DateTime.now()),
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.9),
+                        color: PBMCTheme.motherTextSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -665,18 +668,12 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                color.withOpacity(0.15),
-                color.withOpacity(0.08),
-              ],
+              colors: [color.withOpacity(0.15), color.withOpacity(0.08)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: color.withOpacity(0.3),
-              width: 1.5,
-            ),
+            border: Border.all(color: color.withOpacity(0.3), width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: color.withOpacity(0.2),
@@ -706,7 +703,11 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                         ),
                       ],
                     ),
-                    child: Icon(icon, size: 18, color: Colors.white),
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: PBMCTheme.motherTextPrimary,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -714,7 +715,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                       title,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Colors.white,
+                        color: PBMCTheme.motherTextPrimary,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.3,
                       ),
@@ -728,7 +729,9 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: hasValue ? Colors.white : Colors.white.withOpacity(0.5),
+                  color: hasValue
+                      ? PBMCTheme.motherTextPrimary
+                      : PBMCTheme.motherTextSecondary,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -738,8 +741,10 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: 0.75,
-                    backgroundColor: Colors.white.withOpacity(0.2),
-                    color: Colors.white,
+                    backgroundColor: PBMCTheme.motherTextPrimary.withOpacity(
+                      0.2,
+                    ),
+                    color: PBMCTheme.motherTextPrimary,
                     minHeight: 5,
                   ),
                 ),
@@ -804,18 +809,12 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [
-                color.withOpacity(0.2),
-                color.withOpacity(0.1),
-              ],
+              colors: [color.withOpacity(0.2), color.withOpacity(0.1)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: color.withOpacity(0.4),
-              width: 1.5,
-            ),
+            border: Border.all(color: color.withOpacity(0.4), width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: color.withOpacity(0.25),
@@ -854,7 +853,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: Colors.white,
+                  color: PBMCTheme.motherTextPrimary,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -891,7 +890,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Colors.white,
+              color: PBMCTheme.motherTextPrimary,
             ),
           ),
         ),
@@ -989,7 +988,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
           key,
           style: const TextStyle(
             fontWeight: FontWeight.w500,
-            color: Colors.white,
+            color: PBMCTheme.motherTextPrimary,
           ),
         ),
         value: value,

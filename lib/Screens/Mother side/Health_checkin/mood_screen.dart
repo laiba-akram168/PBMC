@@ -340,9 +340,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         Text(
           'How are you feeling today?',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
           ),
         ),
         SizedBox(height: 16),
@@ -450,19 +448,13 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         Text(
           'Weekly Mental Health Check',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
           ),
         ),
         SizedBox(height: 8),
         Text(
           'Rate how you felt this week (1 = Strongly Disagree, 5 = Strongly Agree)',
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
-          ),
+          style: TextStyle(color: PBMCTheme.motherTextPrimary),
         ),
         SizedBox(height: 16),
         ...List.generate(
@@ -485,11 +477,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               Expanded(
                 child: Text(
                   questions[index],
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black87,
-                  ),
+                  style: TextStyle(color: PBMCTheme.motherTextPrimary),
                 ),
               ),
               SizedBox(width: 8),
@@ -560,9 +548,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         Text(
           'Additional Notes (Optional)',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
           ),
         ),
         SizedBox(height: 12),
@@ -576,13 +562,9 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               hintText: 'Write any additional thoughts...',
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
-              hintStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
+              hintStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
             ),
-            style: TextStyle(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : Colors.black87,
-            ),
+            style: TextStyle(color: PBMCTheme.motherTextPrimary),
           ),
         ),
       ],

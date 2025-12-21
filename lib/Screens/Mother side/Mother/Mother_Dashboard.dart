@@ -284,7 +284,7 @@ class _DashboardState extends State<Dashboard>
                       style: TextStyle(
                         fontSize: 22.sp,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF5E3A6E),
+                        color: PBMCTheme.motherTextPrimary,
                       ),
                     ),
                 ],
@@ -806,7 +806,10 @@ class _DashboardState extends State<Dashboard>
                         PBMCTheme.motherSecondary,
                         PBMCTheme.motherSecondary.withOpacity(0.8),
                       ]
-                    : [Colors.white, Colors.white.withOpacity(0.9)],
+                    : [
+                        PBMCTheme.motherCardLight,
+                        PBMCTheme.motherCardLight.withOpacity(0.9),
+                      ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),

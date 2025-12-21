@@ -476,17 +476,20 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                         ),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [Color(0xFFD389FE), Color(0xFFB560E0)],
+                            colors: [
+                              PBMCTheme.motherPrimary,
+                              PBMCTheme.motherSecondary,
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(20.r),
                           border: Border.all(
-                            color: Color(0xFFD389FE).withOpacity(0.3),
+                            color: PBMCTheme.motherPrimary.withOpacity(0.3),
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Color(0xFFD389FE).withOpacity(0.2),
+                              color: PBMCTheme.motherPrimary.withOpacity(0.2),
                               blurRadius: 15,
                               offset: const Offset(0, 5),
                             ),
@@ -501,8 +504,10 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      Color(0xFFD389FE).withOpacity(0.2),
-                                      Color(0xFF9D5FB8).withOpacity(0.1),
+                                      PBMCTheme.motherPrimary.withOpacity(0.2),
+                                      PBMCTheme.motherSecondary.withOpacity(
+                                        0.1,
+                                      ),
                                     ],
                                   ),
                                   shape: BoxShape.circle,
@@ -520,8 +525,8 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFD389FE),
-                                    Color(0xFF9D5FB8),
+                                    PBMCTheme.motherPrimary,
+                                    PBMCTheme.motherSecondary,
                                   ],
                                 ),
                                 shape: BoxShape.circle,
@@ -537,7 +542,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                               ),
                               child: Icon(
                                 Icons.psychology_rounded,
-                                color: PBMCTheme.textPrimary,
+                                color: Colors.white,
                                 size: 22.sp,
                               ),
                             ),
@@ -551,7 +556,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                                     style: TextStyle(
                                       fontSize: 18.sp,
                                       fontWeight: FontWeight.bold,
-                                      color: PBMCTheme.textPrimary,
+                                      color: Colors.white,
                                     ),
                                   ),
                                   SizedBox(height: 2.h),
@@ -578,7 +583,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                                         "Online & Ready to Help",
                                         style: TextStyle(
                                           fontSize: 12.sp,
-                                          color: PBMCTheme.textSecondary,
+                                          color: Colors.white70,
                                         ),
                                       ),
                                     ],
@@ -880,7 +885,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                 'Quick Replies',
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: PBMCTheme.textSecondary,
+                  color: PBMCTheme.motherTextPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -915,13 +920,13 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              PBMCTheme.primaryLight.withValues(alpha: 0.15),
-                              PBMCTheme.primaryColor.withValues(alpha: 0.1),
+                              PBMCTheme.motherPrimary.withValues(alpha: 0.15),
+                              PBMCTheme.motherSecondary.withValues(alpha: 0.1),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(20.r),
                           border: Border.all(
-                            color: PBMCTheme.primaryLight.withValues(
+                            color: PBMCTheme.motherPrimary.withValues(
                               alpha: 0.3,
                             ),
                           ),
@@ -938,7 +943,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                               reply['text']!,
                               style: TextStyle(
                                 fontSize: 13.sp,
-                                color: PBMCTheme.textPrimary,
+                                color: PBMCTheme.motherTextPrimary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

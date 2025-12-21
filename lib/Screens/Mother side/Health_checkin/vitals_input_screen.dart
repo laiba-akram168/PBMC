@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 
-const white = TextStyle(color: Colors.white);
+final darkText = TextStyle(color: PBMCTheme.motherTextPrimary);
 
 class VitalsInputScreen extends StatefulWidget {
   const VitalsInputScreen({super.key, required this.onSave});
@@ -141,11 +141,17 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
                         children: const [
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('°C', style: white),
+                            child: Text(
+                              '°C',
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                           Padding(
                             padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('°F', style: white),
+                            child: Text(
+                              '°F',
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                         ],
                         borderColor: Colors.white.withOpacity(0.3),
@@ -259,7 +265,10 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text('Save Vitals', style: white),
+                              : Text(
+                                  'Save Vitals',
+                                  style: darkText.copyWith(color: Colors.white),
+                                ),
                         ),
                       ],
                     ),
@@ -308,7 +317,7 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            Wrap(spacing: 16, runSpacing: 12, children: fields),
+            Wrap(spacing: 16, runSpacing: 16, children: fields),
             if (warning != null)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
@@ -323,7 +332,7 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
                     Flexible(
                       child: Text(
                         warning,
-                        style: white.copyWith(color: Colors.amber),
+                        style: darkText.copyWith(color: Colors.amber),
                       ),
                     ),
                   ],
@@ -343,8 +352,8 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
                     Flexible(
                       child: Text(
                         info,
-                        style: white.copyWith(
-                          color: Colors.lightBlue[200],
+                        style: darkText.copyWith(
+                          color: PBMCTheme.motherSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -371,27 +380,35 @@ class _VitalsInputScreenState extends State<VitalsInputScreen> {
       child: TextFormField(
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: white,
+          labelStyle: darkText,
           hintText: hint,
-          hintStyle: white.copyWith(color: Colors.white.withOpacity(0.7)),
+          hintStyle: TextStyle(color: Colors.grey[600]),
           suffixText: suffix,
-          suffixStyle: white,
+          suffixStyle: darkText,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 14,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+            borderSide: BorderSide(
+              color: PBMCTheme.motherPrimary.withOpacity(0.3),
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.white.withOpacity(0.5)),
+            borderSide: BorderSide(
+              color: PBMCTheme.motherPrimary.withOpacity(0.5),
+            ),
           ),
-          focusedBorder: const OutlineInputBorder(
+          focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(12)),
-            borderSide: BorderSide(color: Colors.white, width: 1.5),
+            borderSide: BorderSide(color: PBMCTheme.motherPrimary, width: 2),
           ),
           filled: true,
-          fillColor: Colors.white.withOpacity(0.1),
+          fillColor: Colors.white,
         ),
-        style: white,
+        style: darkText,
         keyboardType: TextInputType.number,
         onSaved: onSaved,
         validator: validator,

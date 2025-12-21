@@ -86,9 +86,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: PBMCTheme.motherSideGradient,
-        ),
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
         child: Column(
           children: [
             // Search bar
@@ -101,7 +99,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   hintStyle: TextStyle(
                     color: PBMCTheme.motherTextSecondary.withOpacity(0.6),
                   ),
-                  prefixIcon: Icon(Icons.search, color: PBMCTheme.motherPrimary),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: PBMCTheme.motherPrimary,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide.none,
@@ -255,12 +256,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
                   return GridView.builder(
                     padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.7,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 0.7,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                        ),
                     itemCount: products.length,
                     itemBuilder: (context, index) {
                       return ProductCard(product: products[index]);
@@ -385,7 +387,11 @@ class ProductCard extends StatelessWidget {
                     Positioned(
                       top: 8,
                       left: 8,
-                      child: Icon(Icons.eco, color: PBMCTheme.motherSecondary, size: 24),
+                      child: Icon(
+                        Icons.eco,
+                        color: PBMCTheme.motherSecondary,
+                        size: 24,
+                      ),
                     ),
                 ],
               ),
@@ -401,7 +407,7 @@ class ProductCard extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: PBMCTheme.motherTextPrimary,
+                      color: Colors.white,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -410,13 +416,17 @@ class ProductCard extends StatelessWidget {
                   // Rating
                   Row(
                     children: [
-                      Icon(Icons.star, color: PBMCTheme.motherPrimary, size: 16),
+                      Icon(
+                        Icons.star,
+                        color: PBMCTheme.motherPrimary,
+                        size: 16,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         product.rating.toStringAsFixed(1),
                         style: TextStyle(
                           fontSize: 12,
-                          color: PBMCTheme.motherTextPrimary,
+                          color: const Color.fromARGB(255, 254, 254, 254),
                         ),
                       ),
                       Text(
@@ -438,7 +448,7 @@ class ProductCard extends StatelessWidget {
                           product.formattedPrice,
                           style: TextStyle(
                             fontSize: 11,
-                            color: PBMCTheme.motherTextSecondary,
+                            color: const Color.fromARGB(255, 255, 255, 255),
                             decoration: TextDecoration.lineThrough,
                           ),
                           maxLines: 1,
@@ -449,7 +459,7 @@ class ProductCard extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: PBMCTheme.motherPrimary,
+                            color: const Color.fromARGB(255, 255, 255, 255),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

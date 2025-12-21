@@ -807,9 +807,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.greatVibes(
                     fontSize: 56.sp,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black87,
+                    color: PBMCTheme.motherTextPrimary,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -853,11 +851,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         onChanged: (value) =>
                             setState(() => _rememberMe = value ?? false),
                         activeColor: PBMCTheme.motherPrimary,
-                        checkColor:
-                            Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black87,
-                        side: BorderSide(color: Colors.white.withOpacity(0.7)),
+                        checkColor: Colors.white,
+                        side: BorderSide(
+                          color: PBMCTheme.motherTextSecondary.withOpacity(0.6),
+                        ),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4.r),
@@ -868,9 +865,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       "Remember me",
                       style: GoogleFonts.poppins(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black87,
+                        color: PBMCTheme.motherTextSecondary,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w500,
                       ),
@@ -910,21 +905,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 20.h,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black87,
+                              color: PBMCTheme.motherTextPrimary,
                             ),
                           )
                         : Text(
                             "Sign In",
                             style: GoogleFonts.poppins(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black87,
+                              color: PBMCTheme.motherTextPrimary,
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w600,
                             ),
@@ -938,7 +925,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withOpacity(0.3),
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
                         thickness: 1,
                       ),
                     ),
@@ -947,14 +934,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         "or continue with",
                         style: GoogleFonts.poppins(
-                          color: Colors.white70,
+                          color: PBMCTheme.motherTextSecondary,
                           fontSize: 13.sp,
                         ),
                       ),
                     ),
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withOpacity(0.3),
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
                         thickness: 1,
                       ),
                     ),
@@ -970,27 +957,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       icon: FontAwesomeIcons.google,
                       label: 'Continue with Google',
                       onPressed: _isLoading ? null : _signInWithGoogle,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Colors.black87,
+                      color: PBMCTheme.motherTextPrimary,
                     ),
                     SizedBox(height: 12.h),
                     _buildSocialButton(
                       icon: FontAwesomeIcons.facebook,
                       label: 'Continue with Facebook',
                       onPressed: _isLoading ? null : _signInWithFacebook,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Colors.black87,
+                      color: PBMCTheme.motherTextPrimary,
                     ),
                     SizedBox(height: 12.h),
                     _buildSocialButton(
                       icon: FontAwesomeIcons.phone,
                       label: 'Continue with Phone',
                       onPressed: _isLoading ? null : _signInWithPhone,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Colors.black87,
+                      color: PBMCTheme.motherTextPrimary,
                     ),
                   ],
                 ),
@@ -1003,9 +984,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       "Don't have an account?",
                       style: GoogleFonts.poppins(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Colors.black87,
+                        color: PBMCTheme.motherTextSecondary,
                         fontSize: 14.sp,
                       ),
                     ),
@@ -1042,9 +1021,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           "Email",
           style: GoogleFonts.poppins(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
             fontSize: 14.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -1052,9 +1029,7 @@ class _LoginScreenState extends State<LoginScreen> {
         SizedBox(height: 8.h),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherCardLight,
             borderRadius: BorderRadius.circular(8.r),
             boxShadow: [
               BoxShadow(
@@ -1067,12 +1042,13 @@ class _LoginScreenState extends State<LoginScreen> {
           child: TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15.sp),
+            style: GoogleFonts.poppins(
+              color: PBMCTheme.motherTextPrimary,
+              fontSize: 15.sp,
+            ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : const Color.fromARGB(221, 252, 252, 252),
+              fillColor: PBMCTheme.motherCardLight,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -1102,7 +1078,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               hintText: "Enter your email",
               hintStyle: GoogleFonts.poppins(
-                color: Colors.grey[600],
+                color: PBMCTheme.motherTextSecondary,
                 fontSize: 15.sp,
               ),
             ),
@@ -1126,9 +1102,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           "Password",
           style: GoogleFonts.poppins(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
             fontSize: 14.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -1136,9 +1110,7 @@ class _LoginScreenState extends State<LoginScreen> {
         SizedBox(height: 8.h),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherCardLight,
             borderRadius: BorderRadius.circular(8.r),
             boxShadow: [
               BoxShadow(
@@ -1151,12 +1123,13 @@ class _LoginScreenState extends State<LoginScreen> {
           child: TextFormField(
             controller: _passwordController,
             obscureText: _obscureText,
-            style: GoogleFonts.poppins(color: Colors.black87, fontSize: 15.sp),
+            style: GoogleFonts.poppins(
+              color: PBMCTheme.motherTextPrimary,
+              fontSize: 15.sp,
+            ),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : const Color.fromARGB(221, 252, 252, 252),
+              fillColor: PBMCTheme.motherCardLight,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -1182,13 +1155,13 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               hintText: "Enter your password",
               hintStyle: GoogleFonts.poppins(
-                color: Colors.grey[600],
+                color: PBMCTheme.motherTextSecondary,
                 fontSize: 15.sp,
               ),
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscureText ? Icons.visibility_off : Icons.visibility,
-                  color: Colors.grey[600],
+                  color: PBMCTheme.motherTextSecondary,
                   size: 20.sp,
                 ),
                 onPressed: () => setState(() => _obscureText = !_obscureText),
@@ -1221,7 +1194,10 @@ class _LoginScreenState extends State<LoginScreen> {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.transparent,
           foregroundColor: color,
-          side: BorderSide(color: Colors.white.withOpacity(0.3), width: 1),
+          side: BorderSide(
+            color: PBMCTheme.motherTextSecondary.withOpacity(0.4),
+            width: 1,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8.r),
           ),

@@ -40,7 +40,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
   final Color secondaryColor = PBMCTheme.motherSecondary;
   final Color accentColor = PBMCTheme.motherAccent;
   final Color darkPrimary = PBMCTheme.motherDark;
-  final Color textPrimaryColor = PBMCTheme.textPrimary;
+  final Color textPrimaryColor = PBMCTheme.motherTextPrimary;
 
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
@@ -461,12 +461,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               height: 100,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black87,
-                  width: 3,
-                ),
+                border: Border.all(color: PBMCTheme.motherPrimary, width: 3),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.2),
@@ -486,11 +481,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                           : Icon(
                               Icons.person,
                               size: 50,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Colors.white
-                                  : Colors.black87,
+                              color: PBMCTheme.motherTextPrimary,
                             ),
                     ),
             ),
@@ -503,20 +494,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                   decoration: BoxDecoration(
                     color: primaryColor,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Colors.black87,
-                      width: 2,
-                    ),
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
-                  child: Icon(
-                    Icons.camera_alt,
-                    size: 16,
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black87,
-                  ),
+                  child: Icon(Icons.camera_alt, size: 16, color: Colors.white),
                 ),
               ),
           ],
@@ -539,10 +519,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryColor,
-                  foregroundColor:
-                      Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black87,
+                  foregroundColor: Colors.white,
                   padding: EdgeInsets.symmetric(vertical: 16, horizontal: 32),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(30),
@@ -602,14 +579,12 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             child: isEditing
                 ? TextFormField(
                     controller: controller,
-                    style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? textPrimaryColor
-                          : const Color(0xFF2A1E33),
-                    ),
+                    style: TextStyle(color: PBMCTheme.motherTextPrimary),
                     decoration: InputDecoration(
                       labelText: label,
-                      labelStyle: TextStyle(color: PBMCTheme.textSecondary),
+                      labelStyle: TextStyle(
+                        color: PBMCTheme.motherTextSecondary,
+                      ),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: primaryColor.withOpacity(0.3),
@@ -623,11 +598,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               icon: Icon(
                                 Icons.calendar_today,
                                 size: 20,
-                                color:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? Colors.white
-                                    : Colors.black87,
+                                color: PBMCTheme.motherTextSecondary,
                               ),
                               onPressed: () => _selectDate(context, controller),
                             )
@@ -659,7 +630,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                             label,
                             style: TextStyle(
                               fontSize: 12,
-                              color: PBMCTheme.textSecondary,
+                              color: Colors.white70,
                             ),
                           ),
                           SizedBox(height: 4),
@@ -669,11 +640,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                                 : controller.text,
                             style: TextStyle(
                               fontSize: 16,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? textPrimaryColor
-                                  : const Color(0xFF2A1E33),
+                              color: Colors.white,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -714,7 +681,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                     value: value.isEmpty ? null : value,
                     decoration: InputDecoration(
                       labelText: label,
-                      labelStyle: TextStyle(color: PBMCTheme.textSecondary),
+                      labelStyle: TextStyle(
+                        color: const Color.fromARGB(255, 241, 241, 241),
+                      ),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: primaryColor.withOpacity(0.3),
@@ -725,11 +694,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                       ),
                     ),
                     style: TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? textPrimaryColor
-                          : const Color(0xFF2A1E33),
+                      color: const Color.fromARGB(255, 249, 249, 249),
                     ),
-                    dropdownColor: PBMCTheme.cardColor,
+                    dropdownColor: const Color.fromARGB(255, 245, 245, 245),
                     icon: Icon(
                       Icons.arrow_drop_down,
                       color: PBMCTheme.textSecondary,
@@ -745,11 +712,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                           child: Text(
                             v,
                             style: TextStyle(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? textPrimaryColor
-                                  : const Color(0xFF2A1E33),
+                              color: PBMCTheme.motherTextPrimary,
                               fontSize: 16,
                             ),
                           ),
@@ -776,7 +739,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                             label,
                             style: TextStyle(
                               fontSize: 12,
-                              color: PBMCTheme.textSecondary,
+                              color: Colors.white70,
                             ),
                           ),
                           SizedBox(height: 4),
@@ -784,11 +747,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                             value.isEmpty ? 'Not specified' : value,
                             style: TextStyle(
                               fontSize: 16,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? textPrimaryColor
-                                  : const Color(0xFF2A1E33),
+                              color: Colors.white,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -829,9 +788,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                       label,
                       style: TextStyle(
                         fontSize: 16,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? textPrimaryColor
-                            : const Color(0xFF2A1E33),
+                        color: PBMCTheme.motherTextPrimary,
                       ),
                     ),
                     value: value,
@@ -851,7 +808,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               label,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: PBMCTheme.textSecondary,
+                                color: Colors.white70,
                               ),
                             ),
                             SizedBox(height: 4),
@@ -860,11 +817,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
-                                color:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? PBMCTheme.textPrimary
-                                    : const Color(0xFF2A1E33),
+                                color: Colors.white,
                               ),
                             ),
                           ],
@@ -902,9 +855,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? PBMCTheme.textPrimary
-                  : const Color(0xFF2A1E33),
+              color: PBMCTheme.motherTextPrimary,
               letterSpacing: 0.5,
             ),
           ),
