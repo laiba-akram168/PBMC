@@ -8,7 +8,8 @@ class Onboarding1 extends StatefulWidget {
   _Onboarding1State createState() => _Onboarding1State();
 }
 
-class _Onboarding1State extends State<Onboarding1> with SingleTickerProviderStateMixin {
+class _Onboarding1State extends State<Onboarding1>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _slideAnimation;
   late Animation<double> _fadeAnimation;
@@ -25,14 +26,12 @@ class _Onboarding1State extends State<Onboarding1> with SingleTickerProviderStat
     _slideAnimation = Tween<Offset>(
       begin: Offset(0, 0.5),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutQuart,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutQuart));
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeIn),
-    );
+    _fadeAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
 
     _controller.forward();
   }
@@ -46,39 +45,39 @@ class _Onboarding1State extends State<Onboarding1> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Center(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.healing,
-                      size: 100,
-                      color: PBMCTheme.accentColor),
-                  SizedBox(height: 30),
-                  Text("Personalized Recovery Plans",
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.accentColor,
-                      )),
-                  SizedBox(height: 15),
-                  Text(
-                    "Get daily check-ins and guidance tailored to your recovery.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: PBMCTheme.accentColor.withOpacity(0.8),
-                      fontSize: 16,
-                    ),
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: SlideTransition(
+          position: _slideAnimation,
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.healing, size: 100, color: Color(0xFF7B5794)),
+                SizedBox(height: 30),
+                Text(
+                  "Personalized Recovery Plans",
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF7B5794),
                   ),
-                ],
-              ),
+                ),
+                SizedBox(height: 15),
+                Text(
+                  "Get daily check-ins and guidance tailored to your recovery.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF7B5794).withOpacity(0.8),
+                    fontSize: 16,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
   }
 }

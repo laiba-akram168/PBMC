@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../model/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/cart_service.dart';
+import '../../constants/pbmc_theme.dart';
 import 'product_detail_screen.dart';
 import 'cart_screen.dart';
 
@@ -25,7 +26,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Marketplace'),
+        title: Text(
+          'Marketplace',
+          style: TextStyle(color: PBMCTheme.motherTextPrimary),
+        ),
+        backgroundColor: PBMCTheme.motherCardLight,
+        elevation: 0,
+        iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherCardGradient,
+          ),
+        ),
         actions: [
           Consumer<CartService>(
             builder: (context, cart, child) {
@@ -49,7 +61,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: Colors.red,
+                          color: PBMCTheme.motherPrimary,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         constraints: const BoxConstraints(
@@ -73,138 +85,192 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Search bar
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: TextField(
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                hintText: 'Search products...',
-                hintStyle: const TextStyle(color: Colors.white60),
-                prefixIcon: const Icon(Icons.search, color: Colors.white70),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: PBMCTheme.motherSideGradient,
+        ),
+        child: Column(
+          children: [
+            // Search bar
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: TextField(
+                style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                decoration: InputDecoration(
+                  hintText: 'Search products...',
+                  hintStyle: TextStyle(
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.6),
+                  ),
+                  prefixIcon: Icon(Icons.search, color: PBMCTheme.motherPrimary),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  filled: true,
+                  fillColor: PBMCTheme.motherCardLight,
                 ),
-                filled: true,
-                fillColor: const Color(0xFF3D3D5C),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
               ),
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
             ),
-          ),
 
-          // Filters
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                FilterChip(
-                  label: const Text('Organic'),
-                  selected: _showOnlyOrganic,
-                  onSelected: (selected) {
-                    setState(() {
-                      _showOnlyOrganic = selected;
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('On Sale'),
-                  selected: _showOnlyDiscounted,
-                  onSelected: (selected) {
-                    setState(() {
-                      _showOnlyDiscounted = selected;
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-                FutureBuilder<List<String>>(
-                  future: _productService.getCategories(),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) return const SizedBox.shrink();
+            // Filters
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  FilterChip(
+                    label: const Text('Organic'),
+                    selected: _showOnlyOrganic,
+                    selectedColor: PBMCTheme.motherAccent,
+                    checkmarkColor: PBMCTheme.motherPrimary,
+                    backgroundColor: PBMCTheme.motherCardLight,
+                    labelStyle: TextStyle(
+                      color: _showOnlyOrganic
+                          ? PBMCTheme.motherTextPrimary
+                          : PBMCTheme.motherTextSecondary,
+                    ),
+                    onSelected: (selected) {
+                      setState(() {
+                        _showOnlyOrganic = selected;
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: const Text('On Sale'),
+                    selected: _showOnlyDiscounted,
+                    selectedColor: PBMCTheme.motherAccent,
+                    checkmarkColor: PBMCTheme.motherPrimary,
+                    backgroundColor: PBMCTheme.motherCardLight,
+                    labelStyle: TextStyle(
+                      color: _showOnlyDiscounted
+                          ? PBMCTheme.motherTextPrimary
+                          : PBMCTheme.motherTextSecondary,
+                    ),
+                    onSelected: (selected) {
+                      setState(() {
+                        _showOnlyDiscounted = selected;
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  FutureBuilder<List<String>>(
+                    future: _productService.getCategories(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) return const SizedBox.shrink();
 
-                    return Wrap(
-                      spacing: 8,
-                      children: [
-                        ChoiceChip(
-                          label: const Text('All'),
-                          selected: _selectedCategory == 'All',
-                          onSelected: (selected) {
-                            setState(() {
-                              _selectedCategory = 'All';
-                            });
-                          },
-                        ),
-                        ...snapshot.data!.map((category) {
-                          return ChoiceChip(
-                            label: Text(category),
-                            selected: _selectedCategory == category,
+                      return Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            label: const Text('All'),
+                            selected: _selectedCategory == 'All',
+                            selectedColor: PBMCTheme.motherPrimary,
+                            backgroundColor: PBMCTheme.motherCardLight,
+                            labelStyle: TextStyle(
+                              color: _selectedCategory == 'All'
+                                  ? Colors.white
+                                  : PBMCTheme.motherTextSecondary,
+                            ),
                             onSelected: (selected) {
                               setState(() {
-                                _selectedCategory = category;
+                                _selectedCategory = 'All';
                               });
                             },
-                          );
-                        }),
-                      ],
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Product grid
-          Expanded(
-            child: StreamBuilder<List<Product>>(
-              stream: _getProductStream(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
-                }
-
-                if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text('No products found'));
-                }
-
-                final products = _filterProducts(snapshot.data!);
-
-                if (products.isEmpty) {
-                  return const Center(
-                    child: Text('No products match your filters'),
-                  );
-                }
-
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 0.7,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
+                          ),
+                          ...snapshot.data!.map((category) {
+                            return ChoiceChip(
+                              label: Text(category),
+                              selected: _selectedCategory == category,
+                              selectedColor: PBMCTheme.motherPrimary,
+                              backgroundColor: PBMCTheme.motherCardLight,
+                              labelStyle: TextStyle(
+                                color: _selectedCategory == category
+                                    ? Colors.white
+                                    : PBMCTheme.motherTextSecondary,
+                              ),
+                              onSelected: (selected) {
+                                setState(() {
+                                  _selectedCategory = category;
+                                });
+                              },
+                            );
+                          }),
+                        ],
+                      );
+                    },
                   ),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    return ProductCard(product: products[index]);
-                  },
-                );
-              },
+                ],
+              ),
             ),
-          ),
-        ],
+
+            const SizedBox(height: 16),
+
+            // Product grid
+            Expanded(
+              child: StreamBuilder<List<Product>>(
+                stream: _getProductStream(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(
+                      child: CircularProgressIndicator(
+                        color: PBMCTheme.motherPrimary,
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(
+                        'Error: ${snapshot.error}',
+                        style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                      ),
+                    );
+                  }
+
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No products found',
+                        style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                      ),
+                    );
+                  }
+
+                  final products = _filterProducts(snapshot.data!);
+
+                  if (products.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No products match your filters',
+                        style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                      ),
+                    );
+                  }
+
+                  return GridView.builder(
+                    padding: const EdgeInsets.all(16),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      childAspectRatio: 0.7,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                    ),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      return ProductCard(product: products[index]);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -301,7 +367,7 @@ class ProductCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.red,
+                          color: PBMCTheme.motherPrimary,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -316,10 +382,10 @@ class ProductCard extends StatelessWidget {
                     ),
                   // Organic badge
                   if (product.isOrganic)
-                    const Positioned(
+                    Positioned(
                       top: 8,
                       left: 8,
-                      child: Icon(Icons.eco, color: Colors.green, size: 24),
+                      child: Icon(Icons.eco, color: PBMCTheme.motherSecondary, size: 24),
                     ),
                 ],
               ),
@@ -332,9 +398,10 @@ class ProductCard extends StatelessWidget {
                   // Product name
                   Text(
                     product.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
+                      color: PBMCTheme.motherTextPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -343,15 +410,21 @@ class ProductCard extends StatelessWidget {
                   // Rating
                   Row(
                     children: [
-                      const Icon(Icons.star, color: Colors.amber, size: 16),
+                      Icon(Icons.star, color: PBMCTheme.motherPrimary, size: 16),
                       const SizedBox(width: 4),
                       Text(
                         product.rating.toStringAsFixed(1),
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PBMCTheme.motherTextPrimary,
+                        ),
                       ),
                       Text(
                         ' (${product.reviewCount})',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: PBMCTheme.motherTextSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -365,7 +438,7 @@ class ProductCard extends StatelessWidget {
                           product.formattedPrice,
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey[600],
+                            color: PBMCTheme.motherTextSecondary,
                             decoration: TextDecoration.lineThrough,
                           ),
                           maxLines: 1,
@@ -373,10 +446,10 @@ class ProductCard extends StatelessWidget {
                         ),
                         Text(
                           product.formattedDiscountedPrice,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: Colors.red,
+                            color: PBMCTheme.motherPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -386,9 +459,10 @@ class ProductCard extends StatelessWidget {
                   else
                     Text(
                       product.formattedPrice,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
+                        color: PBMCTheme.motherTextPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

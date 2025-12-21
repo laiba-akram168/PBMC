@@ -171,7 +171,7 @@ class CaretakerProfile extends StatelessWidget {
           children: (caretaker['skills'] as List<String>)
               .map((skill) => Chip(
             label: Text(skill, style: TextStyle(color: Colors.white, fontSize: 12.sp)),
-            backgroundColor: PBMCTheme.secondaryColor.withOpacity(0.3),
+            backgroundColor: PBMCTheme.secondaryColor.withValues(alpha: 0.3),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
           ))
               .toList(),

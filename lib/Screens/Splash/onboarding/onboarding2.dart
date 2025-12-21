@@ -8,7 +8,8 @@ class Onboarding2 extends StatefulWidget {
   _Onboarding2State createState() => _Onboarding2State();
 }
 
-class _Onboarding2State extends State<Onboarding2> with SingleTickerProviderStateMixin {
+class _Onboarding2State extends State<Onboarding2>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _iconAnimation;
   late Animation<double> _textAnimation;
@@ -76,47 +77,47 @@ class _Onboarding2State extends State<Onboarding2> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Center(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ScaleTransition(
-                scale: _iconAnimation,
-                child: Icon(
-                  Icons.medical_services,
-                  size: 100,
-                  color: PBMCTheme.accentColor,
-                ),
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ScaleTransition(
+              scale: _iconAnimation,
+              child: Icon(
+                Icons.medical_services,
+                size: 100,
+                color: Color(0xFF7B5794),
               ),
-              SizedBox(height: 30),
-              FadeTransition(
-                opacity: _textAnimation,
-                child: Column(
-                  children: [
-                    Text(
-                      "24/7 Medical & Therapy Access",
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.accentColor,
-                      ),
+            ),
+            SizedBox(height: 30),
+            FadeTransition(
+              opacity: _textAnimation,
+              child: Column(
+                children: [
+                  Text(
+                    "24/7 Medical & Therapy Access",
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF7B5794),
                     ),
-                    SizedBox(height: 15),
-                    Text(
-                      "Consult psychiatrists, doctors, and nutritionists anytime.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: PBMCTheme.accentColor.withOpacity(0.8),
-                        fontSize: 16,
-                      ),
+                  ),
+                  SizedBox(height: 15),
+                  Text(
+                    "Consult psychiatrists, doctors, and nutritionists anytime.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF7B5794).withOpacity(0.8),
+                      fontSize: 16,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
   }
 }

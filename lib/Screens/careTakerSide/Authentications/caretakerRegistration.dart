@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:io';
 import '../../Navigation/caretakerNavbar.dart';
 import 'login.dart';
 
@@ -39,10 +40,6 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final TextEditingController _experienceController = TextEditingController();
-  Uint8List? _profileImageBytes;
-  String? _profileImageName;
-
-  // --- Step 2 Controllers ---
   Uint8List? _idProofImageBytes;
   String? _idProofImageName;
   TimeOfDay? _availableFrom;
@@ -71,33 +68,59 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
     super.dispose();
   }
 
-  Future<void> _pickProfileImage() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (result != null && result.files.single.bytes != null) {
-      setState(() {
-        _profileImageBytes = result.files.single.bytes;
-        _profileImageName = result.files.single.name;
-      });
-      print(
-        'Profile image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}',
-      );
-    } else {
-      print('Profile image NOT selected');
-    }
-  }
-
   Future<void> _pickIdProofImage() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (result != null && result.files.single.bytes != null) {
-      setState(() {
-        _idProofImageBytes = result.files.single.bytes;
-        _idProofImageName = result.files.single.name;
-      });
-      print(
-        'ID proof image selected: name=${result.files.single.name}, bytes=${result.files.single.bytes?.length}',
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowMultiple: false,
+        withData: true, // Request file data
+        withReadStream: false,
       );
-    } else {
-      print('ID proof image NOT selected');
+
+      if (result != null && result.files.isNotEmpty) {
+        final file = result.files.single;
+        Uint8List? imageBytes;
+
+        // Try to get bytes from result first
+        if (file.bytes != null) {
+          imageBytes = file.bytes;
+          print(
+            '✅ Got image bytes from picker: ${file.name} (${imageBytes?.length} bytes)',
+          );
+        }
+        // If bytes are null but we have a path (desktop/web), read from file
+        else if (file.path != null && file.path!.isNotEmpty) {
+          try {
+            final fileObj = File(file.path!);
+            imageBytes = await fileObj.readAsBytes();
+            print(
+              '✅ Read image from file path: ${file.name} (${imageBytes.length} bytes)',
+            );
+          } catch (e) {
+            print('❌ Failed to read file from path: $e');
+            _showErrorSnackbar('Failed to read file. Please try again.');
+            return;
+          }
+        } else {
+          print('❌ No bytes or path available for file: ${file.name}');
+          _showErrorSnackbar('Failed to read file. Please try again.');
+          return;
+        }
+
+        // Update UI with the image
+        if (imageBytes != null && imageBytes.isNotEmpty) {
+          setState(() {
+            _idProofImageBytes = imageBytes;
+            _idProofImageName = file.name;
+          });
+          print('✅ Image updated in UI: ${file.name}');
+        }
+      } else {
+        print('📁 File picker cancelled or no file selected');
+      }
+    } catch (e) {
+      _showErrorSnackbar('Error selecting file: $e');
+      print('❌ Error in _pickIdProofImage: $e');
     }
   }
 
@@ -105,19 +128,42 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
     Uint8List imageBytes,
     String fileName,
   ) async {
-    final cloudName = 'dnxnnhrag';
-    final uploadUrl = 'https://api.cloudinary.com/v1_1/$cloudName/image/upload';
-    final request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
-    request.fields['upload_preset'] = 'pbmc_unsigned';
-    request.files.add(
-      http.MultipartFile.fromBytes('file', imageBytes, filename: fileName),
-    );
-    final response = await request.send();
-    if (response.statusCode == 200) {
-      final respStr = await response.stream.bytesToString();
-      final data = json.decode(respStr);
-      return data['secure_url'] as String?;
-    } else {
+    try {
+      final cloudName = 'dnxnnhrag';
+      final uploadUrl =
+          'https://api.cloudinary.com/v1_1/$cloudName/image/upload';
+
+      print(
+        '📤 Uploading image to Cloudinary: $fileName (${imageBytes.length} bytes)',
+      );
+
+      final request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
+      request.fields['upload_preset'] = 'pbmc_unsigned';
+      request.files.add(
+        http.MultipartFile.fromBytes('file', imageBytes, filename: fileName),
+      );
+
+      final response = await request.send().timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {
+          print('❌ Cloudinary upload timeout');
+          throw Exception('Upload timeout - please check your connection');
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final respStr = await response.stream.bytesToString();
+        final data = json.decode(respStr);
+        final url = data['secure_url'] as String?;
+        print('✅ Image uploaded successfully: $url');
+        return url;
+      } else {
+        final errorStr = await response.stream.bytesToString();
+        print('❌ Upload failed with status ${response.statusCode}: $errorStr');
+        return null;
+      }
+    } catch (e) {
+      print('❌ Error uploading to Cloudinary: $e');
       return null;
     }
   }
@@ -127,6 +173,18 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       SnackBar(
         content: Text(message),
         backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  void _showSuccessSnackbar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.green,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -189,10 +247,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       _showErrorSnackbar('Experience is required.');
       return;
     }
-    if (initialAmount.isEmpty) {
-      _showErrorSnackbar('Initial amount is required.');
-      return;
-    }
+    // if (initialAmount.isEmpty) {
+    //   _showErrorSnackbar('Initial amount is required.');
+    //   return;
+    // }
     if (location.isEmpty) {
       _showErrorSnackbar('Location is required.');
       return;
@@ -202,21 +260,6 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       _showErrorSnackbar('Please enter a valid number for experience.');
       return;
     }
-    if (_profileImageBytes == null || _profileImageName == null) {
-      print(
-        'DEBUG: _profileImageBytes=$_profileImageBytes, _profileImageName=$_profileImageName',
-      );
-      _showErrorSnackbar('Please select a profile image.');
-      return;
-    }
-    if (_idProofImageBytes == null || _idProofImageName == null) {
-      print(
-        'DEBUG: _idProofImageBytes=$_idProofImageBytes, _idProofImageName=$_idProofImageName',
-      );
-      _showErrorSnackbar('Please select an ID proof image.');
-      return;
-    }
-
     setState(() => _isLoading = true);
     try {
       // Check if email already exists
@@ -237,100 +280,46 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         }
       }
 
-      // Upload images
-      String? profileUrl;
-      if (_profileImageBytes != null && _profileImageName != null) {
-        profileUrl = await _uploadImageToCloudinary(
-          _profileImageBytes!,
-          _profileImageName!,
-        );
-        if (profileUrl == null) {
-          _showErrorSnackbar('Failed to upload profile image.');
-          setState(() => _isLoading = false);
-          return;
-        }
-      } else {
-        _showErrorSnackbar('Please select a profile image.');
-        setState(() => _isLoading = false);
-        return;
-      }
-      String? idProofUrl;
-      if (_idProofImageBytes != null && _idProofImageName != null) {
-        idProofUrl = await _uploadImageToCloudinary(
-          _idProofImageBytes!,
-          _idProofImageName!,
-        );
-        if (idProofUrl == null) {
-          _showErrorSnackbar('Failed to upload ID proof image.');
-          setState(() => _isLoading = false);
-          return;
-        }
-      } else {
-        _showErrorSnackbar('Please select an ID proof image.');
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      // Create user
-      print(
-        'DEBUG: Registering with email=$email, pass=***, first=$first, last=$last, experience=$expStr, initialAmount=$initialAmount, location=$location, profileImageName=$_profileImageName, idProofImageName=$_idProofImageName, availableFrom=$availableFrom, availableTo=$availableTo',
+      // Create Firebase Auth user
+      final userCredential = await _auth.createUserWithEmailAndPassword(
+        email: email,
+        password: pass,
       );
-      await _auth.createUserWithEmailAndPassword(email: email, password: pass);
-      await _auth.currentUser?.reload();
-      final currentUser = FirebaseAuth.instance.currentUser;
-      if (currentUser == null) {
-        _showErrorSnackbar('User authentication failed. Please try again.');
-        setState(() => _isLoading = false);
-        return;
-      }
-      await currentUser.updateDisplayName('$first $last');
 
-      // Save to Firestore
-      final registrationRef = _firestore
-          .collection('caretaker_registration')
-          .doc(currentUser.uid);
+      // Save directly to caretaker_registration
       final registrationData = {
-        'uid': currentUser.uid,
         'firstName': first,
         'lastName': last,
         'email': email,
         'experience': experienceInt,
-        'profile_url': profileUrl,
-        'id_proof_url': idProofUrl,
         'availability': {'from': availableFrom, 'to': availableTo},
-        'initial_amount': initialAmount,
         'location': location,
         'userType': 'caretaker',
+        'userId': userCredential.user!.uid,
         'createdAt': FieldValue.serverTimestamp(),
-        'profileCompleted': false,
-        'verified': false,
-        'password': pass, // Save password in a separate field
       };
-      try {
-        await registrationRef.set(registrationData, SetOptions(merge: true));
-      } on FirebaseException catch (e) {
-        if (e.code == 'permission-denied') {
-          _showErrorSnackbar(
-            'Permission denied: Please try again after a few seconds.',
-          );
-        } else {
-          _showErrorSnackbar(
-            'Database error: ${e.message ?? 'Please try again'}',
-          );
-        }
-        setState(() => _isLoading = false);
-        return;
-      }
 
-      // Email verification
-      try {
-        await currentUser.sendEmailVerification();
-      } catch (_) {}
+      print('💾 Saving caretaker registration data:');
+      print('   firstName: $first');
+      print('   lastName: $last');
+      print('   email: $email');
+      print('   userId: ${userCredential.user!.uid}');
+
+      await _firestore
+          .collection('caretaker_registration')
+          .doc(userCredential.user!.uid)
+          .set(registrationData);
+
+      print('✅ Caretaker registered successfully to Firestore');
+
+      // Show success message
+      _showSuccessSnackbar('Registration successful! You can now log in.');
 
       if (!mounted) return;
+      // Navigate back to login screen
       await Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => CaretakerNavBar()),
+        MaterialPageRoute(builder: (_) => const CSignInScreen()),
       );
     } on FirebaseAuthException catch (e) {
       String errorMessage;
@@ -465,7 +454,9 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                               ),
                             )
                           : Text(
-                              _currentStep == 0 ? 'Next' : 'Register',
+                              _currentStep == 0
+                                  ? 'Next'
+                                  : 'Submit for Verification',
                               style: GoogleFonts.poppins(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
@@ -604,78 +595,6 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             },
           ),
           const SizedBox(height: 14),
-          // Profile avatar picker
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Profile Image',
-                style: GoogleFonts.poppins(
-                  color: const Color(0xFF0E0E0E),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 40,
-                        backgroundColor: const Color(0xFFF2F4F7),
-                        child: _profileImageBytes != null
-                            ? ClipOval(
-                                child: Image.memory(
-                                  _profileImageBytes!,
-                                  width: 76,
-                                  height: 76,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Icon(
-                                Icons.person,
-                                size: 48,
-                                color: Colors.grey[600],
-                              ),
-                      ),
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: GestureDetector(
-                          onTap: _pickProfileImage,
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: PBMCTheme.primaryColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                            child: const Icon(
-                              Icons.camera_alt,
-                              color: Colors.white,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      _profileImageName ?? 'No image selected',
-                      style: GoogleFonts.poppins(
-                        color: Colors.grey[800],
-                        fontSize: 13,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -692,7 +611,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'ID Proof Image',
+                'ID Proof Document',
                 style: GoogleFonts.poppins(
                   color: const Color(0xFF0E0E0E),
                   fontSize: 14,
@@ -848,20 +767,20 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          _buildTextFormField(
-            "Initial Amount",
-            controller: _initialAmountController,
-            keyboardType: TextInputType.number,
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Please enter initial amount';
-              }
-              if (double.tryParse(value) == null) {
-                return 'Please enter a valid number';
-              }
-              return null;
-            },
-          ),
+          // _buildTextFormField(
+          //   "Initial Amount",
+          //   controller: _initialAmountController,
+          //   keyboardType: TextInputType.number,
+          //   validator: (value) {
+          //     if (value == null || value.trim().isEmpty) {
+          //       return 'Please enter initial amount';
+          //     }
+          //     if (double.tryParse(value) == null) {
+          //       return 'Please enter a valid number';
+          //     }
+          //     return null;
+          //   },
+          // ),
           const SizedBox(height: 12),
           _buildTextFormField(
             "Location",
@@ -955,7 +874,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: const Color(0xFF0E0E0E),
+            color: const Color.fromARGB(255, 255, 254, 254),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -965,7 +884,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           controller: controller,
           keyboardType: keyboardType,
           style: GoogleFonts.poppins(
-            color: const Color(0xFF0E0E0E),
+            color: const Color.fromARGB(255, 246, 244, 244),
             fontSize: 14,
           ),
           decoration: InputDecoration(
@@ -1035,7 +954,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: const Color(0xFF0E0E0E),
+            color: const Color.fromARGB(255, 255, 255, 255),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),

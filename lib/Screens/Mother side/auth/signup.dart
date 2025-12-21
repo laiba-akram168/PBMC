@@ -1102,6 +1102,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _isLoading = false;
   String _selectedCountryCode = '+92'; // Default Pakistan
 
+  // Theme Colors
+  final Color primaryColor = PBMCTheme.motherPrimary;
+  final Color secondaryColor = PBMCTheme.motherSecondary;
+  final Color accentColor = PBMCTheme.motherAccent;
+  final Color pinkAccent = PBMCTheme.motherAccent;
+  final Color darkPrimary = PBMCTheme.motherDark;
+  final Color darkSecondary = PBMCTheme.motherSecondary;
+  final Color darkAccent = PBMCTheme.motherSecondary;
+
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -1487,7 +1496,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: PBMCTheme.motherPrimary,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -1496,7 +1505,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: PBMCTheme.buildBackground(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -1510,7 +1520,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Text(
                   "Create Account",
                   style: GoogleFonts.poppins(
-                    color: Colors.white,
+                    color: PBMCTheme.motherTextPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1519,7 +1529,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 Text(
                   "Join our community today",
                   style: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: PBMCTheme.motherTextSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -1625,7 +1635,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         value: _isAgreed,
                         onChanged: (value) =>
                             setState(() => _isAgreed = value ?? false),
-                        activeColor: const Color(0xFF9E85C4),
+                        activeColor: PBMCTheme.motherPrimary,
                         checkColor: Colors.white,
                         side: const BorderSide(color: Colors.white70),
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1686,7 +1696,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _signUp,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF9E85C4),
+                      backgroundColor: PBMCTheme.motherPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -1719,7 +1729,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   children: [
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withOpacity(0.3),
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
                         thickness: 1,
                       ),
                     ),
@@ -1728,14 +1738,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       child: Text(
                         "or continue with",
                         style: GoogleFonts.poppins(
-                          color: Colors.white70,
+                          color: PBMCTheme.motherTextSecondary,
                           fontSize: 13,
                         ),
                       ),
                     ),
                     Expanded(
                       child: Divider(
-                        color: Colors.white.withOpacity(0.3),
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
                         thickness: 1,
                       ),
                     ),
@@ -1792,7 +1802,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Text(
                       "Already have an account? ",
                       style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                        color: PBMCTheme.motherTextSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -1808,7 +1818,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       child: Text(
                         "Sign In",
                         style: GoogleFonts.poppins(
-                          color: const Color(0xFF9E85C4),
+                          color: PBMCTheme.motherPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1926,8 +1936,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF9E85C4),
+                      borderSide: BorderSide(
+                        color: PBMCTheme.motherPrimary,
                         width: 2,
                       ),
                     ),
@@ -2032,8 +2042,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: Color(0xFF9E85C4),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
                   width: 2,
                 ),
               ),
@@ -2102,8 +2112,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: Color(0xFF9E85C4),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
                   width: 2,
                 ),
               ),

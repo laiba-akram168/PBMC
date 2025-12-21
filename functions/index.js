@@ -1187,6 +1187,77 @@ exports.sendOrderDeliveredNotifications = functions.firestore
     }
   });
 
+// Cascade delete bookings when a caretaker is removed
+exports.onCaretakerDeleted = functions.firestore
+  .document('caretaker_registration/{caretakerId}')
+  .onDelete(async (snap, context) => {
+    const caretakerId = context.params.caretakerId;
+    const batch = admin.firestore().batch();
+    
+    try {
+      // Find all bookings for this caretaker
+      const bookingsQuery = admin.firestore()
+        .collection('caretaker_bookings')
+        .where('caretakerUid', '==', caretakerId);
+      
+      const bookingsSnapshot = await bookingsQuery.get();
+      
+      // Delete all bookings in batch
+      bookingsSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+      
+      // Also check for pending verifications to clean up
+      const pendingQuery = admin.firestore()
+        .collection('caretaker_verification_pending')
+        .where('uid', '==', caretakerId);
+      
+      const pendingSnapshot = await pendingQuery.get();
+      
+      pendingSnapshot.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+      
+      // Commit all deletions
+      await batch.commit();
+      
+      console.log(`✅ Cascade delete completed for caretaker ${caretakerId}. Deleted ${bookingsSnapshot.size} bookings.`);
+    } catch (error) {
+      console.error(`❌ Error during cascade delete for caretaker ${caretakerId}:`, error);
+      throw error;
+    }
+  });
+
+// Also handle deletion from pending verification collection
+exports.onCaretakerVerificationPendingDeleted = functions.firestore
+  .document('caretaker_verification_pending/{caretakerId}')
+  .onDelete(async (snap, context) => {
+    const caretakerId = context.params.caretakerId;
+    
+    try {
+      // Find all bookings for this caretaker
+      const bookingsQuery = admin.firestore()
+        .collection('caretaker_bookings')
+        .where('caretakerUid', '==', caretakerId);
+      
+      const bookingsSnapshot = await bookingsQuery.get();
+      
+      if (bookingsSnapshot.size > 0) {
+        const batch = admin.firestore().batch();
+        
+        bookingsSnapshot.forEach(doc => {
+          batch.delete(doc.ref);
+        });
+        
+        await batch.commit();
+        console.log(`✅ Cascade delete completed for pending caretaker ${caretakerId}. Deleted ${bookingsSnapshot.size} bookings.`);
+      }
+    } catch (error) {
+      console.error(`❌ Error during cascade delete for pending caretaker ${caretakerId}:`, error);
+      throw error;
+    }
+  });
+
 // Export marketplace functions
 exports.onOrderCreated = marketplaceOrders.onOrderCreated;
 exports.onOrderStatusChanged = marketplaceOrders.onOrderStatusChanged;

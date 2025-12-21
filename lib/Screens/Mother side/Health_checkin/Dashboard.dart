@@ -216,24 +216,20 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
   @override
   Widget build(BuildContext context) {
-    final Color primaryColor = Theme.of(context).primaryColor;
+    final Color primaryColor = PBMCTheme.motherPrimary;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Daily Health Dashboard',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: PBMCTheme.motherTextPrimary),
         ),
-        backgroundColor: primaryColor,
+        backgroundColor: PBMCTheme.motherCardLight,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
         flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [primaryColor, primaryColor.withOpacity(0.8)],
-            ),
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherCardGradient,
           ),
         ),
         actions: [
@@ -255,98 +251,106 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : PBMCTheme.buildBackground(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  return FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: Transform.scale(
-                      scale: _scaleAnimation.value,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SlideTransition(
-                              position: _slideAnimation,
-                              child: _buildWelcomeHeader(context),
-                            ),
-                            const SizedBox(height: 24),
+          : Stack(
+              children: [
+                // Mother Side Gradient Background
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: PBMCTheme.motherSideGradient,
+                  ),
+                ),
+                // Content
+                AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, child) {
+                    return FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: Transform.scale(
+                        scale: _scaleAnimation.value,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SlideTransition(
+                                position: _slideAnimation,
+                                child: _buildWelcomeHeader(context),
+                              ),
+                              const SizedBox(height: 24),
 
-                            // Vitals Summary
-                            _buildSectionTitle(
-                              'Vitals Summary',
-                              animation: _controller,
-                            ),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 2,
-                              childAspectRatio: 1.5,
-                              mainAxisSpacing: 1,
-                              crossAxisSpacing: 1,
-                              children: [
-                                _buildAnimatedVitalCard(
-                                  context,
-                                  title: 'Blood Pressure',
-                                  value: _bpSys != null && _bpDia != null
-                                      ? '${_bpSys!}/${_bpDia!}'
-                                      : '—',
-                                  icon: Icons.monitor_heart_outlined,
-                                  onTap: () => _navigateToVitals(context),
-                                  color: primaryColor,
-                                  delay: 0,
-                                ),
-                                _buildAnimatedVitalCard(
-                                  context,
-                                  title: 'Temperature',
-                                  value: _tempC != null
-                                      ? '${_tempC!.toStringAsFixed(1)}°C'
-                                      : '—',
-                                  icon: Icons.thermostat_outlined,
-                                  onTap: () => _navigateToVitals(context),
-                                  color: primaryColor,
-                                  delay: 100,
-                                ),
-                                _buildAnimatedVitalCard(
-                                  context,
-                                  title: 'Heart Rate',
-                                  value: _heartRate != null
-                                      ? '${_heartRate!} bpm'
-                                      : '—',
-                                  icon: Icons.favorite_outline,
-                                  onTap: () => _navigateToVitals(context),
-                                  color: primaryColor,
-                                  delay: 200,
-                                ),
-                                _buildAnimatedVitalCard(
-                                  context,
-                                  title: 'Respiratory',
-                                  value: _respRate != null
-                                      ? '${_respRate!} rpm'
-                                      : '—',
-                                  icon: Icons.air_outlined,
-                                  onTap: () => _navigateToVitals(context),
-                                  color: primaryColor,
-                                  delay: 300,
-                                ),
-                              ],
-                            ),
+                              // Vitals Summary
+                              _buildSectionTitle(
+                                'Vitals Summary',
+                                animation: _controller,
+                              ),
+                              GridView.count(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                crossAxisCount: 2,
+                                childAspectRatio: 1.5,
+                                mainAxisSpacing: 1,
+                                crossAxisSpacing: 1,
+                                children: [
+                                  _buildAnimatedVitalCard(
+                                    context,
+                                    title: 'Blood Pressure',
+                                    value: _bpSys != null && _bpDia != null
+                                        ? '${_bpSys!}/${_bpDia!}'
+                                        : '—',
+                                    icon: Icons.monitor_heart_outlined,
+                                    onTap: () => _navigateToVitals(context),
+                                    color: primaryColor,
+                                    delay: 0,
+                                  ),
+                                  _buildAnimatedVitalCard(
+                                    context,
+                                    title: 'Temperature',
+                                    value: _tempC != null
+                                        ? '${_tempC!.toStringAsFixed(1)}°C'
+                                        : '—',
+                                    icon: Icons.thermostat_outlined,
+                                    onTap: () => _navigateToVitals(context),
+                                    color: primaryColor,
+                                    delay: 100,
+                                  ),
+                                  _buildAnimatedVitalCard(
+                                    context,
+                                    title: 'Heart Rate',
+                                    value: _heartRate != null
+                                        ? '${_heartRate!} bpm'
+                                        : '—',
+                                    icon: Icons.favorite_outline,
+                                    onTap: () => _navigateToVitals(context),
+                                    color: primaryColor,
+                                    delay: 200,
+                                  ),
+                                  _buildAnimatedVitalCard(
+                                    context,
+                                    title: 'Respiratory',
+                                    value: _respRate != null
+                                        ? '${_respRate!} rpm'
+                                        : '—',
+                                    icon: Icons.air_outlined,
+                                    onTap: () => _navigateToVitals(context),
+                                    color: primaryColor,
+                                    delay: 300,
+                                  ),
+                                ],
+                              ),
 
-                            const SizedBox(height: 24),
+                              const SizedBox(height: 24),
 
-                            // Mood
-                            _buildSectionTitle(
-                              'How are you feeling today?',
-                              animation: _controller,
-                            ),
-                            SlideTransition(
-                              position: _slideAnimation,
-                              child: _buildMoodSelector(context, primaryColor),
-                            ),
+                              // Mood
+                              _buildSectionTitle(
+                                'How are you feeling today?',
+                                animation: _controller,
+                              ),
+                              SlideTransition(
+                                position: _slideAnimation,
+                                child: _buildMoodSelector(context, primaryColor),
+                              ),
 
-                            const SizedBox(height: 24),
+                              const SizedBox(height: 24),
 
                             _buildSectionTitle(
                               'Health Trackers',
@@ -420,7 +424,8 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                   );
                 },
               ),
-            ),
+            ],
+          ),
     );
   }
 
@@ -527,49 +532,71 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
   // Widgets
   Widget _buildWelcomeHeader(BuildContext context) {
     return PBMCTheme.glassCard(
-      padding: const EdgeInsets.all(16),
+      context: context,
+      padding: const EdgeInsets.all(20),
       margin: EdgeInsets.zero,
+      blur: 20,
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: PBMCTheme.primaryGradient,
+              gradient: LinearGradient(
+                colors: [
+                  PBMCTheme.primaryColor,
+                  PBMCTheme.secondaryColor,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: PBMCTheme.primaryColor.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+                  color: PBMCTheme.primaryColor.withOpacity(0.4),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                  spreadRadius: 2,
                 ),
               ],
             ),
             child: const Icon(
-              Icons.health_and_safety,
+              Icons.health_and_safety_rounded,
               color: Colors.white,
-              size: 24,
+              size: 28,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Hello there!',
+                  'Hello there! 👋',
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
+                    letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  DateFormat('EEEE, MMMM d').format(DateTime.now()),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white.withOpacity(0.8),
-                  ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_rounded,
+                      size: 14,
+                      color: Colors.white.withOpacity(0.8),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      DateFormat('EEEE, MMMM d').format(DateTime.now()),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white.withOpacity(0.9),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -627,58 +654,98 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
     required VoidCallback onTap,
     required Color color,
   }) {
-    return PBMCTheme.modernCard(
-      margin: EdgeInsets.zero,
-      padding: const EdgeInsets.all(16),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [color.withOpacity(0.25), color.withOpacity(0.15)],
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 20, color: color),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+    final hasValue = value != '—';
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                color.withOpacity(0.15),
+                color.withOpacity(0.08),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: color.withOpacity(0.3),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.2),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [color, color.withOpacity(0.7)],
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: color.withOpacity(0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Icon(icon, size: 18, color: Colors.white),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: hasValue ? Colors.white : Colors.white.withOpacity(0.5),
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (hasValue)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: 0.75,
+                    backgroundColor: Colors.white.withOpacity(0.2),
+                    color: Colors.white,
+                    minHeight: 5,
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: 0.7,
-              backgroundColor: color.withOpacity(0.2),
-              color: color,
-              minHeight: 4,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -728,41 +795,72 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
     required VoidCallback onTap,
     required Color color,
   }) {
-    return PBMCTheme.modernCard(
-      margin: EdgeInsets.zero,
-      padding: const EdgeInsets.all(16),
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color.withOpacity(0.25), color.withOpacity(0.15)],
-              ),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                color.withOpacity(0.2),
+                color.withOpacity(0.1),
               ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            child: Icon(icon, size: 30, color: color),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: color.withOpacity(0.4),
+              width: 1.5,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.25),
+                blurRadius: 15,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-        ],
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [color, color.withOpacity(0.8)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.5),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 32, color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: Colors.white,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

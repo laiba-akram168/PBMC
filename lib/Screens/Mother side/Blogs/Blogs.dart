@@ -1,9 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/utils/blog_content.dart';
 
 class BlogApp extends StatelessWidget {
   @override
@@ -97,24 +98,21 @@ final List<BlogPost> kAllPosts = [
     id: '5',
     title: 'Low-Mood After Birth vs. Postpartum Depression',
     summary:
-        'The difference between “baby blues” and PPD, symptoms to watch for, and how to ask for help.',
+        'The difference between â€œbaby bluesâ€ and PPD, symptoms to watch for, and how to ask for help.',
     author: 'Dr. Maria Qureshi (Psychologist)',
     date: DateTime.now().subtract(const Duration(days: 1)),
     category: 'Mental Health',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Baby blues: peaks day 3–5; usually resolves within two weeks.',
+      'Baby blues: peaks day 3â€“5; usually resolves within two weeks.',
       'PPD: persistent low mood, loss of interest, sleep/appetite changes.',
-      'Help works—therapy, support, and sometimes medication.',
+      'Help worksâ€”therapy, support, and sometimes medication.',
     ],
     expertTip:
         'If symptoms last beyond two weeks or include self-harm thoughts, seek professional care immediately.',
-    body:
-        'Mood shifts are common after birth due to hormones, sleep loss, and new routines.\n\n'
-        'Baby blues often resolve quickly, but PPD is more intense and longer lasting, affecting daily life and bonding.\n\n'
-        'Talk to your partner, a trusted friend, or your doctor; early support improves outcomes.',
+    body: BlogContentLibrary.contents['5'] ?? '',
   ),
   BlogPost(
     id: '6',
@@ -124,30 +122,27 @@ final List<BlogPost> kAllPosts = [
     author: 'Lactation Consultant Amina R.',
     date: DateTime.now().subtract(const Duration(days: 2)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Bring baby to breast, not breast to baby.',
       'Deep latch reduces nipple pain and damage.',
-      'Supply follows demand—frequent, effective feeds matter.',
+      'Supply follows demandâ€”frequent, effective feeds matter.',
     ],
     expertTip:
         'Use breast compressions during feeds to keep milk flowing and baby engaged.',
-    body:
-        'A comfortable latch looks like more areola visible above the top lip than below, with wide mouth and flanged lips.\n\n'
-        'If pain persists beyond initial seconds, break the latch gently and try again.\n\n'
-        'Watch diapers and weight gain as objective signs that baby is getting enough.',
+    body: BlogContentLibrary.contents['6'] ?? '',
   ),
   BlogPost(
     id: '7',
     title: 'Bottle-Feeding, Paced Method',
     summary:
-        'Reduce gas and overfeeding by pacing the flow and honoring baby’s cues.',
+        'Reduce gas and overfeeding by pacing the flow and honoring babyâ€™s cues.',
     author: 'Nurse Farah Imran',
     date: DateTime.now().subtract(const Duration(days: 3)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -157,20 +152,17 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip:
         'Use a slow-flow nipple and tilt the bottle just enough to fill the nipple, not gush.',
-    body:
-        'Paced feeding helps babies regulate intake, lowering spit-ups and discomfort.\n\n'
-        'Take brief pauses during the feed to burp and reassess hunger cues.\n\n'
-        'End the feed when baby turns away or loses interest—even if some milk remains.',
+    body: BlogContentLibrary.contents['7'] ?? '',
   ),
   BlogPost(
     id: '8',
-    title: 'Postpartum Bleeding: What’s Normal?',
+    title: 'Postpartum Bleeding: Whatâ€™s Normal?',
     summary:
         'Understanding lochia stages, warning signs, and when to call your doctor.',
     author: 'Dr. Sana Irfan (OB/GYN)',
     date: DateTime.now().subtract(const Duration(days: 4)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -180,33 +172,28 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip:
         'Track pad changes; soaking a pad within an hour repeatedly requires urgent care.',
-    body:
-        'Lochia lasts several weeks and gradually lightens in color and amount.\n\n'
-        'Watch for fever, foul odor, or sudden heavy flow which can indicate complications.\n\n'
-        'Pace your activity; overexertion can cause temporary increases in bleeding.',
+    body: BlogContentLibrary.contents['8'] ?? '',
   ),
   BlogPost(
     id: '9',
-    title: 'Soothing a Fussy Newborn: The 5 S’s',
+    title: 'Soothing a Fussy Newborn: The 5 Sâ€™s',
     summary:
-        'Swaddle, side/stomach hold (for soothing only), shush, swing, and suck—used safely.',
+        'Swaddle, side/stomach hold (for soothing only), shush, swing, and suckâ€”used safely.',
     author: 'Dr. Kamran Siddiqui',
     date: DateTime.now().subtract(const Duration(days: 5)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Recreate womb-like sensations.',
-      'Use rhythmic, small movements—never shake.',
+      'Use rhythmic, small movementsâ€”never shake.',
       'Offer a clean pacifier if appropriate.',
     ],
     expertTip:
         'White noise at nap/bedtime can help; keep volume similar to a soft shower.',
     body:
-        'The 5 S’s calm the nervous system by providing familiar sensory input.\n\n'
-        'Always place baby on the back for sleep, even if side/stomach holding soothed them when awake.\n\n'
-        'Combine soothing techniques and watch for overstimulation cues.',
+        BlogContentLibrary.contents['9'] ?? ''
   ),
   BlogPost(
     id: '10',
@@ -215,7 +202,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Anum Tariq',
     date: DateTime.now().subtract(const Duration(days: 6)),
     category: 'For Mother',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -226,9 +213,7 @@ final List<BlogPost> kAllPosts = [
     expertTip:
         'Exhale as you lift or stand to protect the core and pelvic floor.',
     body:
-        'Recovery starts with awareness: diaphragmatic breathing and light contractions.\n\n'
-        'Posture and bowel habits matter—don’t strain; use a footstool in the bathroom.\n\n'
-        'A women’s health physio can tailor exercises to your delivery and symptoms.',
+        BlogContentLibrary.contents['10'] ?? ''
   ),
   BlogPost(
     id: '11',
@@ -238,20 +223,17 @@ final List<BlogPost> kAllPosts = [
     author: 'Pediatric PT Ayesha Khan',
     date: DateTime.now().subtract(const Duration(days: 7)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Begin day 1 with 1–2 minutes, several times daily.',
+      'Begin day 1 with 1â€“2 minutes, several times daily.',
       'Use your chest/shoulder as an option.',
       'Increase gradually as tolerance grows.',
     ],
     expertTip:
         'Get down on the floor face-to-face; your presence boosts tolerance.',
-    body:
-        'Tummy time prevents flat spots and supports motor milestones.\n\n'
-        'Short, frequent sessions work better than long battles.\n\n'
-        'Stop if baby is very upset and try again later after rest or a feed.',
+    body: BlogContentLibrary.contents['11'] ?? '',
   ),
   BlogPost(
     id: '12',
@@ -260,7 +242,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 8)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -269,11 +251,8 @@ final List<BlogPost> kAllPosts = [
       'Soups and fruit count toward fluids.',
     ],
     expertTip:
-        'Sip every time the baby feeds—pairing habits makes it effortless.',
-    body:
-        'Hydration needs rise during lactation but vary by climate and activity.\n\n'
-        'Use reminders or partner support to build consistency.\n\n'
-        'Check urine color (pale straw is ideal) as a quick hydration gauge.',
+        'Sip every time the baby feedsâ€”pairing habits makes it effortless.',
+    body: BlogContentLibrary.contents['12'] ?? '',
   ),
   BlogPost(
     id: '13',
@@ -283,7 +262,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Sleep Coach Zara J.',
     date: DateTime.now().subtract(const Duration(days: 9)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -292,33 +271,28 @@ final List<BlogPost> kAllPosts = [
       'Avoid sleep positioners and loose bedding.',
     ],
     expertTip: 'Use blackout curtains and a consistent pre-sleep routine cue.',
-    body:
-        'A calm environment reduces overstimulation and helps babies wind down.\n\n'
-        'Follow ABC of sleep: Alone, on their Back, in a Crib.\n\n'
-        'Consider a fan for light air movement and white noise.',
+    body: BlogContentLibrary.contents['13'] ?? '',
   ),
   BlogPost(
     id: '14',
-    title: 'Cesarean Scar Care: Do’s and Don’ts',
+    title: 'Cesarean Scar Care: Doâ€™s and Donâ€™ts',
     summary:
         'Keep it clean, watch for infection, and ask about scar massage timing.',
     author: 'Dr. Ayesha Malik',
     date: DateTime.now().subtract(const Duration(days: 10)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Follow your surgeon’s wound care instructions.',
+      'Follow your surgeonâ€™s wound care instructions.',
       'Watch for redness, heat, or discharge.',
       'Ask about massage only after full closure.',
     ],
     expertTip:
         'Wear high-waisted, breathable fabrics to avoid friction on the incision.',
     body:
-        'Early on, focus on hygiene and dryness; avoid heavy creams until cleared.\n\n'
-        'After healing, gentle scar mobilization may help flexibility and sensation.\n\n'
-        'Persistent pain or numbness deserves a review with your provider.',
+        BlogContentLibrary.contents['14'] ?? '',
   ),
   BlogPost(
     id: '15',
@@ -327,7 +301,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Family Therapist Omar L.',
     date: DateTime.now().subtract(const Duration(days: 11)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -336,11 +310,9 @@ final List<BlogPost> kAllPosts = [
       'Notice mood shifts and check in often.',
     ],
     expertTip:
-        'Create a “support rota” on the fridge so help is visible and shared.',
+        'Create a â€œsupport rotaâ€ on the fridge so help is visible and shared.',
     body:
-        'Recovery is a team effort; practical tasks relieve mental load.\n\n'
-        'Partners can do skin-to-skin, burp baby, and manage laundry.\n\n'
-        'Regular check-ins prevent resentment and keep communication open.',
+        BlogContentLibrary.contents['15'] ?? '',
   ),
   BlogPost(
     id: '16',
@@ -349,19 +321,16 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Hina Akbar',
     date: DateTime.now().subtract(const Duration(days: 12)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Try different holds—every baby is unique.',
+      'Try different holdsâ€”every baby is unique.',
       'Gentle pats or rubs; avoid hard slaps.',
       'If no burp in a minute, continue feed and retry.',
     ],
     expertTip: 'Keep a cloth handy; relax your own shoulders to calm baby.',
-    body:
-        'Gas relief improves comfort and reduces spit-ups.\n\n'
-        'Alternate positions if baby seems uncomfortable or arching.\n\n'
-        'Burp midway through bottles and after nursing sessions.',
+    body: BlogContentLibrary.contents['16'] ?? '',
   ),
   BlogPost(
     id: '17',
@@ -370,7 +339,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Maha S.',
     date: DateTime.now().subtract(const Duration(days: 13)),
     category: 'For Mother',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -379,11 +348,8 @@ final List<BlogPost> kAllPosts = [
       'Progress gradually under guidance if possible.',
     ],
     expertTip:
-        'Use exhale for effort—standing, lifting, or rolling out of bed.',
-    body:
-        'Deep core work supports posture, pelvic floor, and back comfort.\n\n'
-        'Reconnect first; strength returns more safely afterward.\n\n'
-        'If doming or pain occurs, regress and seek assessment.',
+        'Use exhale for effortâ€”standing, lifting, or rolling out of bed.',
+    body: BlogContentLibrary.contents['17'] ?? '',
   ),
   BlogPost(
     id: '18',
@@ -393,7 +359,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Lactation Consultant Mariam K.',
     date: DateTime.now().subtract(const Duration(days: 14)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -403,10 +369,7 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip:
         'If damage persists, check for tongue-tie or positioning issues.',
-    body:
-        'Soreness in the first days can be normal, but cracks signal latch problems.\n\n'
-        'Vary positions to change pressure points.\n\n'
-        'Seek help early to avoid worsening pain and supply issues.',
+    body: BlogContentLibrary.contents['18'] ?? '',
   ),
   BlogPost(
     id: '19',
@@ -415,20 +378,18 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 15)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Measure nipple diameter to choose flange size.',
-      'Pumping shouldn’t hurt—adjust suction first.',
+      'Pumping shouldnâ€™t hurtâ€”adjust suction first.',
       'Consistency beats marathon sessions.',
     ],
     expertTip:
         'Warm compress and gentle massage before sessions improve let-down.',
     body:
-        'A correct flange creates a gentle seal without pulling areola excessively.\n\n'
-        'Build a routine you can keep: shorter, regular sessions yield results.\n\n'
-        'Store milk safely; label by date and use oldest first.',
+        BlogContentLibrary.contents['19'] ?? '',
   ),
   BlogPost(
     id: '20',
@@ -437,20 +398,18 @@ final List<BlogPost> kAllPosts = [
     author: 'Doula Rida Hashmi',
     date: DateTime.now().subtract(const Duration(days: 16)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Tight, In view, Close enough to kiss, Keep chin off chest, Supported back.',
       'Practice over a soft surface first.',
-      'Check baby’s temperature often.',
+      'Check babyâ€™s temperature often.',
     ],
     expertTip:
-        'Use the mirror test: you should see baby’s face and clear airway at a glance.',
+        'Use the mirror test: you should see babyâ€™s face and clear airway at a glance.',
     body:
-        'Babywearing supports bonding and frees hands for daily tasks.\n\n'
-        'Follow manufacturer instructions and adjust for both caregivers.\n\n'
-        'Avoid fabric covering the face; recheck after movement.',
+        BlogContentLibrary.contents['20'] ?? '',
   ),
   BlogPost(
     id: '21',
@@ -459,29 +418,26 @@ final List<BlogPost> kAllPosts = [
     author: 'Pediatric PT Ayesha Khan',
     date: DateTime.now().subtract(const Duration(days: 17)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Gentle movements only—no force.',
+      'Gentle movements onlyâ€”no force.',
       'Try after a small feed or when calm.',
       'Stop if baby resists or cries intensely.',
     ],
     expertTip: 'A warm bath followed by tummy time can help gas move along.',
-    body:
-        'Simple, rhythmic leg motions can mobilize trapped gas.\n\n'
-        'Clockwise tummy circles may soothe the digestive tract.\n\n'
-        'If symptoms persist or worsen, consult your pediatrician.',
+    body: BlogContentLibrary.contents['21'] ?? '',
   ),
   BlogPost(
     id: '22',
     title: 'Early Signs of Mastitis',
     summary:
-        'Breast pain, redness, fever—what to do at home and when to get antibiotics.',
+        'Breast pain, redness, feverâ€”what to do at home and when to get antibiotics.',
     author: 'Dr. Sana Irfan (OB/GYN)',
     date: DateTime.now().subtract(const Duration(days: 18)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -490,11 +446,9 @@ final List<BlogPost> kAllPosts = [
       'Seek care if fever or symptoms escalate.',
     ],
     expertTip:
-        'Feed or pump frequently to clear the affected area; don’t abruptly stop.',
+        'Feed or pump frequently to clear the affected area; donâ€™t abruptly stop.',
     body:
-        'Mastitis often begins with a clogged duct and inflammation.\n\n'
-        'Early measures can prevent full infection.\n\n'
-        'If you develop high fever or worsening pain, contact your provider promptly.',
+        BlogContentLibrary.contents['22'] ?? '',
   ),
   BlogPost(
     id: '23',
@@ -503,41 +457,17 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Laiba R.',
     date: DateTime.now().subtract(const Duration(days: 19)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      '2–3 baths per week are enough for newborns.',
+      '2â€“3 baths per week are enough for newborns.',
       'Keep baths short and warm, not hot.',
       'Use fragrance-free products.',
     ],
     expertTip: 'Prepare everything within reach before undressing baby.',
     body:
-        'Overbathing can dry newborn skin; focus on face, neck, hands, diaper area daily.\n\n'
-        'Until the cord falls off, stick to sponge baths.\n\n'
-        'Pat dry and moisturize with a simple, hypoallergenic lotion.',
-  ),
-  BlogPost(
-    id: '24',
-    title: 'Returning to Exercise: Week 6 and Beyond',
-    summary: 'Clearance, progression, and red flags to pause.',
-    author: 'Coach Madiha Khan',
-    date: DateTime.now().subtract(const Duration(days: 20)),
-    category: 'For Mother',
-    readTime: '7 min',
-    isBookmarked: false,
-    progress: 0.0,
-    keyPoints: const [
-      'Get clearance from your provider.',
-      'Rebuild with low impact first.',
-      'Watch for leaking, bulging, or pain.',
-    ],
-    expertTip:
-        'Use a simple RPE (effort) scale; aim for 4–6/10 in early weeks.',
-    body:
-        'Walking, light resistance, and mobility are good starting points.\n\n'
-        'Core and pelvic floor rehab underpin heavier training.\n\n'
-        'If symptoms appear, back off and consult a women’s health physio.',
+        BlogContentLibrary.contents['23'] ?? '',
   ),
   BlogPost(
     id: '25',
@@ -546,7 +476,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 21)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -559,7 +489,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Vitamin D supports bone development and immunity.\n\n'
         'Dosages vary by region and pediatric guidance.\n\n'
-        'If in doubt, ask your baby’s doctor for the current recommendation.',
+        'If in doubt, ask your babyâ€™s doctor for the current recommendation.',
   ),
   BlogPost(
     id: '26',
@@ -568,7 +498,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Family Therapist Omar L.',
     date: DateTime.now().subtract(const Duration(days: 22)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -579,9 +509,9 @@ final List<BlogPost> kAllPosts = [
     expertTip:
         'Post a friendly sign on the door with nap times and a hand-washing reminder.',
     body:
-        'Supportive visitors are a gift—structure keeps them helpful.\n\n'
+        'Supportive visitors are a giftâ€”structure keeps them helpful.\n\n'
         'Protect feeding and nap slots to reduce stress.\n\n'
-        'It’s okay to say “not today, we’re resting.”',
+        'Itâ€™s okay to say â€œnot today, weâ€™re resting.â€',
   ),
   BlogPost(
     id: '27',
@@ -590,17 +520,17 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Kamran Siddiqui',
     date: DateTime.now().subtract(const Duration(days: 23)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Colic meets the “rule of threes.”',
+      'Colic meets the â€œrule of threes.â€',
       'Check hunger, diaper, temperature, and comfort first.',
       'Persistent, inconsolable crying deserves evaluation.',
     ],
     expertTip: 'Keep a crying diary to spot patterns and triggers.',
     body:
-        'Crying peaks around 6–8 weeks and then improves.\n\n'
+        'Crying peaks around 6â€“8 weeks and then improves.\n\n'
         'If the cry is high-pitched or baby seems unwell, call your pediatrician.\n\n'
         'Soothing strategies plus parent breaks help everyone cope.',
   ),
@@ -611,17 +541,17 @@ final List<BlogPost> kAllPosts = [
     author: 'Doula Rida Hashmi',
     date: DateTime.now().subtract(const Duration(days: 24)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Batch snacks you can eat one-handed.',
       'Set up diaper + feeding caddies on each floor.',
-      'One “must-do” per day keeps pressure low.',
+      'One â€œmust-doâ€ per day keeps pressure low.',
     ],
     expertTip: 'Put a phone charger and water bottle at every nursing spot.',
     body:
-        'The first week is an adjustment—keep routines light and flexible.\n\n'
+        'The first week is an adjustmentâ€”keep routines light and flexible.\n\n'
         'Visitors can rotate chores; make a list they can pick from.\n\n'
         'Prioritize sleep and bonding over house perfection.',
   ),
@@ -632,7 +562,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Laiba R.',
     date: DateTime.now().subtract(const Duration(days: 25)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -641,7 +571,7 @@ final List<BlogPost> kAllPosts = [
       'Always place baby on back to sleep.',
     ],
     expertTip:
-        'Try a transitional sleep sack when it’s time to wean the swaddle.',
+        'Try a transitional sleep sack when itâ€™s time to wean the swaddle.',
     body:
         'Swaddling soothes startle reflex but must allow hip movement.\n\n'
         'As soon as baby shows roll attempts, discontinue.\n\n'
@@ -655,7 +585,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 26)),
     category: 'Nutrition',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -676,7 +606,7 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 27)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -685,11 +615,11 @@ final List<BlogPost> kAllPosts = [
       'Plan easy dinners and cozy setup.',
     ],
     expertTip:
-        'Create a “cluster kit” with snacks, water, phone, and burp cloths.',
+        'Create a â€œcluster kitâ€ with snacks, water, phone, and burp cloths.',
     body:
         'Babies often feed more in the evening to tank up for night.\n\n'
-        'It can be tiring—tag team with your partner for morale.\n\n'
-        'As supply and baby’s stomach grow, sessions will space out.',
+        'It can be tiringâ€”tag team with your partner for morale.\n\n'
+        'As supply and babyâ€™s stomach grow, sessions will space out.',
   ),
   BlogPost(
     id: '32',
@@ -698,7 +628,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 28)),
     category: 'For Baby',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -719,13 +649,13 @@ final List<BlogPost> kAllPosts = [
     author: 'Midwife Shazia I.',
     date: DateTime.now().subtract(const Duration(days: 29)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Use a peri bottle after bathroom trips.',
       'Cold packs reduce swelling in early days.',
-      'Pat dry—don’t rub.',
+      'Pat dryâ€”donâ€™t rub.',
     ],
     expertTip:
         'Add a little salt to warm sitz baths for comfort (if approved by your provider).',
@@ -741,7 +671,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Sleep Coach Zara J.',
     date: DateTime.now().subtract(const Duration(days: 30)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -763,7 +693,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Anum Tariq',
     date: DateTime.now().subtract(const Duration(days: 31)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -773,7 +703,7 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip: 'Set a gentle reminder to stand and stretch every other feed.',
     body:
-        'Hours of feeding add up—good posture saves your back.\n\n'
+        'Hours of feeding add upâ€”good posture saves your back.\n\n'
         'Use cushions and arm support; keep water within reach.\n\n'
         'Short mobility breaks prevent stiffness and neck pain.',
   ),
@@ -784,7 +714,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 32)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -806,7 +736,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 33)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -818,7 +748,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'A small portion of caffeine passes into breastmilk.\n\n'
         'Most babies tolerate moderate intake well.\n\n'
-        'Adjust timing or amount based on your baby’s response.',
+        'Adjust timing or amount based on your babyâ€™s response.',
   ),
   BlogPost(
     id: '38',
@@ -827,7 +757,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Farah Imran',
     date: DateTime.now().subtract(const Duration(days: 34)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -848,7 +778,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Hina Akbar',
     date: DateTime.now().subtract(const Duration(days: 35)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -869,7 +799,7 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 36)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -878,7 +808,7 @@ final List<BlogPost> kAllPosts = [
       'Never refreeze thawed milk.',
     ],
     expertTip:
-        'Store in small portions (60–90 ml) to reduce waste after warming.',
+        'Store in small portions (60â€“90 ml) to reduce waste after warming.',
     body:
         'Safe storage preserves nutrients and reduces bacterial growth.\n\n'
         'Use oldest milk first and discard leftovers after a feed.\n\n'
@@ -891,7 +821,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Lactation Consultant Amina R.',
     date: DateTime.now().subtract(const Duration(days: 37)),
     category: 'Nutrition',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -912,7 +842,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 38)),
     category: 'Nutrition',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -934,7 +864,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Maha S.',
     date: DateTime.now().subtract(const Duration(days: 39)),
     category: 'For Mother',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -951,12 +881,12 @@ final List<BlogPost> kAllPosts = [
   ),
   BlogPost(
     id: '44',
-    title: 'Baby Poop Colors: What’s Normal',
-    summary: 'From meconium to mustard to green—when to call the doc.',
+    title: 'Baby Poop Colors: Whatâ€™s Normal',
+    summary: 'From meconium to mustard to greenâ€”when to call the doc.',
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 40)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -967,7 +897,7 @@ final List<BlogPost> kAllPosts = [
     expertTip: 'Track changes along with feeding patterns to spot trends.',
     body:
         'Poop evolves quickly in the first weeks.\n\n'
-        'Color alone rarely indicates trouble—behavior and feeding matter too.\n\n'
+        'Color alone rarely indicates troubleâ€”behavior and feeding matter too.\n\n'
         'Call your pediatrician for concerning colors or dehydration signs.',
   ),
   BlogPost(
@@ -977,11 +907,11 @@ final List<BlogPost> kAllPosts = [
     author: 'Dermatologist Dr. Nida F.',
     date: DateTime.now().subtract(const Duration(days: 41)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
-      'Shedding peaks around 3–4 months postpartum.',
+      'Shedding peaks around 3â€“4 months postpartum.',
       'Choose gentle styling; avoid tight hairstyles.',
       'Nutrition and stress management help.',
     ],
@@ -999,7 +929,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Doula Rida Hashmi',
     date: DateTime.now().subtract(const Duration(days: 42)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1010,7 +940,7 @@ final List<BlogPost> kAllPosts = [
     expertTip: 'Use a blanket over both of you to keep warm and cozy.',
     body:
         'Start in the first hour and continue daily if possible.\n\n'
-        'It’s calming for babies and grounding for parents.\n\n'
+        'Itâ€™s calming for babies and grounding for parents.\n\n'
         'Skin-to-skin is helpful even after NICU discharges.',
   ),
   BlogPost(
@@ -1021,7 +951,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Sleep Coach Zara J.',
     date: DateTime.now().subtract(const Duration(days: 43)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1043,7 +973,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Maria Qureshi (Psychologist)',
     date: DateTime.now().subtract(const Duration(days: 44)),
     category: 'Mental Health',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1065,7 +995,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 45)),
     category: 'Nutrition',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1086,7 +1016,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Laiba R.',
     date: DateTime.now().subtract(const Duration(days: 46)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1099,7 +1029,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Reading cues reduces crying and makes feeds smoother.\n\n'
         'Overtired babies feed poorly and sleep worse.\n\n'
-        'A consistent flow—feed, play, sleep—can help some families.',
+        'A consistent flowâ€”feed, play, sleepâ€”can help some families.',
   ),
   BlogPost(
     id: '51',
@@ -1108,7 +1038,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Safety Tech Rehan P.',
     date: DateTime.now().subtract(const Duration(days: 47)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1117,7 +1047,7 @@ final List<BlogPost> kAllPosts = [
       'Rear-facing as long as possible.',
     ],
     expertTip:
-        'Do the pinch test: straps snug so you can’t pinch webbing at the shoulder.',
+        'Do the pinch test: straps snug so you canâ€™t pinch webbing at the shoulder.',
     body:
         'Install base tightly with minimal seat movement.\n\n'
         'Use rolled towels per manual to achieve correct recline angle.\n\n'
@@ -1130,7 +1060,7 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 48)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1142,17 +1072,17 @@ final List<BlogPost> kAllPosts = [
         'Olive oil on the nipple between feeds can keep the pore pliable.',
     body:
         'Blebs are painful white spots on the nipple surface.\n\n'
-        'Address the cause—shallow latch, pump friction, or pressure.\n\n'
+        'Address the causeâ€”shallow latch, pump friction, or pressure.\n\n'
         'If recurrent, consult a lactation professional.',
   ),
   BlogPost(
     id: '53',
-    title: 'Baby’s First Milestones: 0–3 Months',
+    title: 'Babyâ€™s First Milestones: 0â€“3 Months',
     summary: 'What to expect and when to encourage play.',
     author: 'Pediatric PT Ayesha Khan',
     date: DateTime.now().subtract(const Duration(days: 49)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1160,7 +1090,7 @@ final List<BlogPost> kAllPosts = [
       'Smiles and coos are social wins.',
       'Every baby has their pace.',
     ],
-    expertTip: 'Narrate your day—language input starts from birth.',
+    expertTip: 'Narrate your dayâ€”language input starts from birth.',
     body:
         'Milestones are ranges, not deadlines.\n\n'
         'Offer age-appropriate play for short bursts.\n\n'
@@ -1173,7 +1103,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Sana Irfan (OB/GYN)',
     date: DateTime.now().subtract(const Duration(days: 50)),
     category: 'For Mother',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1182,10 +1112,10 @@ final List<BlogPost> kAllPosts = [
       'Trust your instincts.',
     ],
     expertTip:
-        'Keep a one-page “when to call” list on the fridge for quick reference.',
+        'Keep a one-page â€œwhen to callâ€ list on the fridge for quick reference.',
     body:
         'Clear guidance reduces anxiety and delays.\n\n'
-        'Err on the side of caution—clinics expect newborn questions.\n\n'
+        'Err on the side of cautionâ€”clinics expect newborn questions.\n\n'
         'If something feels off, it\'s worth a call.',
   ),
   BlogPost(
@@ -1195,7 +1125,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 51)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1217,13 +1147,13 @@ final List<BlogPost> kAllPosts = [
     author: 'Lactation Consultant Amina R.',
     date: DateTime.now().subtract(const Duration(days: 52)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Practice at home with a nursing cover or dupatta.',
       'Choose comfortable, accessible clothing.',
-      'Know your rights—breastfeeding is legally protected.',
+      'Know your rightsâ€”breastfeeding is legally protected.',
     ],
     expertTip: 'Scout out nursing-friendly spaces when planning outings.',
     body:
@@ -1238,7 +1168,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 53)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1247,7 +1177,7 @@ final List<BlogPost> kAllPosts = [
       'Growth spurts typically last 2-3 days.',
     ],
     expertTip:
-        'Increase feeding frequency to boost supply—your body will adjust.',
+        'Increase feeding frequency to boost supplyâ€”your body will adjust.',
     body:
         'Growth spurts are temporary periods of rapid development.\n\n'
         'Extra feeding helps baby grow and signals your body to make more milk.\n\n'
@@ -1260,7 +1190,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Coach Madiha Khan',
     date: DateTime.now().subtract(const Duration(days: 54)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1272,7 +1202,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Walking is one of the safest early postpartum exercises.\n\n'
         'Fresh air and gentle movement boost mood and circulation.\n\n'
-        'Build up slowly—you\'re recovering, not training for a marathon.',
+        'Build up slowlyâ€”you\'re recovering, not training for a marathon.',
   ),
   BlogPost(
     id: '59',
@@ -1281,7 +1211,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Farah Imran',
     date: DateTime.now().subtract(const Duration(days: 55)),
     category: 'For Baby',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1303,7 +1233,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Anum Tariq',
     date: DateTime.now().subtract(const Duration(days: 56)),
     category: 'For Baby',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1324,7 +1254,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Sana Irfan (OB/GYN)',
     date: DateTime.now().subtract(const Duration(days: 57)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1346,7 +1276,7 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 58)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1358,7 +1288,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Pacifiers can soothe and may reduce SIDS risk during sleep.\n\n'
         'Introduce after breastfeeding is well established.\n\n'
-        'Don\'t force it—some babies simply prefer not to use one.',
+        'Don\'t force itâ€”some babies simply prefer not to use one.',
   ),
   BlogPost(
     id: '63',
@@ -1367,7 +1297,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Doula Rida Hashmi',
     date: DateTime.now().subtract(const Duration(days: 59)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1375,11 +1305,11 @@ final List<BlogPost> kAllPosts = [
       'Eye contact and soft talking build connection.',
       'Respond to cues to build trust and security.',
     ],
-    expertTip: 'Narrate your activities—your voice is comforting to baby.',
+    expertTip: 'Narrate your activitiesâ€”your voice is comforting to baby.',
     body:
         'Bonding happens through small, consistent interactions.\n\n'
         'Holding, rocking, singing, and responding all strengthen attachment.\n\n'
-        'Don\'t worry if it doesn\'t feel instant—relationships grow over time.',
+        'Don\'t worry if it doesn\'t feel instantâ€”relationships grow over time.',
   ),
   BlogPost(
     id: '64',
@@ -1388,7 +1318,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Midwife Shazia I.',
     date: DateTime.now().subtract(const Duration(days: 60)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1410,7 +1340,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 61)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1432,7 +1362,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dermatologist Dr. Nida F.',
     date: DateTime.now().subtract(const Duration(days: 62)),
     category: 'For Mother',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1454,7 +1384,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Sleep Coach Zara J.',
     date: DateTime.now().subtract(const Duration(days: 63)),
     category: 'For Baby',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1465,7 +1395,7 @@ final List<BlogPost> kAllPosts = [
     expertTip:
         'Create consistent sleep associations like white noise or swaddling.',
     body:
-        'Baby sleep is different from adult sleep—more REM, shorter cycles.\n\n'
+        'Baby sleep is different from adult sleepâ€”more REM, shorter cycles.\n\n'
         'Waking is normal and necessary for feeding and development.\n\n'
         'Sleep patterns consolidate gradually over the first year.',
   ),
@@ -1476,7 +1406,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Midwife Shazia I.',
     date: DateTime.now().subtract(const Duration(days: 64)),
     category: 'For Mother',
-    readTime: '4 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1497,7 +1427,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Nurse Hina Akbar',
     date: DateTime.now().subtract(const Duration(days: 65)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1509,7 +1439,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Newborns are portable but need frequent care stops.\n\n'
         'Stick to your routine as much as possible for comfort.\n\n'
-        'Be flexible—trips may take longer with a baby in tow.',
+        'Be flexibleâ€”trips may take longer with a baby in tow.',
   ),
   BlogPost(
     id: '70',
@@ -1518,7 +1448,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 66)),
     category: 'For Baby',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1530,7 +1460,7 @@ final List<BlogPost> kAllPosts = [
         'Avoid harsh soaps and lotions; gentle water cleansing is enough.',
     body:
         'Newborn skin is sensitive and hormonal changes cause temporary rashes.\n\n'
-        'Don\'t pick or scrub—let skin mature naturally.\n\n'
+        'Don\'t pick or scrubâ€”let skin mature naturally.\n\n'
         'See a doctor if rash spreads, oozes, or baby has fever.',
   ),
   BlogPost(
@@ -1548,7 +1478,7 @@ final List<BlogPost> kAllPosts = [
       'Night sessions are important for prolactin.',
       'Power pumping can boost supply.',
     ],
-    expertTip: 'Hands-on pumping—massage during sessions increases output.',
+    expertTip: 'Hands-on pumpingâ€”massage during sessions increases output.',
     body:
         'Exclusive pumping requires dedication but is absolutely doable.\n\n'
         'Maintain a regular schedule and track output to ensure adequate supply.\n\n'
@@ -1561,7 +1491,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 68)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1582,12 +1512,12 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 69)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Ajwain water may help with gas (check with pediatrician).',
-      'Traditional kohl can contain lead—use safe alternatives.',
+      'Traditional kohl can contain leadâ€”use safe alternatives.',
       'Not all home remedies are evidence-based.',
     ],
     expertTip:
@@ -1604,13 +1534,13 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Maha S.',
     date: DateTime.now().subtract(const Duration(days: 70)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Binding provides support but doesn\'t "shrink" organs.',
       'Can help with posture and back pain.',
-      'Don\'t bind too tightly—allow breathing and movement.',
+      'Don\'t bind too tightlyâ€”allow breathing and movement.',
     ],
     expertTip: 'Use for short periods during activity, not 24/7.',
     body:
@@ -1625,7 +1555,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Pediatric PT Ayesha Khan',
     date: DateTime.now().subtract(const Duration(days: 71)),
     category: 'For Baby',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1636,7 +1566,7 @@ final List<BlogPost> kAllPosts = [
     expertTip: 'Provide floor time and safe toys to encourage exploration.',
     body:
         'This period shows rapid motor and social development.\n\n'
-        'Every baby moves at their own pace—ranges are wide.\n\n'
+        'Every baby moves at their own paceâ€”ranges are wide.\n\n'
         'Talk to your pediatrician if you notice regression or lack of progress.',
   ),
   BlogPost(
@@ -1646,7 +1576,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Family Therapist Omar L.',
     date: DateTime.now().subtract(const Duration(days: 72)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1655,7 +1585,7 @@ final List<BlogPost> kAllPosts = [
       'Maintain one-on-one time with older children.',
     ],
     expertTip:
-        'Frame it positively—they have a special role as big brother/sister.',
+        'Frame it positivelyâ€”they have a special role as big brother/sister.',
     body:
         'Regression and jealousy are normal responses to a new sibling.\n\n'
         'Validate feelings while setting gentle boundaries.\n\n'
@@ -1668,18 +1598,18 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Sana Irfan (OB/GYN)',
     date: DateTime.now().subtract(const Duration(days: 73)),
     category: 'For Mother',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
       'Wait until cleared by your provider (usually 6 weeks).',
       'Communicate openly with your partner about readiness.',
-      'Use lubrication—dryness is common while breastfeeding.',
+      'Use lubricationâ€”dryness is common while breastfeeding.',
     ],
     expertTip: 'Take it slow and prioritize emotional connection first.',
     body:
         'Physical recovery and hormonal shifts affect desire and comfort.\n\n'
-        'There\'s no rush—focus on healing and communication.\n\n'
+        'There\'s no rushâ€”focus on healing and communication.\n\n'
         'Discuss contraception before resuming intimacy.',
   ),
   BlogPost(
@@ -1689,7 +1619,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Lactation Consultant Amina R.',
     date: DateTime.now().subtract(const Duration(days: 74)),
     category: 'Nutrition',
-    readTime: '5 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1700,7 +1630,7 @@ final List<BlogPost> kAllPosts = [
     expertTip: 'Drink alongside regular water intake, not as a replacement.',
     body:
         'Galactagogue teas may support milk production when combined with frequent feeding.\n\n'
-        'Some herbs have contraindications—check with your provider.\n\n'
+        'Some herbs have contraindicationsâ€”check with your provider.\n\n'
         'Hydration and adequate calories are just as important as herbs.',
   ),
   BlogPost(
@@ -1710,7 +1640,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Safety Tech Rehan P.',
     date: DateTime.now().subtract(const Duration(days: 75)),
     category: 'For Baby',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1720,7 +1650,7 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip: 'Get down to baby\'s eye level to spot hazards.',
     body:
-        'Start baby-proofing early—babies become mobile faster than expected.\n\n'
+        'Start baby-proofing earlyâ€”babies become mobile faster than expected.\n\n'
         'Focus on high-risk areas: kitchen, bathroom, stairs.\n\n'
         'Revisit safety as baby grows and reaches new milestones.',
   ),
@@ -1731,7 +1661,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Physio Anum Tariq',
     date: DateTime.now().subtract(const Duration(days: 76)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1752,7 +1682,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dermatologist Dr. Nida F.',
     date: DateTime.now().subtract(const Duration(days: 77)),
     category: 'For Baby',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1764,7 +1694,7 @@ final List<BlogPost> kAllPosts = [
     body:
         'Eczema appears as red, itchy patches, often on cheeks and joints.\n\n'
         'Identify and avoid triggers like harsh soaps or certain fabrics.\n\n'
-        'Severe cases may need prescription creams—consult your pediatrician.',
+        'Severe cases may need prescription creamsâ€”consult your pediatrician.',
   ),
   BlogPost(
     id: '82',
@@ -1773,7 +1703,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Doula Rida Hashmi',
     date: DateTime.now().subtract(const Duration(days: 78)),
     category: 'For Mother',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1783,7 +1713,7 @@ final List<BlogPost> kAllPosts = [
     ],
     expertTip: 'Create a meal train or task list for visitors to sign up.',
     body:
-        'Postpartum support is essential—don\'t try to do it alone.\n\n'
+        'Postpartum support is essentialâ€”don\'t try to do it alone.\n\n'
         'Connect with other new moms for shared experiences and advice.\n\n'
         'Professional support (lactation, therapy) is just as valuable.',
   ),
@@ -1794,7 +1724,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dr. Bilal Shah (Peds)',
     date: DateTime.now().subtract(const Duration(days: 79)),
     category: 'For Baby',
-    readTime: '6 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1815,7 +1745,7 @@ final List<BlogPost> kAllPosts = [
     author: 'Dietitian Hiba Shah',
     date: DateTime.now().subtract(const Duration(days: 80)),
     category: 'Nutrition',
-    readTime: '8 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1836,7 +1766,7 @@ final List<BlogPost> kAllPosts = [
     author: 'IBCLC Noor Fatima',
     date: DateTime.now().subtract(const Duration(days: 81)),
     category: 'Nutrition',
-    readTime: '7 min',
+    readTime: '20 min',
     isBookmarked: false,
     progress: 0.0,
     keyPoints: const [
@@ -1847,11 +1777,13 @@ final List<BlogPost> kAllPosts = [
     expertTip:
         'If feeding is painful despite positioning help, ask about tongue tie.',
     body:
-        'Not all tongue ties need treatment—function matters more than appearance.\n\n'
+        'Not all tongue ties need treatmentâ€”function matters more than appearance.\n\n'
         'A frenotomy is a simple procedure if feeding is significantly affected.\n\n'
         'Work with feeding specialists to optimize latch regardless of tie.',
   ),
 ];
+
+
 BlogPost? _byId(String id) {
   try {
     return kAllPosts.firstWhere((p) => p.id == id);
@@ -3091,7 +3023,7 @@ class _BlogDetailScreenState extends State<BlogDetailScreen> {
                                         ),
                                         SizedBox(width: 4.w),
                                         Text(
-                                          '${post.readTime} • ${DateFormat('MMM d, yyyy').format(post.date)}',
+                                          '${post.readTime} â€¢ ${DateFormat('MMM d, yyyy').format(post.date)}',
                                           style: TextStyle(
                                             color: PBMCTheme.textSecondary,
                                             fontSize: 12.sp,
@@ -4003,7 +3935,7 @@ class _BlogPostCardState extends State<BlogPostCard>
                     ),
                     SizedBox(width: 4.w),
                     Text(
-                      '${widget.post.readTime} • ${DateFormat('MMM d').format(widget.post.date)}',
+                      '${widget.post.readTime} â€¢ ${DateFormat('MMM d').format(widget.post.date)}',
                       style: TextStyle(
                         color: PBMCTheme.textSecondary,
                         fontSize: 12.sp,
@@ -4080,3 +4012,5 @@ class BlogPost {
     );
   }
 }
+
+

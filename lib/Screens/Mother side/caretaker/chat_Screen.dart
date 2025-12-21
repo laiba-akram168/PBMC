@@ -148,8 +148,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     message['time'],
                     style: TextStyle(
                       color: isMe
-                          ? Colors.white.withOpacity(0.7)
-                          : Colors.white.withOpacity(0.5),
+                          ? Colors.white.withValues(alpha: 0.7)
+                          : Colors.white.withValues(alpha: 0.5),
                       fontSize: 10.sp,
                     ),
                   ),
@@ -177,13 +177,13 @@ class _ChatScreenState extends State<ChatScreen> {
             value: 0.3,
             onChanged: (value) {},
             activeColor: Colors.white,
-            inactiveColor: Colors.white.withOpacity(0.3),
+            inactiveColor: Colors.white.withValues(alpha: 0.3),
           ),
         ),
         Text(
           '1:25',
           style: TextStyle(
-            color: Colors.white.withOpacity(0.7),
+            color: Colors.white.withValues(alpha: 0.7),
             fontSize: 12.sp,
           ),
         ),
@@ -213,7 +213,7 @@ class _ChatScreenState extends State<ChatScreen> {
               decoration: InputDecoration(
                 hintText: 'Type a message...',
                 hintStyle: TextStyle(
-                    color: Colors.white.withOpacity(0.5), fontSize: 14.sp),
+                    color: Colors.white.withValues(alpha: 0.5), fontSize: 14.sp),
                 filled: true,
                 fillColor: PBMCTheme.primaryColor,
                 border: OutlineInputBorder(

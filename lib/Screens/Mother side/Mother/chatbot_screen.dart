@@ -437,301 +437,319 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.scaffoldBackground,
+      backgroundColor: Colors.white,
       extendBodyBehindAppBar: true,
       resizeToAvoidBottomInset: true, // <-- ensures space for keyboard
-      body: SizedBox.expand(
-        child: PBMCTheme.buildBackground(
-          withDecorations: true,
-          withSafeArea: false,
-          child: Column(
-            children: [
-              // Custom App Bar with Animation
-              SafeArea(
-                bottom: false,
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SlideTransition(
-                    position:
-                        Tween<Offset>(
-                          begin: const Offset(0, -1),
-                          end: Offset.zero,
-                        ).animate(
-                          CurvedAnimation(
-                            parent: _animationController,
-                            curve: Curves.easeOutCubic,
-                          ),
-                        ),
-                    child: Container(
-                      margin: EdgeInsets.all(16.w),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16.w,
-                        vertical: 14.h,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: PBMCTheme.cardGradient,
-                        borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(
-                          color: PBMCTheme.primaryLight.withValues(alpha: 0.3),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: PBMCTheme.primaryColor.withValues(
-                              alpha: 0.2,
+      body: Stack(
+        children: [
+          // Mother Side Gradient Background
+          Container(
+            decoration: const BoxDecoration(
+              gradient: PBMCTheme.motherSideGradient,
+            ),
+          ),
+          // Content
+          SizedBox.expand(
+            child: Column(
+              children: [
+                // Custom App Bar with Animation
+                SafeArea(
+                  bottom: false,
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position:
+                          Tween<Offset>(
+                            begin: const Offset(0, -1),
+                            end: Offset.zero,
+                          ).animate(
+                            CurvedAnimation(
+                              parent: _animationController,
+                              curve: Curves.easeOutCubic,
                             ),
-                            blurRadius: 15,
-                            offset: const Offset(0, 5),
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Container(
+                      child: Container(
+                        margin: EdgeInsets.all(16.w),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 14.h,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFFD389FE), Color(0xFFB560E0)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(
+                            color: Color(0xFFD389FE).withOpacity(0.3),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0xFFD389FE).withOpacity(0.2),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                padding: EdgeInsets.all(10.w),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Color(0xFFD389FE).withOpacity(0.2),
+                                      Color(0xFF9D5FB8).withOpacity(0.1),
+                                    ],
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 18.sp,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Container(
                               padding: EdgeInsets.all(10.w),
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    PBMCTheme.primaryColor.withValues(
-                                      alpha: 0.2,
-                                    ),
-                                    PBMCTheme.primaryDark.withValues(
-                                      alpha: 0.1,
-                                    ),
+                                    Color(0xFFD389FE),
+                                    Color(0xFF9D5FB8),
                                   ],
                                 ),
                                 shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: PBMCTheme.primaryColor.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
                               ),
                               child: Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 18.sp,
-                                color: PBMCTheme.primaryLight,
+                                Icons.psychology_rounded,
+                                color: PBMCTheme.textPrimary,
+                                size: 22.sp,
                               ),
                             ),
-                          ),
-                          SizedBox(width: 12.w),
-                          Container(
-                            padding: EdgeInsets.all(10.w),
-                            decoration: BoxDecoration(
-                              gradient: PBMCTheme.primaryGradient,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: PBMCTheme.primaryColor.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.psychology_rounded,
-                              color: PBMCTheme.textPrimary,
-                              size: 22.sp,
-                            ),
-                          ),
-                          SizedBox(width: 12.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "PPD Support Chat",
-                                  style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.bold,
-                                    color: PBMCTheme.textPrimary,
-                                  ),
-                                ),
-                                SizedBox(height: 2.h),
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 8.w,
-                                      height: 8.w,
-                                      decoration: BoxDecoration(
-                                        color: PBMCTheme.successColor,
-                                        shape: BoxShape.circle,
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: PBMCTheme.successColor
-                                                .withValues(alpha: 0.5),
-                                            blurRadius: 4,
-                                            spreadRadius: 1,
-                                          ),
-                                        ],
-                                      ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    "PPD Support Chat",
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.bold,
+                                      color: PBMCTheme.textPrimary,
                                     ),
-                                    SizedBox(width: 6.w),
-                                    Text(
-                                      "Online & Ready to Help",
-                                      style: TextStyle(
-                                        fontSize: 12.sp,
-                                        color: PBMCTheme.textSecondary,
+                                  ),
+                                  SizedBox(height: 2.h),
+                                  Row(
+                                    children: [
+                                      Container(
+                                        width: 8.w,
+                                        height: 8.w,
+                                        decoration: BoxDecoration(
+                                          color: PBMCTheme.successColor,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: PBMCTheme.successColor
+                                                  .withValues(alpha: 0.5),
+                                              blurRadius: 4,
+                                              spreadRadius: 1,
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => _showEmergencyHelp(context),
-                            child: Container(
-                              padding: EdgeInsets.all(10.w),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    PBMCTheme.errorColor.withValues(alpha: 0.2),
-                                    PBMCTheme.errorColor.withValues(alpha: 0.1),
-                                  ],
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.emergency_rounded,
-                                size: 20.sp,
-                                color: PBMCTheme.errorColor,
+                                      SizedBox(width: 6.w),
+                                      Text(
+                                        "Online & Ready to Help",
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          color: PBMCTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                            GestureDetector(
+                              onTap: () => _showEmergencyHelp(context),
+                              child: Container(
+                                padding: EdgeInsets.all(10.w),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      PBMCTheme.errorColor.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                      PBMCTheme.errorColor.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                    ],
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.emergency_rounded,
+                                  size: 20.sp,
+                                  color: PBMCTheme.errorColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              // Messages + typing + input
-              Expanded(
-                child: Column(
-                  children: [
-                    // Messages
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _scrollController,
-                        padding: EdgeInsets.fromLTRB(
-                          16.w,
-                          16.h,
-                          16.w,
-                          16.h + 72.h, // <-- reserve space for input bar
-                        ),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final msg = _messages[index];
-                          final isBot = msg['isBot'] as bool;
-                          final timestamp = msg['timestamp'] as DateTime?;
+                // Messages + typing + input
+                Expanded(
+                  child: Column(
+                    children: [
+                      // Messages
+                      Expanded(
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          padding: EdgeInsets.fromLTRB(
+                            16.w,
+                            16.h,
+                            16.w,
+                            16.h + 72.h, // <-- reserve space for input bar
+                          ),
+                          itemCount: _messages.length,
+                          itemBuilder: (context, index) {
+                            final msg = _messages[index];
+                            final isBot = msg['isBot'] as bool;
+                            final timestamp = msg['timestamp'] as DateTime?;
 
-                          return TweenAnimationBuilder<double>(
-                            duration: Duration(
-                              milliseconds: 400 + (index * 50),
-                            ),
-                            tween: Tween(begin: 0.0, end: 1.0),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, value, child) {
-                              return Transform.translate(
-                                offset: Offset(
-                                  isBot ? -30 * (1 - value) : 30 * (1 - value),
-                                  0,
-                                ),
-                                child: Opacity(opacity: value, child: child),
-                              );
-                            },
-                            child: Align(
-                              alignment: isBot
-                                  ? Alignment.centerLeft
-                                  : Alignment.centerRight,
-                              child: Column(
-                                crossAxisAlignment: isBot
-                                    ? CrossAxisAlignment.start
-                                    : CrossAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    margin: EdgeInsets.symmetric(vertical: 6.h),
-                                    constraints: BoxConstraints(
-                                      maxWidth:
-                                          MediaQuery.of(context).size.width *
-                                          0.75,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 16.w,
-                                      vertical: 12.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: isBot
-                                          ? PBMCTheme.cardGradient
-                                          : PBMCTheme.primaryGradient,
-                                      borderRadius: BorderRadius.only(
-                                        topLeft: Radius.circular(20.r),
-                                        topRight: Radius.circular(20.r),
-                                        bottomLeft: Radius.circular(
-                                          isBot ? 4.r : 20.r,
-                                        ),
-                                        bottomRight: Radius.circular(
-                                          isBot ? 20.r : 4.r,
-                                        ),
-                                      ),
-                                      border: Border.all(
-                                        color: PBMCTheme.primaryLight
-                                            .withValues(alpha: 0.4),
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: PBMCTheme.primaryColor
-                                              .withValues(alpha: 0.12),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Text(
-                                      msg['text'],
-                                      style: TextStyle(
-                                        fontSize: 15.sp,
-                                        color: PBMCTheme.textPrimary,
-                                        height: 1.4,
-                                      ),
-                                    ),
+                            return TweenAnimationBuilder<double>(
+                              duration: Duration(
+                                milliseconds: 400 + (index * 50),
+                              ),
+                              tween: Tween(begin: 0.0, end: 1.0),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, child) {
+                                return Transform.translate(
+                                  offset: Offset(
+                                    isBot
+                                        ? -30 * (1 - value)
+                                        : 30 * (1 - value),
+                                    0,
                                   ),
-                                  if (timestamp != null)
-                                    Padding(
+                                  child: Opacity(opacity: value, child: child),
+                                );
+                              },
+                              child: Align(
+                                alignment: isBot
+                                    ? Alignment.centerLeft
+                                    : Alignment.centerRight,
+                                child: Column(
+                                  crossAxisAlignment: isBot
+                                      ? CrossAxisAlignment.start
+                                      : CrossAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      margin: EdgeInsets.symmetric(
+                                        vertical: 6.h,
+                                      ),
+                                      constraints: BoxConstraints(
+                                        maxWidth:
+                                            MediaQuery.of(context).size.width *
+                                            0.75,
+                                      ),
                                       padding: EdgeInsets.symmetric(
-                                        horizontal: 8.w,
-                                        vertical: 2.h,
+                                        horizontal: 16.w,
+                                        vertical: 12.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: isBot
+                                            ? PBMCTheme.cardGradient
+                                            : PBMCTheme.primaryGradient,
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: Radius.circular(20.r),
+                                          topRight: Radius.circular(20.r),
+                                          bottomLeft: Radius.circular(
+                                            isBot ? 4.r : 20.r,
+                                          ),
+                                          bottomRight: Radius.circular(
+                                            isBot ? 20.r : 4.r,
+                                          ),
+                                        ),
+                                        border: Border.all(
+                                          color: PBMCTheme.primaryLight
+                                              .withValues(alpha: 0.4),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: PBMCTheme.primaryColor
+                                                .withValues(alpha: 0.12),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
                                       ),
                                       child: Text(
-                                        _formatTimestamp(timestamp),
+                                        msg['text'],
                                         style: TextStyle(
-                                          fontSize: 11.sp,
-                                          color: PBMCTheme.textSecondary
-                                              .withValues(alpha: 0.6),
+                                          fontSize: 15.sp,
+                                          color: PBMCTheme.textPrimary,
+                                          height: 1.4,
                                         ),
                                       ),
                                     ),
-                                ],
+                                    if (timestamp != null)
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 8.w,
+                                          vertical: 2.h,
+                                        ),
+                                        child: Text(
+                                          _formatTimestamp(timestamp),
+                                          style: TextStyle(
+                                            fontSize: 11.sp,
+                                            color: PBMCTheme.textSecondary
+                                                .withValues(alpha: 0.6),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
-                    if (_isTyping) _buildTypingIndicator(),
+                      if (_isTyping) _buildTypingIndicator(),
 
-                    // Quick Reply Suggestions
-                    if (_messages.length == 1 && !_isTyping)
-                      _buildQuickReplies(),
+                      // Quick Reply Suggestions
+                      if (_messages.length == 1 && !_isTyping)
+                        _buildQuickReplies(),
 
-                    // Input (safe above system insets/keyboard)
-                    SafeArea(top: false, child: _buildInputField()),
-                  ],
+                      // Input (safe above system insets/keyboard)
+                      SafeArea(top: false, child: _buildInputField()),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

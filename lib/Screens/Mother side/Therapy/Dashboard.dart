@@ -131,54 +131,54 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen>
       _QuickTile(
         title: 'Explore Psychiatrists',
         icon: Icons.search,
-        color: Colors.blue,
-        gradient: const LinearGradient(
-          colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
+        color: PBMCTheme.motherPrimary,
+        gradient: LinearGradient(
+          colors: [PBMCTheme.motherSecondary, PBMCTheme.motherPrimary],
         ),
         onTap: () => _push(context, const ExploreScreen()),
       ),
       _QuickTile(
         title: 'Upcoming Sessions',
         icon: Icons.video_call,
-        color: Colors.green,
+        color: const Color(0xFF4BA869),
         gradient: const LinearGradient(
-          colors: [Color(0xFF11998E), Color(0xFF38EF7D)],
+          colors: [Color(0xFF4BA869), Color(0xFF38C977)],
         ),
         onTap: () => _push(context, const UpcomingSessionScreen()),
       ),
       _QuickTile(
         title: 'Prescriptions',
         icon: Icons.receipt_long,
-        color: Colors.orange,
+        color: const Color(0xFFDD4F8A),
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF9068), Color(0xFFFF4B1F)],
+          colors: [Color(0xFFDD4F8A), Color(0xFFFF6BA9)],
         ),
         onTap: () => _openLatestPrescription(context),
       ),
       _QuickTile(
         title: 'Alerts',
         icon: Icons.notifications,
-        color: Colors.red,
+        color: const Color(0xFF425E9A),
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF416C), Color(0xFFFF4B2B)],
+          colors: [Color(0xFF425E9A), Color(0xFF5A7DBD)],
         ),
         onTap: () => _push(context, const NotificationsScreen()),
       ),
       _QuickTile(
         title: 'Rate Sessions',
         icon: Icons.star,
-        color: Colors.yellow,
+        color: const Color(0xFFB39564),
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFE000), Color(0xFFFFA000)],
+          colors: [Color(0xFFB39564), Color(0xFFD4AF37)],
         ),
         onTap: () => _openRating(context),
       ),
       _QuickTile(
         title: 'Requests',
         icon: Icons.list,
-        color: Colors.purple,
+        color: const Color(0xFF6F5792),
         gradient: const LinearGradient(
-          colors: [Color(0xFF8E2DE2), Color(0xFF4A00E0)],
+          colors: [Color(0xFF6F5792), Color(0xFF9370DB)],
         ),
         onTap: () => _push(context, const MyRequestsScreen()),
       ),
@@ -186,51 +186,53 @@ class _MotherTherapyHomeScreenState extends State<MotherTherapyHomeScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Therapy Dashboard',
           style: TextStyle(
-            color: Colors.white,
+            color: PBMCTheme.motherTextPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 20,
           ),
         ),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark ? PBMCTheme.cardColor : Colors.white,
+        backgroundColor: PBMCTheme.motherCardLight,
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
+        iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
         flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                PBMCTheme.cardColor,
-                // ignore: deprecated_member_use
-                PBMCTheme.cardColor.withOpacity(0.8),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherCardGradient,
           ),
         ),
       ),
-      body: PBMCTheme.buildBackground(context: context,
-        child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: ScaleTransition(
-            scale: _scaleAnimation,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const _WelcomeHeader(),
-                const SizedBox(height: 24),
-                const _SectionHeader('Get Support'),
-                const SizedBox(height: 16),
-                _Grid(tiles: tiles),
-                const SizedBox(height: 24),
-                const _QuickStats(),
-              ],
+      body: Stack(
+        children: [
+          // Mother Side Gradient Background
+          Container(
+            decoration: const BoxDecoration(
+              gradient: PBMCTheme.motherSideGradient,
             ),
           ),
-        ),
+          // Content
+          FadeTransition(
+            opacity: _fadeAnimation,
+            child: ScaleTransition(
+              scale: _scaleAnimation,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  const _WelcomeHeader(),
+                  const SizedBox(height: 24),
+                  const _SectionHeader('Get Support'),
+                  const SizedBox(height: 16),
+                  _Grid(tiles: tiles),
+                  const SizedBox(height: 24),
+                  const _QuickStats(),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -281,10 +283,10 @@ class _WelcomeHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Welcome Back!',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: PBMCTheme.motherTextPrimary,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
@@ -591,6 +593,3 @@ class _TileCardState extends State<_TileCard>
     );
   }
 }
-
-
-

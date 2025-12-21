@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:pbmc/Screens/Mother%20side/caretaker/profile.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../constants/pbmc_theme.dart';
@@ -31,12 +29,12 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
 
   Future<void> _fetchCaretakers() async {
     setState(() => _isLoading = true);
-    final snap = await FirebaseFirestore.instance.collection('caretaker_registration').get();
+    final snap = await FirebaseFirestore.instance
+        .collection('caretaker_registration')
+        .get();
     _caretakers = snap.docs.map((doc) => doc.data()).toList();
     setState(() => _isLoading = false);
   }
-
-
 
   @override
   void dispose() {
@@ -47,7 +45,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.primaryColor,
+      backgroundColor: PBMCTheme.motherLight,
       appBar: _buildAppBar(),
       body: _buildBody(),
     );
@@ -55,20 +53,25 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      title: const Text(
+      title: Text(
         'Find a Caretaker',
         style: TextStyle(
-          color: Colors.white,
+          color: PBMCTheme.motherTextPrimary,
           fontWeight: FontWeight.w600,
           fontSize: 20,
         ),
       ),
       centerTitle: true,
-      backgroundColor: PBMCTheme.primaryColor,
+      backgroundColor: PBMCTheme.motherCardLight,
       elevation: 0,
-      iconTheme: const IconThemeData(color: Colors.white),
+      iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
+      flexibleSpace: Container(
+        decoration: const BoxDecoration(
+          gradient: PBMCTheme.motherCardGradient,
+        ),
+      ),
       actions: [
-      /*  IconButton(
+        /*  IconButton(
           icon: const Icon(Icons.filter_list_rounded, color: Colors.white),
           onPressed: _showFilterDialog,
           tooltip: 'Filters',
@@ -77,15 +80,12 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
     );
   }
 
-
   Widget _buildBody() {
     return Column(
       children: [
         _buildSearchBar(),
         _buildFilterChips(),
-        Expanded(
-          child: _buildCaretakerList(),
-        ),
+        Expanded(child: _buildCaretakerList()),
       ],
     );
   }
@@ -108,19 +108,23 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
         child: TextField(
           controller: _searchController,
           onChanged: (value) => setState(() {}),
-          style: TextStyle(color: PBMCTheme.primaryColor, fontSize: 16, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            color: PBMCTheme.motherTextPrimary,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
           decoration: InputDecoration(
             prefixIcon: Container(
               margin: EdgeInsets.only(left: 12, right: 4),
-             /* decoration: BoxDecoration(
-                color: PBMCTheme.secondaryColor.withOpacity(0.15),
-                shape: BoxShape.circle,
-              ),*/
-              child: Icon(Icons.search, color: PBMCTheme.secondaryColor, size: 26),
+              child: Icon(
+                Icons.search,
+                color: PBMCTheme.motherSecondary,
+                size: 26,
+              ),
             ),
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: Icon(Icons.close, color: PBMCTheme.primaryColor),
+                    icon: Icon(Icons.close, color: PBMCTheme.motherPrimary),
                     onPressed: () {
                       _searchController.clear();
                       setState(() {});
@@ -128,7 +132,11 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   )
                 : null,
             hintText: 'Search caretakers...',
-            hintStyle: TextStyle(color: PBMCTheme.primaryColor.withOpacity(0.5), fontSize: 16, fontWeight: FontWeight.w400),
+            hintStyle: TextStyle(
+              color: PBMCTheme.motherTextPrimary.withOpacity(0.5),
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+            ),
             border: InputBorder.none,
             contentPadding: EdgeInsets.symmetric(vertical: 18, horizontal: 18),
           ),
@@ -151,13 +159,22 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
     final filteredCaretakers = searchText.isEmpty
         ? _caretakers
         : _caretakers.where((caretaker) {
-            final firstName = (caretaker['firstName'] ?? '').toString().toLowerCase();
-            final lastName = (caretaker['lastName'] ?? '').toString().toLowerCase();
+            final firstName = (caretaker['firstName'] ?? '')
+                .toString()
+                .toLowerCase();
+            final lastName = (caretaker['lastName'] ?? '')
+                .toString()
+                .toLowerCase();
             final name = (firstName + ' ' + lastName).trim();
             return name.contains(searchText);
           }).toList();
     if (filteredCaretakers.isEmpty) {
-      return const Center(child: Text('No caretakers found', style: TextStyle(color: Colors.white)));
+      return const Center(
+        child: Text(
+          'No caretakers found',
+          style: TextStyle(color: Colors.white),
+        ),
+      );
     }
     return ListView.builder(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
@@ -166,7 +183,9 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
         final caretaker = filteredCaretakers[index];
         final firstName = (caretaker['firstName'] ?? '').toString();
         final lastName = (caretaker['lastName'] ?? '').toString();
-        final name = (firstName + ' ' + lastName).trim().isEmpty ? '-' : (firstName + ' ' + lastName).trim();
+        final name = (firstName + ' ' + lastName).trim().isEmpty
+            ? '-'
+            : (firstName + ' ' + lastName).trim();
         final profileUrl = caretaker['profile_url'] ?? null;
         final availableFrom = caretaker['availability']?['from'] ?? '-';
         final availableTo = caretaker['availability']?['to'] ?? '-';
@@ -185,7 +204,10 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
             padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 14.w),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [PBMCTheme.cardColor.withOpacity(0.85), PBMCTheme.primaryColor.withOpacity(0.95)],
+                colors: [
+                  PBMCTheme.cardColor.withValues(alpha: 0.85),
+                  PBMCTheme.primaryColor.withValues(alpha: 0.95),
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -206,7 +228,10 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: [PBMCTheme.secondaryColor.withOpacity(0.3), PBMCTheme.primaryColor.withOpacity(0.5)],
+                      colors: [
+                        PBMCTheme.secondaryColor.withValues(alpha: 0.3),
+                        PBMCTheme.primaryColor.withValues(alpha: 0.5),
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -227,21 +252,49 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(name, style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1.1)),
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
                       SizedBox(height: 6.h),
                       Row(
                         children: [
-                          Icon(Icons.access_time, color: Colors.white70, size: 16),
+                          Icon(
+                            Icons.access_time,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
                           SizedBox(width: 5),
-                          Text('Available: $availableFrom - $availableTo', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                          Text(
+                            'Available: $availableFrom - $availableTo',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                            ),
+                          ),
                         ],
                       ),
                       SizedBox(height: 2.h),
                       Row(
                         children: [
-                          Icon(Icons.attach_money, color: Colors.white70, size: 16),
+                          Icon(
+                            Icons.attach_money,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
                           SizedBox(width: 5),
-                          Text('Initial Amount: PKR $initialAmount', style: TextStyle(color: Colors.white70, fontSize: 14)),
+                          Text(
+                            'Initial Amount: PKR $initialAmount',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -253,31 +306,21 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
         );
       },
     );
-
   }
 
-
-
-
-// Add this new method in the _FindCaretakerScreenState class
-
-
+  // Add this new method in the _FindCaretakerScreenState class
 
   void _startChat(Map<String, dynamic> caretaker) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => ChatScreen(caretaker: caretaker),
-      ),
+      MaterialPageRoute(builder: (context) => ChatScreen(caretaker: caretaker)),
     );
   }
 
   void _startCall(Map<String, dynamic> caretaker) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => AudioCallScreen(caretaker: caretaker),
-      ),
+      MaterialPageRoute(builder: (_) => AudioCallScreen(caretaker: caretaker)),
     );
   }
 
@@ -310,23 +353,25 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                 child: ListView(
                   shrinkWrap: true,
                   children: filters.keys
-                      .map((key) => CheckboxListTile(
-                    title: Text(
-                      key,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                    value: filters[key],
-                    onChanged: (value) {
-                      setState(() {
-                        filters[key] = value ?? false;
-                      });
-                    },
-                    activeColor: PBMCTheme.secondaryColor,
-                    checkColor: Colors.white,
-                  ))
+                      .map(
+                        (key) => CheckboxListTile(
+                          title: Text(
+                            key,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.sp,
+                            ),
+                          ),
+                          value: filters[key],
+                          onChanged: (value) {
+                            setState(() {
+                              filters[key] = value ?? false;
+                            });
+                          },
+                          activeColor: PBMCTheme.secondaryColor,
+                          checkColor: Colors.white,
+                        ),
+                      )
                       .toList(),
                 ),
               ),
@@ -340,10 +385,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   },
                   child: Text(
                     'Reset',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14.sp,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 14.sp),
                   ),
                 ),
                 ElevatedButton(
@@ -353,12 +395,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
                   onPressed: () {
                     Navigator.pop(context);
                   },
-                  child: Text(
-                    'Apply',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                    ),
-                  ),
+                  child: Text('Apply', style: TextStyle(fontSize: 14.sp)),
                 ),
               ],
             );

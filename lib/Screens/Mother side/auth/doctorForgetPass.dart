@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -28,7 +29,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _hideConfirmPassword = true;
 
   String? _verificationId;
-  String? _userEmail;
 
   @override
   void dispose() {
@@ -118,7 +118,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return;
       }
 
-      _userEmail = usersQuery.docs.first.data()['email'];
+      var _userEmail = usersQuery.docs.first.data()['email'];
 
       await FirebaseAuth.instance.verifyPhoneNumber(
         phoneNumber: phone,
@@ -235,153 +235,153 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF6F5792),
+      backgroundColor: PBMCTheme.motherLight,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: PBMCTheme.motherCardLight,
         elevation: 0,
-        iconTheme: IconThemeData(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white
-              : Colors.black87,
+        iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherCardGradient,
+          ),
         ),
         title: Text(
           "Reset Password",
           style: GoogleFonts.poppins(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: PBMCTheme.motherTextPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(24.w),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "Forgot Password?",
-                style: GoogleFonts.poppins(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black87,
-                  fontSize: 28.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                _isUsingPhone
-                    ? "Enter your phone number to receive an OTP code."
-                    : "Enter your email address to receive a password reset link.",
-                style: GoogleFonts.poppins(
-                  color: Colors.white70,
-                  fontSize: 14.sp,
-                ),
-              ),
-              SizedBox(height: 32.h),
-
-              // Toggle between Email and Phone
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildToggleButton(
-                      label: "Email",
-                      isSelected: !_isUsingPhone,
-                      onTap: () => setState(() {
-                        _isUsingPhone = false;
-                        _otpSent = false;
-                        _otpVerified = false;
-                      }),
-                    ),
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(24.w),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Forgot Password?",
+                  style: GoogleFonts.poppins(
+                    color: PBMCTheme.motherTextPrimary,
+                    fontSize: 28.sp,
+                    fontWeight: FontWeight.bold,
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: _buildToggleButton(
-                      label: "Phone",
-                      isSelected: _isUsingPhone,
-                      onTap: () => setState(() {
-                        _isUsingPhone = true;
-                        _otpSent = false;
-                        _otpVerified = false;
-                      }),
-                    ),
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  _isUsingPhone
+                      ? "Enter your phone number to receive an OTP code."
+                      : "Enter your email address to receive a password reset link.",
+                  style: GoogleFonts.poppins(
+                    color: PBMCTheme.motherTextSecondary,
+                    fontSize: 14.sp,
                   ),
-                ],
-              ),
-              SizedBox(height: 24.h),
-
-              // Email or Phone Input
-              if (!_isUsingPhone) ...[
-                _buildEmailField(),
+                ),
                 SizedBox(height: 32.h),
-                _buildSubmitButton(
-                  label: "Send Reset Email",
-                  onPressed: _sendResetEmail,
+
+                // Toggle between Email and Phone
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildToggleButton(
+                        label: "Email",
+                        isSelected: !_isUsingPhone,
+                        onTap: () => setState(() {
+                          _isUsingPhone = false;
+                          _otpSent = false;
+                          _otpVerified = false;
+                        }),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: _buildToggleButton(
+                        label: "Phone",
+                        isSelected: _isUsingPhone,
+                        onTap: () => setState(() {
+                          _isUsingPhone = true;
+                          _otpSent = false;
+                          _otpVerified = false;
+                        }),
+                      ),
+                    ),
+                  ],
                 ),
-              ] else ...[
-                // Phone Number Flow
-                if (!_otpSent) ...[
-                  _buildPhoneField(),
+                SizedBox(height: 24.h),
+
+                // Email or Phone Input
+                if (!_isUsingPhone) ...[
+                  _buildEmailField(),
                   SizedBox(height: 32.h),
                   _buildSubmitButton(
-                    label: "Send OTP",
-                    onPressed: _sendOTPToPhone,
-                  ),
-                ] else if (!_otpVerified) ...[
-                  _buildPhoneField(),
-                  SizedBox(height: 16.h),
-                  _buildOTPField(),
-                  SizedBox(height: 16.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: _isSending ? null : _sendOTPToPhone,
-                        child: Text(
-                          "Resend OTP",
-                          style: GoogleFonts.poppins(
-                            color: Colors.white70,
-                            fontSize: 14.sp,
-                            decoration: TextDecoration.underline,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16.h),
-                  _buildSubmitButton(
-                    label: "Verify OTP",
-                    onPressed: _verifyOTP,
+                    label: "Send Reset Email",
+                    onPressed: _sendResetEmail,
                   ),
                 ] else ...[
-                  // Password Reset Fields
-                  _buildPasswordField(
-                    controller: _newPasswordController,
-                    label: "New Password",
-                    isHidden: _hidePassword,
-                    onToggle: () =>
-                        setState(() => _hidePassword = !_hidePassword),
-                  ),
-                  SizedBox(height: 16.h),
-                  _buildPasswordField(
-                    controller: _confirmPasswordController,
-                    label: "Confirm Password",
-                    isHidden: _hideConfirmPassword,
-                    onToggle: () => setState(
-                      () => _hideConfirmPassword = !_hideConfirmPassword,
+                  // Phone Number Flow
+                  if (!_otpSent) ...[
+                    _buildPhoneField(),
+                    SizedBox(height: 32.h),
+                    _buildSubmitButton(
+                      label: "Send OTP",
+                      onPressed: _sendOTPToPhone,
                     ),
-                  ),
-                  SizedBox(height: 32.h),
-                  _buildSubmitButton(
-                    label: "Reset Password",
-                    onPressed: _resetPassword,
-                  ),
+                  ] else if (!_otpVerified) ...[
+                    _buildPhoneField(),
+                    SizedBox(height: 16.h),
+                    _buildOTPField(),
+                    SizedBox(height: 16.h),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        TextButton(
+                          onPressed: _isSending ? null : _sendOTPToPhone,
+                          child: Text(
+                            "Resend OTP",
+                            style: GoogleFonts.poppins(
+                              color: Colors.white70,
+                              fontSize: 14.sp,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.h),
+                    _buildSubmitButton(
+                      label: "Verify OTP",
+                      onPressed: _verifyOTP,
+                    ),
+                  ] else ...[
+                    // Password Reset Fields
+                    _buildPasswordField(
+                      controller: _newPasswordController,
+                      label: "New Password",
+                      isHidden: _hidePassword,
+                      onToggle: () =>
+                          setState(() => _hidePassword = !_hidePassword),
+                    ),
+                    SizedBox(height: 16.h),
+                    _buildPasswordField(
+                      controller: _confirmPasswordController,
+                      label: "Confirm Password",
+                      isHidden: _hideConfirmPassword,
+                      onToggle: () => setState(
+                        () => _hideConfirmPassword = !_hideConfirmPassword,
+                      ),
+                    ),
+                    SizedBox(height: 32.h),
+                    _buildSubmitButton(
+                      label: "Reset Password",
+                      onPressed: _resetPassword,
+                    ),
+                  ],
                 ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -399,22 +399,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         padding: EdgeInsets.symmetric(vertical: 12.h),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFF9E85C4)
-              : Colors.white.withOpacity(0.2),
+              ? PBMCTheme.motherPrimary
+              : PBMCTheme.motherCardLight,
           borderRadius: BorderRadius.circular(12.r),
           border: Border.all(
             color: isSelected
-                ? Colors.transparent
-                : Colors.white.withOpacity(0.3),
+                ? PBMCTheme.motherSecondary
+                : PBMCTheme.motherAccent.withOpacity(0.3),
           ),
         ),
         child: Text(
           label,
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
+            color: isSelected ? Colors.white : PBMCTheme.motherTextPrimary,
             fontSize: 14.sp,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
@@ -427,14 +425,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      style: const TextStyle(color: Color.fromARGB(255, 251, 251, 251)),
+      style: TextStyle(color: PBMCTheme.motherTextPrimary),
       decoration: InputDecoration(
         labelText: "Email",
+        labelStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
         filled: true,
-        iconColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : const Color.fromARGB(221, 10, 10, 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        fillColor: PBMCTheme.motherCardLight,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherPrimary, width: 2),
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
       ),
       validator: (value) {
@@ -451,18 +459,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: _phoneController,
       keyboardType: TextInputType.phone,
-      style: const TextStyle(color: Colors.black),
+      style: TextStyle(color: PBMCTheme.motherTextPrimary),
       enabled: !_otpSent,
       decoration: InputDecoration(
         labelText: "Phone Number",
+        labelStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
         hintText: "+1 234 567 8900",
         filled: true,
-        iconColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : Colors.black87,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        fillColor: PBMCTheme.motherCardLight,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherPrimary, width: 2),
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-        prefixIcon: const Icon(Icons.phone),
+        prefixIcon: Icon(Icons.phone, color: PBMCTheme.motherSecondary),
       ),
       validator: (value) {
         if (value == null || value.isEmpty) return 'Enter your phone number';
@@ -476,18 +494,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: _otpController,
       keyboardType: TextInputType.number,
-      style: const TextStyle(color: Colors.black),
+      style: TextStyle(color: PBMCTheme.motherTextPrimary),
       maxLength: 6,
       decoration: InputDecoration(
         labelText: "Enter OTP",
+        labelStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
         hintText: "123456",
         filled: true,
-        iconColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : Colors.black87,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        fillColor: PBMCTheme.motherCardLight,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherPrimary, width: 2),
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-        prefixIcon: const Icon(Icons.lock),
+        prefixIcon: Icon(Icons.lock, color: PBMCTheme.motherSecondary),
         counterText: "",
       ),
       validator: (value) {
@@ -507,17 +535,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return TextFormField(
       controller: controller,
       obscureText: isHidden,
-      style: const TextStyle(color: Color.fromARGB(255, 255, 255, 255)),
+      style: TextStyle(color: PBMCTheme.motherTextPrimary),
       decoration: InputDecoration(
         labelText: label,
+        labelStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
         filled: true,
-        iconColor: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white
-            : const Color.fromARGB(221, 255, 254, 254),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        fillColor: PBMCTheme.motherCardLight,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherAccent),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          borderSide: BorderSide(color: PBMCTheme.motherPrimary, width: 2),
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         suffixIcon: IconButton(
-          icon: Icon(isHidden ? Icons.visibility_off : Icons.visibility),
+          icon: Icon(
+            isHidden ? Icons.visibility_off : Icons.visibility,
+            color: PBMCTheme.motherSecondary,
+          ),
           onPressed: onToggle,
         ),
       ),
@@ -535,34 +576,31 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }) {
     return SizedBox(
       width: double.infinity,
+      height: 48.h,
       child: ElevatedButton(
         onPressed: _isSending ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF9E85C4),
-          padding: EdgeInsets.symmetric(vertical: 16.h),
+          backgroundColor: PBMCTheme.motherPrimary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12.r),
+            borderRadius: BorderRadius.circular(8.r),
           ),
+          elevation: 0,
         ),
         child: _isSending
             ? SizedBox(
                 width: 20.w,
                 height: 20.h,
                 child: CircularProgressIndicator(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : const Color.fromARGB(221, 255, 252, 252),
                   strokeWidth: 2,
+                  color: Colors.white,
                 ),
               )
             : Text(
                 label,
                 style: GoogleFonts.poppins(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : const Color.fromARGB(221, 255, 253, 253),
+                  color: Colors.white,
                   fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
       ),

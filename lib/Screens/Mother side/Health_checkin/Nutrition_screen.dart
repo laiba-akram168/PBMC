@@ -5,8 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
-
-// ✅ Firebase
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -18,7 +16,6 @@ class SleepMealsFluidsScreen extends StatefulWidget {
 class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
     with TickerProviderStateMixin {
   double _sleepHours = 7.0;
-  int _waterGlasses = 8;
   final Map<String, bool> _meals = {
     'Breakfast': false,
     'Lunch': false,
@@ -28,21 +25,12 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
   bool _loadingToday = true;
   bool _saving = false;
 
-  // ----------------------
-  // Animation controllers
-  // ----------------------
   late final AnimationController _screenAnimationController;
   late final AnimationController _sleepAnimationController;
-  late final AnimationController _waterAnimationController;
   late final AnimationController _mealsAnimationController;
-
-  // ----------------------
-  // Animations
-  // ----------------------
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
   late final Animation<double> _sleepScaleAnimation;
-  late final Animation<double> _waterWaveAnimation;
   late final Animation<double> _mealsBounceAnimation;
   final _db = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
@@ -63,11 +51,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
     _sleepAnimationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
-    );
-
-    _waterAnimationController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
     );
 
     _mealsAnimationController = AnimationController(
@@ -97,13 +80,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       ),
     );
 
-    _waterWaveAnimation = Tween(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _waterAnimationController,
-        curve: Curves.easeInOut,
-      ),
-    );
-
     _mealsBounceAnimation = Tween(begin: 1.0, end: 1.05).animate(
       CurvedAnimation(
         parent: _mealsAnimationController,
@@ -113,7 +89,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
 
     _screenAnimationController.forward();
     _sleepAnimationController.repeat(reverse: true);
-    _waterAnimationController.repeat();
 
     _prefillToday();
   }
@@ -122,7 +97,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
   void dispose() {
     _screenAnimationController.dispose();
     _sleepAnimationController.dispose();
-    _waterAnimationController.dispose();
     _mealsAnimationController.dispose();
     super.dispose();
   }
@@ -147,7 +121,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         );
         setState(() {
           _sleepHours = (d['sleepHours'] ?? 0).toDouble();
-          _waterGlasses = (d['waterGlasses'] ?? 0) as int;
           _meals
             ..clear()
             ..addAll({
@@ -175,9 +148,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       if (_sleepHours < 0 || _sleepHours > 24) {
         throw Exception('Sleep hours must be between 0 and 24.');
       }
-      if (_waterGlasses < 0 || _waterGlasses > 30) {
-        throw Exception('Water glasses must be between 0 and 30.');
-      }
 
       final user = _auth.currentUser;
       if (user == null) {
@@ -192,7 +162,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         final snap = await txn.get(ref);
         final base = {
           'sleepHours': _sleepHours,
-          'waterGlasses': _waterGlasses,
           'meals': _meals,
           'date': Timestamp.fromDate(DateTime(now.year, now.month, now.day)),
           'updatedAt': FieldValue.serverTimestamp(),
@@ -271,16 +240,45 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Daily Wellness'),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: PBMCTheme.motherPrimary.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.restaurant_menu,
+                size: 20,
+                color: PBMCTheme.motherPrimary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Sleep & Meals',
+              style: TextStyle(color: PBMCTheme.motherTextPrimary),
+            ),
+          ],
+        ),
         elevation: 0,
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? PBMCTheme.cardColor
-            : Colors.white,
-        foregroundColor: PBMCTheme.accentColor,
+        backgroundColor: PBMCTheme.motherCardLight,
+        iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherCardGradient,
+          ),
+        ),
       ),
-      body: PBMCTheme.buildBackground(
-        context: context,
-        child: _loadingToday
+      body: Stack(
+        children: [
+          // Mother Side Gradient Background
+          Container(
+            decoration: const BoxDecoration(
+              gradient: PBMCTheme.motherSideGradient,
+            ),
+          ),
+          _loadingToday
             ? const Center(child: CircularProgressIndicator())
             : Container(
                 child: FadeTransition(
@@ -294,8 +292,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                         children: [
                           _buildAnimatedSleepSection(theme, colors),
                           const SizedBox(height: 24),
-                          _buildAnimatedWaterSection(theme, colors),
-                          const SizedBox(height: 24),
                           _buildAnimatedMealsSection(theme, colors),
                           const SizedBox(height: 32),
                           _buildAnimatedSaveButton(theme, colors),
@@ -305,6 +301,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                   ),
                 ),
               ),
+        ],
       ),
     );
   }
@@ -317,8 +314,8 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         children: [
           _buildSectionTitle('Sleep Tracker', theme, Icons.bedtime_outlined),
           Card(
-            color: PBMCTheme.primaryColor,
-            elevation: 4,
+            color: PBMCTheme.motherCardLight,
+            elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -330,14 +327,14 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                     children: [
                       Icon(
                         Icons.bedtime_outlined,
-                        color: PBMCTheme.accentColor,
+                        color: PBMCTheme.motherPrimary,
                         size: 28,
                       ),
                       const SizedBox(width: 12),
                       Text(
                         '${_sleepHours.toStringAsFixed(1)} hours',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: PBMCTheme.accentColor,
+                          color: PBMCTheme.motherTextPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -376,133 +373,6 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildAnimatedWaterSection(ThemeData theme, ColorScheme colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle('Hydration', theme, Icons.water_drop_outlined),
-        AnimatedBuilder(
-          animation: _waterWaveAnimation,
-          builder: (context, child) {
-            final waveValue = _waterWaveAnimation.value;
-            return Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [PBMCTheme.primaryColor, PBMCTheme.cardColor],
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.water_drop_outlined,
-                            color: PBMCTheme.accentColor,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            '$_waterGlasses glasses',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: PBMCTheme.accentColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove_circle_outline),
-                            color: PBMCTheme.accentColor,
-                            iconSize: 32,
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              setState(() {
-                                if (_waterGlasses > 0) _waterGlasses--;
-                              });
-                            },
-                          ),
-                          const SizedBox(width: 16),
-                          Wrap(
-                            spacing: 4,
-                            children: List.generate(
-                              10,
-                              (index) => AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                transitionBuilder: (child, animation) {
-                                  return ScaleTransition(
-                                    scale: animation,
-                                    child: child,
-                                  );
-                                },
-                                child: _buildWaterGlass(
-                                  index,
-                                  waveValue,
-                                  theme,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          IconButton(
-                            icon: const Icon(Icons.add_circle_outline),
-                            color: PBMCTheme.accentColor,
-                            iconSize: 32,
-                            onPressed: () {
-                              HapticFeedback.lightImpact();
-                              setState(() {
-                                if (_waterGlasses < 20) _waterGlasses++;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWaterGlass(int index, double waveValue, ThemeData theme) {
-    final isFilled = index < _waterGlasses;
-    final waveOffset = (index % 3 == 0)
-        ? waveValue * 2
-        : (index % 2 == 0)
-        ? -waveValue * 2
-        : waveValue * 1.5;
-
-    return Transform.translate(
-      offset: Offset(0, -waveOffset),
-      child: Icon(
-        key: ValueKey('water-$index-$isFilled'),
-        isFilled ? Icons.local_drink : Icons.local_drink_outlined,
-        color: isFilled
-            ? Colors.white.withOpacity(0.8 + waveValue * 0.2)
-            : Colors.blue.withOpacity(0.3),
-        size: 16,
       ),
     );
   }

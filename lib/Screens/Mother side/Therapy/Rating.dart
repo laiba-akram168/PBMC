@@ -104,6 +104,28 @@ class _RatingScreenState extends State<RatingScreen> {
       _status = (appt['status'] ?? '').toString().toLowerCase();
       _canRate = _status == 'completed';
 
+      // Check if enough time has passed since session ended (minimum 30 minutes)
+      if (_canRate) {
+        final completedAt = appt['completedAt'] ?? appt['endedAt'] ?? appt['updatedAt'];
+        if (completedAt != null) {
+          DateTime? completionTime;
+          if (completedAt is Timestamp) {
+            completionTime = completedAt.toDate();
+          } else if (completedAt is DateTime) {
+            completionTime = completedAt;
+          }
+          
+          if (completionTime != null) {
+            final timeSinceCompletion = DateTime.now().difference(completionTime);
+            const minimumWaitTime = Duration(minutes: 30);
+            
+            if (timeSinceCompletion < minimumWaitTime) {
+              _canRate = false;
+            }
+          }
+        }
+      }
+
       if (!_canRate) {
         _toast(
           'This session is not completed yet. You can only rate completed sessions.',
@@ -310,23 +332,23 @@ class _RatingScreenState extends State<RatingScreen> {
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.15),
+                                  color: Colors.orange.withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                    color: Colors.redAccent.withOpacity(0.3),
+                                    color: Colors.orange.withOpacity(0.3),
                                   ),
                                 ),
                                 child: Row(
                                   children: [
                                     Icon(
-                                      Icons.info,
-                                      color: Colors.red[300],
+                                      Icons.schedule,
+                                      color: Colors.orange[300],
                                       size: 20,
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
-                                        'You can only rate sessions that are marked as completed.',
+                                        'You can rate this session 30 minutes after it ends.',
                                         style: TextStyle(
                                           color:
                                               Theme.of(context).brightness ==

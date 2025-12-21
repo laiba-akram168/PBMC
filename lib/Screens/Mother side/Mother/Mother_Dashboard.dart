@@ -3,6 +3,8 @@ import 'package:flutter/animation.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pbmc/Screens/Mother%20side/caretaker/caretaker_main_screen.dart';
+import 'package:pbmc/Screens/Mother%20side/job_requests/mother_job_history_screen.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
 import '../../../constants/pbmc_theme.dart';
@@ -32,14 +34,14 @@ class _DashboardState extends State<Dashboard>
   final int _waterGoal = 8;
   bool _isLoading = true;
 
-  // Theme colors
-  final Color primaryColor = PBMCTheme.primaryColor;
-  final Color secondaryColor = PBMCTheme.secondaryColor;
-  final Color accentColor = PBMCTheme.accentColor;
-  final Color pinkAccent = const Color(0xFFC29BD3);
-  final Color darkPrimary = const Color(0xFF2A1E33);
-  final Color darkSecondary = const Color(0xFF4A3B5A);
-  final Color darkAccent = const Color(0xFF362847);
+  // Theme colors - Using Mother Side Palette
+  final Color primaryColor = PBMCTheme.motherPrimary;
+  final Color secondaryColor = PBMCTheme.motherSecondary;
+  final Color accentColor = PBMCTheme.motherAccent;
+  final Color pinkAccent = PBMCTheme.motherAccent;
+  final Color darkPrimary = PBMCTheme.motherDark;
+  final Color darkSecondary = PBMCTheme.motherSecondary;
+  final Color darkAccent = PBMCTheme.motherSecondary;
 
   String? _motherName;
   int? _postpartumDays;
@@ -155,11 +157,31 @@ class _DashboardState extends State<Dashboard>
       final String? name = (data['name'] as String?)?.trim();
       final DateTime? deliveryDate = _extractDate(data['deliveryDate']);
 
-      int? days;
+      int days = 1;
       double progress = 0;
       if (deliveryDate != null) {
         days = _daysSince(deliveryDate);
-        progress = (days / 42).clamp(0, 1).toDouble();
+      } else {
+        debugPrint('Warning: deliveryDate not found in mother profile');
+        days = 1;
+      }
+
+      // Calculate progress based on completed health checkins
+      int completedCheckins = 0;
+      if (uid != null) {
+        try {
+          final checkinDocs = await FirebaseFirestore.instance
+              .collection('health-checkins')
+              .where('motherId', isEqualTo: uid)
+              .get();
+          completedCheckins = checkinDocs.size;
+          // Progress: completed checkins out of expected (1 per day for 42 days)
+          progress = (completedCheckins / 42).clamp(0, 1).toDouble();
+          debugPrint('Completed health checkins: $completedCheckins');
+        } catch (e) {
+          debugPrint('Error loading health checkins: $e');
+          progress = 0;
+        }
       }
 
       await Future.delayed(const Duration(milliseconds: 500));
@@ -174,7 +196,11 @@ class _DashboardState extends State<Dashboard>
     } catch (e) {
       debugPrint('loadMotherProfile error: $e');
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _postpartumDays = 1;
+          _recoveryProgress = 0; // No progress without checkins
+          _isLoading = false;
+        });
       }
     }
   }
@@ -207,23 +233,13 @@ class _DashboardState extends State<Dashboard>
     if (_waterIntake > 0) setState(() => _waterIntake--);
   }
 
-  Color _getAppBarColor() => Theme.of(context).brightness == Brightness.dark
-      ? PBMCTheme.cardColor
-      : Colors.white;
+  Color _getAppBarColor() => PBMCTheme.motherCardLight;
 
   Color _getCardColor() => Theme.of(context).brightness == Brightness.dark
       ? Colors.white.withOpacity(0.1)
-      : Colors.white;
-  Color _getTextColor() => Theme.of(context).brightness == Brightness.dark
-      ? Colors.white
-      : const Color(0xFF2A1E33);
-  Color _getSecondaryTextColor() =>
-      Theme.of(context).brightness == Brightness.dark
-      ? Colors.white.withOpacity(0.8)
-      : Colors.grey[600]!;
-  Color _getIconColor() => Theme.of(context).brightness == Brightness.dark
-      ? Colors.white
-      : PBMCTheme.primaryColor;
+      : PBMCTheme.motherCardLight;
+  Color _getTextColor() => PBMCTheme.motherTextPrimary;
+  Color _getIconColor() => PBMCTheme.motherSecondary;
 
   TextStyle _titleStyle() => TextStyle(
     fontSize: 22.sp,
@@ -235,9 +251,6 @@ class _DashboardState extends State<Dashboard>
   Widget build(BuildContext context) {
     return Consumer<AppSettings>(
       builder: (context, settings, child) {
-        final localizations = AppLocalizations.of(settings.language);
-        final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
         return Scaffold(
           appBar: AppBar(
             automaticallyImplyLeading: false,
@@ -247,38 +260,33 @@ class _DashboardState extends State<Dashboard>
                 key: ValueKey<bool>(_isLoading),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.start,
-                children: [
+                children: <Widget>[
                   Text(
                     "Welcome back,",
-                    style: TextStyle(fontSize: 16.sp, color: Colors.white70),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      color: PBMCTheme.motherTextSecondary.withOpacity(0.7),
+                    ),
                   ),
-                  _isLoading
-                      ? Shimmer.fromColors(
-                          baseColor:
-                              Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white.withOpacity(0.3)
-                              : Colors.grey[300]!,
-                          highlightColor:
-                              Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white
-                              : Colors.grey[100]!,
-                          child: Container(
-                            width: 120.w,
-                            height: 24.h,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? Colors.white
-                                : Colors.black87,
-                          ),
-                        )
-                      : Text(
-                          "${_motherName ?? 'Laiba'} 👩‍🍼",
-                          style: TextStyle(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
+                  if (_isLoading)
+                    Shimmer.fromColors(
+                      baseColor: Colors.grey[300]!,
+                      highlightColor: Colors.grey[100]!,
+                      child: Container(
+                        width: 120.w,
+                        height: 24.h,
+                        color: Colors.black87,
+                      ),
+                    )
+                  else
+                    Text(
+                      "${_motherName ?? 'Laiba'} 👩‍🍼",
+                      style: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF5E3A6E),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -325,37 +333,48 @@ class _DashboardState extends State<Dashboard>
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(1)),
             ),
           ),
-          body: PBMCTheme.buildBackground(
-            context: context,
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        padding: EdgeInsets.only(bottom: 70.h),
-                        child: Column(
-                          children: [
-                            _healthStatusCard(),
-                            SizedBox(height: 16.h),
-                            _hydrationTracker(),
-                            SizedBox(height: 16.h),
-                            Text("Quick Actions", style: _titleStyle()),
-                            SizedBox(height: 12.h),
-                            _quickActionsGrid(),
-                            SizedBox(height: 16.h),
-                            _appointmentsSection(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+          body: Stack(
+            children: [
+              // Mother Side Gradient Background
+              Container(
+                decoration: const BoxDecoration(
+                  gradient: PBMCTheme.motherSideGradient,
                 ),
               ),
-            ),
+              // Content
+              FadeTransition(
+                opacity: _fadeAnimation,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 8.h,
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.only(bottom: 70.h),
+                          child: Column(
+                            children: [
+                              _healthStatusCard(),
+                              SizedBox(height: 16.h),
+                              _hydrationTracker(),
+                              SizedBox(height: 16.h),
+                              Text("Quick Actions", style: _titleStyle()),
+                              SizedBox(height: 12.h),
+                              _quickActionsGrid(),
+                              SizedBox(height: 16.h),
+                              _appointmentsSection(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -417,9 +436,7 @@ class _DashboardState extends State<Dashboard>
                           ),
                         )
                       : Text(
-                          _postpartumDays == null
-                              ? "Day – Postpartum"
-                              : "Day $_postpartumDays Postpartum",
+                          "Day $_postpartumDays Postpartum",
                           style: TextStyle(
                             fontSize: 20.sp,
                             color: Colors.white,
@@ -481,9 +498,7 @@ class _DashboardState extends State<Dashboard>
                           ),
                         )
                       : Text(
-                          _postpartumDays == null
-                              ? "Loading recovery progress…"
-                              : "${(_recoveryProgress * 100).round()}% complete",
+                          "${(_recoveryProgress * 100).round()}% complete",
                           style: TextStyle(
                             fontSize: 13.sp,
                             color: Colors.white.withOpacity(0.9),
@@ -682,7 +697,7 @@ class _DashboardState extends State<Dashboard>
         _actionCard(
           Icons.favorite,
           "Recovery Plan",
-          const Color(0xFFDD4F8A),
+          const Color.fromARGB(255, 244, 243, 244),
           () {
             Navigator.push(
               context,
@@ -697,7 +712,7 @@ class _DashboardState extends State<Dashboard>
         _actionCard(
           Icons.medical_services,
           "Health Check-in",
-          const Color(0xFF425E9A),
+          const Color.fromARGB(255, 255, 255, 255),
           () {
             Navigator.push(
               context,
@@ -716,30 +731,57 @@ class _DashboardState extends State<Dashboard>
             );
           },
         ),
-        _actionCard(Icons.people, "Caretaker", const Color(0xFF4BA869), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const FindCaretakerScreen(),
-              transitionsBuilder: (_, a, __, c) =>
-                  ScaleTransition(scale: a, child: c),
-            ),
-          );
-        }),
-        _actionCard(Icons.note_add, "Blogs", const Color(0xFFB39564), () {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => BlogDiscoverScreen(),
-              transitionsBuilder: (_, a, __, c) {
-                return RotationTransition(
-                  turns: Tween<double>(begin: 0.5, end: 1).animate(a),
-                  child: c,
-                );
-              },
-            ),
-          );
-        }),
+        _actionCard(
+          Icons.people,
+          "Caretaker",
+          const Color.fromARGB(255, 255, 255, 255),
+          () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (_, __, ___) => CaretakerMainScreen(),
+                transitionsBuilder: (_, animation, __, child) {
+                  return ScaleTransition(scale: animation, child: child);
+                },
+              ),
+            );
+          },
+        ),
+        _actionCard(
+          Icons.history,
+          "Caretaker History",
+          const Color.fromARGB(255, 255, 255, 255),
+          () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (_, __, ___) => const MotherHistoryScreen(),
+                transitionsBuilder: (_, animation, __, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+              ),
+            );
+          },
+        ),
+        _actionCard(
+          Icons.note_add,
+          "Blogs",
+          const Color.fromARGB(255, 251, 251, 251),
+          () {
+            Navigator.push(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (_, __, ___) => BlogDiscoverScreen(),
+                transitionsBuilder: (_, a, __, c) {
+                  return RotationTransition(
+                    turns: Tween<double>(begin: 0.5, end: 1).animate(a),
+                    child: c,
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ],
     );
   }
@@ -761,8 +803,8 @@ class _DashboardState extends State<Dashboard>
               gradient: LinearGradient(
                 colors: Theme.of(context).brightness == Brightness.dark
                     ? [
-                        PBMCTheme.cardColor,
-                        PBMCTheme.cardColor.withOpacity(0.8),
+                        PBMCTheme.motherSecondary,
+                        PBMCTheme.motherSecondary.withOpacity(0.8),
                       ]
                     : [Colors.white, Colors.white.withOpacity(0.9)],
                 begin: Alignment.topLeft,
@@ -847,17 +889,22 @@ class _DashboardState extends State<Dashboard>
                         width: 60.w,
                         height: 16.h,
                         color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
+                            ? const Color.fromARGB(255, 0, 0, 0)
                             : Colors.black87,
                       ),
                     )
                   : TextButton(
-                      onPressed: () {}, // TODO: navigate to full list
+                      onPressed: () {},
                       child: Text(
                         "View All",
                         style: TextStyle(
                           color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white.withOpacity(0.8)
+                              ? const Color.fromARGB(
+                                  255,
+                                  0,
+                                  0,
+                                  0,
+                                ).withOpacity(0.8)
                               : PBMCTheme.primaryColor,
                         ),
                       ),
@@ -885,8 +932,8 @@ class _DashboardState extends State<Dashboard>
                     "No upcoming appointments.",
                     style: TextStyle(
                       color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white.withOpacity(0.8)
-                          : Colors.grey[600],
+                          ? const Color.fromARGB(255, 6, 6, 6).withOpacity(0.8)
+                          : const Color.fromARGB(255, 254, 254, 254),
                     ),
                   ),
                 );
@@ -946,6 +993,7 @@ class _DashboardState extends State<Dashboard>
     final specialization = (m['doctorSpecialization'] ?? m['category'] ?? '')
         .toString();
     final status = (m['status'] ?? '').toString();
+    final doctorId = (m['doctorId'] ?? '').toString();
 
     DateTime? when;
     final ts = m['scheduledAt'];
@@ -1026,6 +1074,58 @@ class _DashboardState extends State<Dashboard>
                             : Colors.grey[600],
                       ),
                     ),
+                  // Doctor Rating
+                  if (doctorId.isNotEmpty)
+                    FutureBuilder<double>(
+                      future: _getDoctorRating(doctorId),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return Padding(
+                            padding: EdgeInsets.only(top: 4.h),
+                            child: SizedBox(
+                              height: 14.h,
+                              child: Shimmer.fromColors(
+                                baseColor: Colors.grey[300]!,
+                                highlightColor: Colors.grey[100]!,
+                                child: Container(
+                                  width: 80.w,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final rating = snapshot.data ?? 0.0;
+                        if (rating == 0.0) return const SizedBox.shrink();
+
+                        return Padding(
+                          padding: EdgeInsets.only(top: 4.h),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.star_rounded,
+                                size: 14.sp,
+                                color: Colors.amber[700],
+                              ),
+                              SizedBox(width: 4.w),
+                              Text(
+                                '${rating.toStringAsFixed(1)} rating',
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.white70
+                                      : Colors.grey[700],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
@@ -1076,9 +1176,34 @@ class _DashboardState extends State<Dashboard>
   }
 
   String _two(int n) => n.toString().padLeft(2, '0');
+
+  Future<double> _getDoctorRating(String doctorId) async {
+    try {
+      final ratings = await FirebaseFirestore.instance
+          .collection('ratings')
+          .where('doctorId', isEqualTo: doctorId)
+          .get();
+
+      if (ratings.docs.isEmpty) return 0.0;
+
+      double totalRating = 0;
+      int count = 0;
+      for (final doc in ratings.docs) {
+        final rating = doc['rating'];
+        if (rating is num) {
+          totalRating += rating.toDouble();
+          count++;
+        }
+      }
+
+      return count == 0 ? 0.0 : totalRating / count;
+    } catch (e) {
+      debugPrint('Error fetching doctor rating: $e');
+      return 0.0;
+    }
+  }
 }
 
-// ---------- AnimatedCountup (unchanged) ----------
 class AnimatedCountup extends ImplicitlyAnimatedWidget {
   final double begin;
   final double end;

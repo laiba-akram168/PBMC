@@ -14,6 +14,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { label: "Dashboard", href: "/", icon: "📊" },
     { label: "Users & Roles", href: "/users", icon: "👥" },
     { label: "Doctors", href: "/doctors", icon: "👨‍⚕️" },
+    { label: "Caretaker Verification", href: "/caretaker-verification", icon: "👩‍🍼" },
     { label: "Services", href: "/services", icon: "🏥" },
     { label: "Marketplace", href: "/marketplace", icon: "🛍️" },
     { label: "Financial", href: "/financial", icon: "💰" },

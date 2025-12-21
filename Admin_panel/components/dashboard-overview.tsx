@@ -21,6 +21,7 @@ import { db } from '@/lib/firebase'
 interface RevenueData {
   month: string;
   Consultations: number;
+  Nutrition: number;
 }
 
 interface UserDistribution {
@@ -427,7 +428,8 @@ export default function DashboardOverview() {
           const monthKey = date.toLocaleString('default', { month: 'short' })
           monthlyData.set(monthKey, {
             month: monthKey,
-            Consultations: 0
+            Consultations: 0,
+            Nutrition: 0
           })
         }
 
@@ -441,6 +443,29 @@ export default function DashboardOverview() {
             // Add consultation fee to monthly total
             if (data.fee) {
               monthData.Consultations += Number(data.fee)
+            }
+          }
+        })
+
+        // Fetch nutrition diet plans data for last 6 months
+        const nutritionRequestsRef = collection(db, 'nutrition-diet-plans')
+        const nutritionRequestsQuery = query(
+          nutritionRequestsRef,
+          where('createdAt', '>=', Timestamp.fromDate(sixMonthsAgo)),
+          orderBy('createdAt', 'asc')
+        )
+        const nutritionRequestsSnapshot = await getDocs(nutritionRequestsQuery)
+
+        nutritionRequestsSnapshot.docs.forEach(doc => {
+          const data = doc.data()
+          const date = data.createdAt.toDate()
+          const monthKey = date.toLocaleString('default', { month: 'short' })
+          
+          const monthData = monthlyData.get(monthKey)
+          if (monthData) {
+            // Add nutrition plan fee to monthly total
+            if (data.fee) {
+              monthData.Nutrition += Number(data.fee)
             }
           }
         })
@@ -542,6 +567,14 @@ export default function DashboardOverview() {
                   dataKey="Consultations" 
                   name="Consultation Fees" 
                   stroke="#3b82f6" 
+                  strokeWidth={2} 
+                  dot={false} 
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="Nutrition" 
+                  name="Nutrition Diet Plans" 
+                  stroke="#f59e0b" 
                   strokeWidth={2} 
                   dot={false} 
                 />

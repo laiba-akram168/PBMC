@@ -8,15 +8,15 @@ class PBMCTheme {
     colors: [secondaryColor, secondaryDark],
   );
 
-  // Primary Colors
-  static const Color primaryColor = Color(0xFF5E3A6E);
-  static const Color primaryLight = Color(0xFF8B6B9A);
-  static const Color primaryDark = Color(0xFF3A1C4A);
+  // Primary Colors - Sage Green & Mint Theme
+  static const Color primaryColor = Color(0xFF7CB8A5); // Sage green
+  static const Color primaryLight = Color(0xFFA8D5C3); // Light mint
+  static const Color primaryDark = Color(0xFF5A9B88); // Deep sage
 
-  // Secondary Colors
-  static const Color secondaryColor = Color(0xFF9B7AAB);
-  static const Color secondaryLight = Color(0xFFCDA8E0);
-  static const Color secondaryDark = Color(0xFF6B4D7B);
+  // Secondary Colors - Mint tones
+  static const Color secondaryColor = Color(0xFF9DD4BE); // Mint
+  static const Color secondaryLight = Color(0xFFD4EEDF); // Pale mint
+  static const Color secondaryDark = Color(0xFF6FA889); // Dark mint
 
   // Status Colors
   static const Color successColor = Color(0xFF34C759);
@@ -25,20 +25,20 @@ class PBMCTheme {
   static const Color infoColor = Color(0xFF007AFF);
   static const Color onlineColor = Color(0xFF4CD964);
 
-  // Neutral Colors
-  static const Color accentColor = Color(0xFFFFF9F9);
-  static const Color cardColor = Color(0xFF2C1B3A);
-  static const Color scaffoldBackground = Color(0xFF1E1126);
+  // Neutral Colors - Mint-inspired neutrals
+  static const Color accentColor = Color(0xFFF8FCFA);
+  static const Color cardColor = Color(0xFF3D5A4F);
+  static const Color scaffoldBackground = Color(0xFF2C4A3E);
   static const Color textPrimary = Color(0xFFF5F5F7);
-  static const Color textSecondary = Color(0xFFAEAEB2);
-  static const Color textDisabled = Color(0xFF7D7D7D);
-  static const Color dividerColor = Color(0xFF3D3D3D);
+  static const Color textSecondary = Color(0xFFBFDED0);
+  static const Color textDisabled = Color(0xFF8FA89C);
+  static const Color dividerColor = Color(0xFF567266);
 
   // Glassmorphism Colors
   static const Color glassColor = Color(0x33FFFFFF);
   static const Color glassBorder = Color(0x44FFFFFF);
 
-  // Gradients
+  // Gradients - Sage & Mint themed
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -49,13 +49,13 @@ class PBMCTheme {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     stops: [0.0, 0.7],
-    colors: [scaffoldBackground, cardColor],
+    colors: [scaffoldBackground, Color(0xFF3D5A4F)],
   );
 
   static const LinearGradient cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2C1B3A), Color(0xFF3D284D)],
+    colors: [Color(0xFF3D5A4F), Color(0xFF4A6B5C)],
   );
 
   static const LinearGradient shineGradient = LinearGradient(
@@ -63,6 +63,39 @@ class PBMCTheme {
     end: Alignment.bottomRight,
     colors: [Color(0x44FFFFFF), Color(0x00FFFFFF)],
   );
+
+  // Mother Side Theme - Mint & Sage Green 🌿
+  // Fresh, calming, healing energy
+
+  // Primary gradient - Mint cream background
+  static const LinearGradient motherSideGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFF0F9F4), Color(0xFFE1F5E8)],
+  );
+
+  // Alternative gradient for cards/sections
+  static const LinearGradient motherCardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFF8FDF9), Color(0xFFF0F9F4)],
+  );
+
+  // Mother Side Color Palette
+  static const Color motherPrimary = Color(0xFF7CB8A5); // Sage green
+  static const Color motherSecondary = Color(0xFF5A9B88); // Deep sage
+  static const Color motherAccent = Color(0xFFA8D5C3); // Light mint
+  static const Color motherLight = Color(0xFFF0F9F4); // Mint cream
+  static const Color motherDark = Color(0xFF2C4A3E); // Forest green
+
+  // Text colors for Mother side
+  static const Color motherTextPrimary = Color(0xFF2C4A3E); // Forest green
+  static const Color motherTextSecondary = Color(0xFF5A9B88); // Deep sage
+  static const Color motherTextLight = Color(0xFF7CB8A5); // Sage green light
+
+  // Card colors for Mother side
+  static const Color motherCardLight = Color(0xFFFFFFFF); // White cards
+  static const Color motherCardSoft = Color(0xFFF8FDF9); // Soft mint cards
 
   // Text Styles
   static const TextStyle displayLarge = TextStyle(

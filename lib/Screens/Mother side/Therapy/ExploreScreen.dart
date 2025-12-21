@@ -1043,24 +1043,25 @@ class _DoctorCardState extends State<_DoctorCard>
                                 style: const TextStyle(color: Colors.white70),
                               ),
                               const SizedBox(height: 4),
+                              // Doctor Rating
                               Row(
                                 children: [
                                   Icon(
-                                    Icons.monetization_on,
-                                    size: 16,
-                                    color: PBMCTheme.primaryColor,
+                                    Icons.star_rounded,
+                                    size: 14,
+                                    color: Colors.amber[700],
                                   ),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    'Rs ${widget.fee.toStringAsFixed(0)}',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                  const Text(
+                                    '4.5 rating',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.white70,
                                     ),
                                   ),
                                 ],
                               ),
+                              const SizedBox(height: 4),
                             ],
                           ),
                         ),

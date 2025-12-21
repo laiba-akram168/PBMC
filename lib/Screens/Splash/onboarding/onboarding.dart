@@ -38,15 +38,13 @@ class _SplashScreen1State extends State<SplashScreen1>
       ),
     );
 
-    _slideAnimation = Tween<Offset>(
-      begin: Offset(0, -0.3),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Interval(0.0, 0.6, curve: Curves.easeOutBack),
-      ),
-    );
+    _slideAnimation = Tween<Offset>(begin: Offset(0, -0.3), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _controller,
+            curve: Interval(0.0, 0.6, curve: Curves.easeOutBack),
+          ),
+        );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -86,11 +84,8 @@ class _SplashScreen1State extends State<SplashScreen1>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withOpacity(0.7),
-                      ],
-                      stops: [0.3, 1.0],
+                      colors: [Color(0xFFF3E5FF), Color(0xFFE8D4F8)],
+                      stops: [0.0, 1.0],
                     ),
                   ),
                 ),
@@ -109,7 +104,9 @@ class _SplashScreen1State extends State<SplashScreen1>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.white.withOpacity(0.3 * _controller.value),
+                              color: Color(
+                                0xFF9D5FB8,
+                              ).withOpacity(0.3 * _controller.value),
                               blurRadius: 30,
                               spreadRadius: 5,
                             ),
@@ -139,12 +136,12 @@ class _SplashScreen1State extends State<SplashScreen1>
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white,
+                              color: Color(0xFF7B5794),
                               letterSpacing: 1.2,
                               shadows: [
                                 Shadow(
                                   blurRadius: 10,
-                                  color: Colors.black.withOpacity(0.5),
+                                  color: Color(0xFFD389FE).withOpacity(0.3),
                                   offset: Offset(2, 2),
                                 ),
                               ],
@@ -156,7 +153,7 @@ class _SplashScreen1State extends State<SplashScreen1>
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w300,
-                              color: Colors.white.withOpacity(0.8),
+                              color: Color(0xFF7B5794).withOpacity(0.9),
                               letterSpacing: 0.8,
                             ),
                           ),

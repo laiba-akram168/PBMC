@@ -305,8 +305,6 @@ import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/utils/fcm_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 
 import '../../Navigation/Mothernavbar.dart';
 import 'doctorForgetPass.dart';
@@ -324,6 +322,15 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscureText = true;
   bool _isLoading = false;
   bool _rememberMe = false;
+
+  // Theme Colors
+  final Color primaryColor = PBMCTheme.motherPrimary;
+  final Color secondaryColor = PBMCTheme.motherSecondary;
+  final Color accentColor = PBMCTheme.motherAccent;
+  final Color pinkAccent = PBMCTheme.motherAccent;
+  final Color darkPrimary = PBMCTheme.motherDark;
+  final Color darkSecondary = PBMCTheme.motherSecondary;
+  final Color darkAccent = PBMCTheme.motherSecondary;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -450,7 +457,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Icon(
               Icons.email_outlined,
-              color: const Color(0xFF8B6BB1),
+              color: PBMCTheme.motherPrimary,
               size: 24.sp,
             ),
             SizedBox(width: 12.w),
@@ -659,7 +666,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF8B6BB1),
+              backgroundColor: PBMCTheme.motherPrimary,
             ),
             child: Text('Continue', style: GoogleFonts.poppins()),
           ),
@@ -783,7 +790,8 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: Theme.of(context).brightness == Brightness.dark
           ? PBMCTheme.cardColor
           : Colors.white,
-      body: PBMCTheme.buildBackground(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 40.h),
@@ -810,9 +818,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Welcome Back',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? Colors.white
-                        : Colors.black87,
+                    color: PBMCTheme.motherTextPrimary,
                     fontSize: 24.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -822,7 +828,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   'Sign in to continue',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
-                    color: Colors.white70,
+                    color: PBMCTheme.motherTextSecondary,
                     fontSize: 14.sp,
                   ),
                 ),
@@ -846,7 +852,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         value: _rememberMe,
                         onChanged: (value) =>
                             setState(() => _rememberMe = value ?? false),
-                        activeColor: const Color(0xFF8B6BB1),
+                        activeColor: PBMCTheme.motherPrimary,
                         checkColor:
                             Theme.of(context).brightness == Brightness.dark
                             ? Colors.white
@@ -875,7 +881,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         "Forgot password?",
                         style: GoogleFonts.poppins(
-                          color: const Color(0xFF8B6BB1),
+                          color: PBMCTheme.motherPrimary,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -891,7 +897,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8B6BB1),
+                      backgroundColor: PBMCTheme.motherPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8.r),
                       ),
@@ -1012,7 +1018,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         "Sign up",
                         style: GoogleFonts.poppins(
-                          color: const Color(0xFF8B6BB1),
+                          color: PBMCTheme.motherPrimary,
                           fontWeight: FontWeight.w600,
                           fontSize: 14.sp,
                         ),
@@ -1081,8 +1087,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8.r),
-                borderSide: const BorderSide(
-                  color: Color(0xFF8B6BB1),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
                   width: 2,
                 ),
               ),
@@ -1161,8 +1167,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8.r),
-                borderSide: const BorderSide(
-                  color: Color(0xFF8B6BB1),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
                   width: 2,
                 ),
               ),

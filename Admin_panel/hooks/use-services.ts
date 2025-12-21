@@ -44,24 +44,32 @@ export function useAppointments() {
 
   useEffect(() => {
     const unsubscribe = onSnapshot(
-      collection(db, 'appointments'),
+      collection(db, 'therapy_requests'),
       async (snapshot) => {
         const appointmentsData: Appointment[] = [];
 
         for (const docSnap of snapshot.docs) {
           const data = docSnap.data();
 
-          // Fetch patient name
-          let patientName = 'Unknown';
-          if (data.patientId) {
+          // Fetch mother name (patient)
+          let patientName = data.motherName || 'Unknown';
+          if (data.motherId && (!patientName || patientName === 'Unknown')) {
             try {
-              const patientDoc = await getDoc(doc(db, 'users', data.patientId));
-              if (patientDoc.exists()) {
-                const patientData = patientDoc.data();
-                patientName = patientData.name || patientData.displayName || 'Unknown';
+              // Try mother-profiles collection first
+              const motherDoc = await getDoc(doc(db, 'mother-profiles', data.motherId));
+              if (motherDoc.exists()) {
+                const motherData = motherDoc.data();
+                patientName = motherData.name || motherData.fullName || motherData.displayName || 'Unknown';
+              } else {
+                // Fallback to users collection
+                const userDoc = await getDoc(doc(db, 'users', data.motherId));
+                if (userDoc.exists()) {
+                  const userData = userDoc.data();
+                  patientName = userData.displayName || userData.name || 'Unknown';
+                }
               }
             } catch (err) {
-              console.error('Error fetching patient:', err);
+              console.error('Error fetching mother:', err);
             }
           }
 
@@ -82,15 +90,15 @@ export function useAppointments() {
           appointmentsData.push({
             id: docSnap.id,
             patient: patientName,
-            patientId: data.patientId || '',
+            patientId: data.motherId || '',
             doctor: doctorName,
             doctorId: data.doctorId || '',
-            type: data.type || data.serviceType || 'Consultation',
-            date: data.date?.toDate?.()?.toISOString().split('T')[0] ||
-                  data.scheduledDate?.toDate?.()?.toISOString().split('T')[0] ||
+            type: data.method === 'video' ? 'Virtual Therapy' : 'Consultation',
+            date: data.slotLabel || 
+                  (data.startAt?.toDate?.()?.toISOString().split('T')[0]) ||
                   new Date().toISOString().split('T')[0],
             status: data.status || 'Pending',
-            fee: data.fee || data.amount || '$50',
+            fee: data.fee ? `Rs ${data.fee}` : 'TBD',
             createdAt: data.createdAt,
           });
         }

@@ -6,13 +6,11 @@ flutter_native_splash:
 
   # Use your existing logo from assets/splash/logo.jpg
   image: assets/splash/logo.jpg
-  # Dark purple background matching your PBMC theme
-  color: "#1E1126"
-  # Alternative: Use the green color from your config
-  # color: "#13241A"
+  # Sage green background for Mother Side theme
+  color: "#7CB8A5"
 
   android_12:
     image: assets/splash/logo.jpg
-    color: "#1E1126"
-    icon_background_color: "#5E3A6E"
+    color: "#7CB8A5"
+    icon_background_color: "#5A9B88"
 

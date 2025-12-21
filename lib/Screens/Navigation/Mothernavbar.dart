@@ -56,11 +56,7 @@ class _MotherDashboardState extends State<MotherDashboard> {
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [PBMCTheme.cardColor, PBMCTheme.primaryColor],
-          ),
+          gradient: PBMCTheme.motherSideGradient,
           boxShadow: [
             BoxShadow(
               blurRadius: 16.w,
@@ -74,15 +70,15 @@ class _MotherDashboardState extends State<MotherDashboard> {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
             child: GNav(
-              rippleColor: Colors.white.withOpacity(0.2),
-              hoverColor: Colors.white.withOpacity(0.1),
+              rippleColor: Color(0xFF7CB8A5).withOpacity(0.2),
+              hoverColor: Color(0xFF7CB8A5).withOpacity(0.1),
               gap: 5.w,
-              activeColor: Colors.white,
+              activeColor: Color(0xFF7CB8A5),
               iconSize: 24.w,
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
               duration: const Duration(milliseconds: 400),
-              tabBackgroundColor: Colors.white.withOpacity(0.2),
-              color: Colors.white.withOpacity(0.7),
+              tabBackgroundColor: Color(0xFF7CB8A5).withOpacity(0.2),
+              color: Color(0xFF5A9B88).withOpacity(0.7),
               selectedIndex: _selectedIndex,
               onTabChange: (index) {
                 setState(() {
@@ -94,14 +90,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
                 GButton(
                   icon: Iconsax.home_2,
                   iconSize: 24.w,
-                  iconActiveColor: Colors.white,
+                  iconActiveColor: Color(0xFF7CB8A5),
                   text: 'Home',
                   textStyle: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF5A9B88),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  textColor: Colors.white,
+                  textColor: Color(0xFF5A9B88),
                   margin: EdgeInsets.symmetric(horizontal: 4.w),
                   leading: _selectedIndex == 0
                       ? Container(
@@ -110,8 +106,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withOpacity(0.4),
-                                Colors.white.withOpacity(0.1),
+                                Color(0xFF7CB8A5).withOpacity(0.4),
+                                Color(0xFF7CB8A5).withOpacity(0.1),
                               ],
                             ),
                           ),
@@ -121,14 +117,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
                 GButton(
                   icon: Iconsax.health,
                   iconSize: 24.w,
-                  iconActiveColor: Colors.white,
+                  iconActiveColor: Color(0xFF7CB8A5),
                   text: 'Therapy',
                   textStyle: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF5A9B88),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  textColor: Colors.white,
+                  textColor: Color(0xFF5A9B88),
                   margin: EdgeInsets.symmetric(horizontal: 4.w),
                   leading: _selectedIndex == 1
                       ? Container(
@@ -137,8 +133,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withOpacity(0.4),
-                                Colors.white.withOpacity(0.1),
+                                Color(0xFF7CB8A5).withOpacity(0.4),
+                                Color(0xFF7CB8A5).withOpacity(0.1),
                               ],
                             ),
                           ),
@@ -148,14 +144,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
                 GButton(
                   icon: Iconsax.shop,
                   iconSize: 24.w,
-                  iconActiveColor: Colors.white,
+                  iconActiveColor: Color(0xFF7CB8A5),
                   text: 'Market',
                   textStyle: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF5A9B88),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  textColor: Colors.white,
+                  textColor: Color(0xFF5A9B88),
                   margin: EdgeInsets.symmetric(horizontal: 4.w),
                   leading: _selectedIndex == 2
                       ? Container(
@@ -164,8 +160,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withOpacity(0.4),
-                                Colors.white.withOpacity(0.1),
+                                Color(0xFF7CB8A5).withOpacity(0.4),
+                                Color(0xFF7CB8A5).withOpacity(0.1),
                               ],
                             ),
                           ),
@@ -175,14 +171,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
                 GButton(
                   icon: Iconsax.message,
                   iconSize: 24.w,
-                  iconActiveColor: Colors.white,
+                  iconActiveColor: Color(0xFF7CB8A5),
                   text: 'ChatBot',
                   textStyle: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF5A9B88),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  textColor: Colors.white,
+                  textColor: Color(0xFF5A9B88),
                   margin: EdgeInsets.symmetric(horizontal: 4.w),
                   leading: _selectedIndex == 3
                       ? Container(
@@ -191,8 +187,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withOpacity(0.4),
-                                Colors.white.withOpacity(0.1),
+                                Color(0xFF7CB8A5).withOpacity(0.4),
+                                Color(0xFF7CB8A5).withOpacity(0.1),
                               ],
                             ),
                           ),
@@ -202,14 +198,14 @@ class _MotherDashboardState extends State<MotherDashboard> {
                 GButton(
                   icon: Iconsax.profile_circle,
                   iconSize: 24.w,
-                  iconActiveColor: Colors.white,
+                  iconActiveColor: Color(0xFF7CB8A5),
                   text: 'Profile',
                   textStyle: TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF5A9B88),
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w500,
                   ),
-                  textColor: Colors.white,
+                  textColor: Color(0xFF5A9B88),
                   margin: EdgeInsets.symmetric(horizontal: 4.w),
                   leading: _selectedIndex == 4
                       ? Container(
@@ -218,8 +214,8 @@ class _MotherDashboardState extends State<MotherDashboard> {
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                Colors.white.withOpacity(0.4),
-                                Colors.white.withOpacity(0.1),
+                                Color(0xFF7CB8A5).withOpacity(0.4),
+                                Color(0xFF7CB8A5).withOpacity(0.1),
                               ],
                             ),
                           ),

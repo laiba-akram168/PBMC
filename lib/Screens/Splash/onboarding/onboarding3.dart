@@ -9,7 +9,8 @@ class Onboarding3 extends StatefulWidget {
   _Onboarding3State createState() => _Onboarding3State();
 }
 
-class _Onboarding3State extends State<Onboarding3> with SingleTickerProviderStateMixin {
+class _Onboarding3State extends State<Onboarding3>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _rotationAnimation;
   late Animation<double> _opacityAnimation;
@@ -50,46 +51,46 @@ class _Onboarding3State extends State<Onboarding3> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              RotationTransition(
-                turns: _rotationAnimation,
-                child: Icon(
-                  Icons.shopping_cart,
-                  size: 100,
-                  color: PBMCTheme.accentColor,
-                ),
+        padding: EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            RotationTransition(
+              turns: _rotationAnimation,
+              child: Icon(
+                Icons.shopping_cart,
+                size: 100,
+                color: Color(0xFF7B5794),
               ),
-              SizedBox(height: 30),
-              FadeTransition(
-                opacity: _opacityAnimation,
-                child: Column(
-                  children: [
-                    Text(
-                      "Marketplace & Caretaker Hiring",
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.accentColor,
-                      ),
+            ),
+            SizedBox(height: 30),
+            FadeTransition(
+              opacity: _opacityAnimation,
+              child: Column(
+                children: [
+                  Text(
+                    "Marketplace & Caretaker Hiring",
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF7B5794),
                     ),
-                    SizedBox(height: 15),
-                    Text(
-                      "Hire caregivers or shop mother care products with ease.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: PBMCTheme.accentColor.withOpacity(0.8),
-                        fontSize: 16,
-                      ),
+                  ),
+                  SizedBox(height: 15),
+                  Text(
+                    "Hire caregivers or shop mother care products with ease.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF7B5794).withOpacity(0.8),
+                      fontSize: 16,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-    )
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

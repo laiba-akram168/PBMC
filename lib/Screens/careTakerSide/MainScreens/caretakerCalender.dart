@@ -97,7 +97,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 onPressed: _saveSelectedServices,
                 child: Text(
                   'Save',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),
@@ -110,21 +114,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
   void _saveSelectedServices() async {
     final selectedServices = <Map<String, dynamic>>[];
     final allServices = [...babyCare, ...motherCare, ...houseHelp];
+
+    // Check if any services are selected
+    bool hasAnySelected = false;
     for (var item in allServices) {
       final label = (item['label'] ?? '').toString();
       if (_selected[label] == true) {
+        hasAnySelected = true;
         final priceText = _priceControllers[label]?.text ?? '';
         if (priceText.isNotEmpty) {
-          selectedServices.add({
-            'label': label,
-            'price': priceText,
-          });
+          selectedServices.add({'label': label, 'price': priceText});
+        } else {
+          // Service selected but no price entered
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Please enter price for "$label"'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
         }
       }
     }
-    if (selectedServices.isEmpty) {
+
+    if (!hasAnySelected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please select at least one service and enter price.')),
+        const SnackBar(
+          content: Text('Please select at least one service'),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
@@ -133,31 +151,48 @@ class _CalendarScreenState extends State<CalendarScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('User not logged in.')),
+          const SnackBar(
+            content: Text('User not logged in.'),
+            backgroundColor: Colors.red,
+          ),
         );
         return;
       }
       final uid = user.uid;
       final email = user.email ?? '';
 
+      print(
+        '📤 Saving ${selectedServices.length} services for uid=$uid, email=$email',
+      );
+
       // Save all selected services in a single document (array) or as separate docs
       // Here, saving as separate docs for each service
       final batch = FirebaseFirestore.instance.batch();
-      final servicesCollection = FirebaseFirestore.instance.collection('services');
+      final servicesCollection = FirebaseFirestore.instance.collection(
+        'services',
+      );
       for (var service in selectedServices) {
         final docRef = servicesCollection.doc();
-        batch.set(docRef, {
+        final serviceData = {
           'serviceName': service['label'],
           'price': service['price'],
           'caretakerUid': uid,
           'caretakerEmail': email,
           'createdAt': FieldValue.serverTimestamp(),
-        });
+        };
+        print(
+          '   💾 Adding service: ${service['label']} - ${service['price']}',
+        );
+        batch.set(docRef, serviceData);
       }
       await batch.commit();
 
+      print('✅ All services saved successfully!');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Services saved successfully!')),
+        const SnackBar(
+          content: Text('Services saved successfully!'),
+          backgroundColor: Colors.green,
+        ),
       );
       setState(() {
         for (var label in _selected.keys) {
@@ -167,9 +202,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
           controller.clear();
         }
       });
+
+      // Navigate back after successful save
+      Navigator.pop(context);
     } catch (e) {
+      print('❌ Error saving services: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error saving services: ' + e.toString())),
+        SnackBar(
+          content: Text('Error saving services: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -234,10 +276,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: primaryColor),
                 ),
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 0,
+                ),
                 isDense: true,
               ),
-              style: TextStyle(fontWeight: FontWeight.bold, color: primaryColor, fontSize: 15),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+                fontSize: 15,
+              ),
               onChanged: (val) {
                 // Optionally, you can update the price in the list if needed
               },
