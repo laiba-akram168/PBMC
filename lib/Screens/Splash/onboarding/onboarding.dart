@@ -84,7 +84,7 @@ class _SplashScreen1State extends State<SplashScreen1>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF3E5FF), Color(0xFFE8D4F8)],
+                      colors: [Color(0xFF7CB8A5)],
                       stops: [0.0, 1.0],
                     ),
                   ),
@@ -105,7 +105,7 @@ class _SplashScreen1State extends State<SplashScreen1>
                           boxShadow: [
                             BoxShadow(
                               color: Color(
-                                0xFF9D5FB8,
+                                0xFF7CB8A5,
                               ).withOpacity(0.3 * _controller.value),
                               blurRadius: 30,
                               spreadRadius: 5,

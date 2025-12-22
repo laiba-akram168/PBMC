@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../constants/pbmc_theme.dart';
+import '../../../model/caretaker_model.dart';
+import '../../../model/caretaker_service_model.dart';
+import '../../../model/booking_request_model.dart';
+import '../../../services/caretaker_booking_repository.dart';
+import '../../../widgets/booking_skeleton_loader.dart';
 
 class CaretakerDetailScreen extends StatefulWidget {
-  final Map<String, dynamic> caretaker;
+  final CaretakerModel caretaker;
   const CaretakerDetailScreen({Key? key, required this.caretaker})
     : super(key: key);
 
@@ -14,10 +19,13 @@ class CaretakerDetailScreen extends StatefulWidget {
 }
 
 class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
-  List<Map<String, dynamic>> services = [];
+  final CaretakerBookingRepository _repository = CaretakerBookingRepository();
+
+  List<CaretakerServiceModel> services = [];
   List<int> selectedServiceIndices = [];
   double totalAmount = 0.0;
   bool isLoadingServices = false;
+  bool isSubmitting = false;
 
   @override
   void initState() {
@@ -28,22 +36,9 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   void _loadServices() async {
     setState(() => isLoadingServices = true);
     try {
-      // Try to load services from caretaker_services collection
-      final snapshot = await FirebaseFirestore.instance
-          .collection('caretaker_services')
-          .where('caretakerId', isEqualTo: widget.caretaker['uid'] ?? '')
-          .get();
+      final loadedServices = await _repository.getCaretakerServices(widget.caretaker.uid);
 
-      if (snapshot.docs.isNotEmpty) {
-        final loadedServices = snapshot.docs.map((doc) {
-          return {
-            'id': doc.id,
-            'serviceName': doc['serviceName'] ?? '-',
-            'price': (doc['price'] ?? 0).toDouble(),
-            'description': doc['description'] ?? '',
-          };
-        }).toList();
-
+      if (loadedServices.isNotEmpty) {
         setState(() {
           services = loadedServices;
           isLoadingServices = false;
@@ -53,7 +48,6 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         _setDefaultServices();
       }
     } catch (e) {
-      // If collection doesn't exist or error occurs, use default services
       print('Error loading services: $e');
       _setDefaultServices();
     }
@@ -62,36 +56,46 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   void _setDefaultServices() {
     setState(() {
       services = [
-        {
-          'id': '1',
-          'serviceName': 'Daily Care',
-          'price': 5000.0,
-          'description': 'Full day care service (8-10 hours)',
-        },
-        {
-          'id': '2',
-          'serviceName': 'Part-time Care',
-          'price': 3000.0,
-          'description': 'Half day care service (4-5 hours)',
-        },
-        {
-          'id': '3',
-          'serviceName': 'Night Care',
-          'price': 4000.0,
-          'description': 'Night time care service',
-        },
-        {
-          'id': '4',
-          'serviceName': 'Feeding & Nursing',
-          'price': 2000.0,
-          'description': 'Feeding and basic nursing assistance',
-        },
-        {
-          'id': '5',
-          'serviceName': 'Activity Engagement',
-          'price': 1500.0,
-          'description': 'Play and learning activities',
-        },
+        CaretakerServiceModel(
+          id: '1',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Daily Care',
+          price: 5000.0,
+          description: 'Full day care service (8-10 hours)',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '2',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Part-time Care',
+          price: 3000.0,
+          description: 'Half day care service (4-5 hours)',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '3',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Night Care',
+          price: 4000.0,
+          description: 'Night time care service',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '4',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Feeding & Nursing',
+          price: 2000.0,
+          description: 'Feeding and basic nursing assistance',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '5',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Activity Engagement',
+          price: 1500.0,
+          description: 'Play and learning activities',
+          createdAt: DateTime.now(),
+        ),
       ];
       isLoadingServices = false;
     });
@@ -112,30 +116,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     double total = 0.0;
     for (int index in selectedServiceIndices) {
       if (index < services.length) {
-        total += services[index]['price'] as double;
+        total += services[index].price;
       }
     }
     setState(() => totalAmount = total);
-  }
-
-  Future<bool> _checkExistingBooking() async {
-    try {
-      final currentUser = FirebaseAuth.instance.currentUser;
-      final motherUid = currentUser?.uid ?? '';
-      final caretakerUid = widget.caretaker['uid'] ?? '';
-
-      final existingBooking = await FirebaseFirestore.instance
-          .collection('caretaker_bookings')
-          .where('motherUid', isEqualTo: motherUid)
-          .where('caretakerUid', isEqualTo: caretakerUid)
-          .where('status', whereIn: ['pending', 'accepted'])
-          .get();
-
-      return existingBooking.docs.isNotEmpty;
-    } catch (e) {
-      print('Error checking booking: $e');
-      return false;
-    }
   }
 
   Future<void> _submitBooking() async {
@@ -147,16 +131,6 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) {
       _showSnackBar('Please log in to book a caretaker', Colors.red);
-      return;
-    }
-
-    // Check for existing booking
-    final hasExisting = await _checkExistingBooking();
-    if (hasExisting) {
-      _showSnackBar(
-        'You already have an active booking with this caretaker. Please cancel it first.',
-        Colors.orange,
-      );
       return;
     }
 
@@ -185,7 +159,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Caretaker: ${widget.caretaker['firstName']} ${widget.caretaker['lastName']}',
+                'Caretaker: ${widget.caretaker.fullName}',
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -211,7 +185,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          service['serviceName'],
+                          service.serviceName,
                           style: TextStyle(
                             color: Colors.white70,
                             fontSize: 13.sp,
@@ -219,7 +193,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                         ),
                       ),
                       Text(
-                        'PKR ${service['price'].toStringAsFixed(0)}',
+                        'PKR ${service.price.toStringAsFixed(0)}',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -257,18 +231,27 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: isSubmitting ? null : () => Navigator.pop(context),
             child: Text('Cancel', style: TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: PBMCTheme.secondaryColor,
             ),
-            onPressed: () {
+            onPressed: isSubmitting ? null : () {
               Navigator.pop(context);
               _sendBookingRequest();
             },
-            child: Text('Send Request', style: TextStyle(color: Colors.white)),
+            child: isSubmitting
+                ? SizedBox(
+                    width: 16.w,
+                    height: 16.h,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Text('Send Request', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -276,9 +259,16 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   }
 
   Future<void> _sendBookingRequest() async {
+    setState(() => isSubmitting = true);
+
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
-      final motherUid = currentUser?.uid ?? '';
+      if (currentUser == null) {
+        _showSnackBar('Please log in to book a caretaker', Colors.red);
+        return;
+      }
+
+      final motherUid = currentUser.uid;
 
       // Get mother name
       String motherName = '';
@@ -301,42 +291,94 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
       // Build services list
       final selectedServices = selectedServiceIndices.map((index) {
         final service = services[index];
-        return {
-          'serviceName': service['serviceName'],
-          'price': service['price'],
-        };
+        return ServiceSelection(
+          serviceName: service.serviceName,
+          price: service.price,
+        );
       }).toList();
 
-      // Create booking
-      await FirebaseFirestore.instance.collection('caretaker_bookings').add({
-        'caretakerUid': widget.caretaker['uid'] ?? '',
-        'caretakerName':
-            '${widget.caretaker['firstName'] ?? ''} ${widget.caretaker['lastName'] ?? ''}'
-                .trim(),
-        'caretakerEmail': widget.caretaker['email'] ?? '',
-        'caretakerPhone': widget.caretaker['phone'] ?? '',
-        'motherUid': motherUid,
-        'motherName': motherName,
-        'services': selectedServices,
-        'totalAmount': totalAmount,
-        'status': 'pending',
-        'cancellationReason': '',
-        'createdAt': FieldValue.serverTimestamp(),
-        'acceptedAt': null,
-        'cancelledAt': null,
-      });
+      // Create booking using repository (SINGLE collection, no dual writes!)
+      final bookingId = await _repository.createBookingRequest(
+        motherUid: motherUid,
+        motherName: motherName,
+        caretaker: widget.caretaker,
+        services: selectedServices,
+        totalAmount: totalAmount,
+      );
 
       if (mounted) {
         Navigator.pop(context);
-        _showSnackBar(
-          'Booking request sent successfully!',
-          PBMCTheme.secondaryColor,
-        );
+        _showSuccessDialog();
       }
     } catch (e) {
-      _showSnackBar('Failed to send booking request', Colors.red);
+      if (e.toString().contains('already have an active booking')) {
+        _showSnackBar(
+          'You already have an active booking with this caretaker',
+          Colors.orange,
+        );
+      } else {
+        _showSnackBar('Failed to send booking request: ${e.toString()}', Colors.red);
+      }
       print('Error: $e');
+    } finally {
+      if (mounted) {
+        setState(() => isSubmitting = false);
+      }
     }
+  }
+
+  void _showSuccessDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        backgroundColor: PBMCTheme.cardColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.check_circle,
+              color: Colors.green,
+              size: 64.r,
+            ),
+            SizedBox(height: 16.h),
+            Text(
+              'Booking Request Sent!',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18.sp,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              'Your booking request has been sent to ${widget.caretaker.fullName}. You will be notified when they respond.',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: 14.sp,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: PBMCTheme.secondaryColor,
+            ),
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              Navigator.pop(context); // Close detail screen
+            },
+            child: Text('OK', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSnackBar(String message, Color bgColor) {
@@ -351,18 +393,15 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final profileUrl = widget.caretaker['profile_url'] ?? '';
-    final firstName = widget.caretaker['firstName'] ?? '-';
-    final lastName = widget.caretaker['lastName'] ?? '-';
-    final email = widget.caretaker['email'] ?? '-';
-    final phone = widget.caretaker['phone'] ?? '-';
-    final location = widget.caretaker['location'] ?? '-';
-    final experience = widget.caretaker['experience'] ?? 0;
-    final availableFrom = widget.caretaker['availability']?['from'] ?? '-';
-    final availableTo = widget.caretaker['availability']?['to'] ?? '-';
-    final rating = widget.caretaker['rating'] ?? 4.5;
-    final description =
-        widget.caretaker['description'] ?? 'Professional caretaker';
+    final profileUrl = widget.caretaker.profileUrl ?? '';
+    final email = widget.caretaker.email;
+    final phone = widget.caretaker.phone;
+    final location = widget.caretaker.location ?? '-';
+    final experience = widget.caretaker.experience;
+    final availableFrom = widget.caretaker.availability?['from'] ?? '-';
+    final availableTo = widget.caretaker.availability?['to'] ?? '-';
+    final rating = widget.caretaker.rating;
+    final description = widget.caretaker.description ?? 'Professional caretaker';
 
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
@@ -388,7 +427,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Profile Section
-                _buildProfileSection(profileUrl, firstName, lastName, rating),
+                _buildProfileSection(profileUrl, widget.caretaker.fullName, rating),
                 SizedBox(height: 24.h),
                 // Info Cards
                 _buildInfoCard('Contact Information', [
@@ -519,12 +558,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     );
   }
 
-  Widget _buildProfileSection(
-    String profileUrl,
-    String firstName,
-    String lastName,
-    double rating,
-  ) {
+  Widget _buildProfileSection(String profileUrl, String fullName, double rating) {
     return Column(
       children: [
         Container(
@@ -559,7 +593,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         ),
         SizedBox(height: 16.h),
         Text(
-          '$firstName $lastName',
+          fullName,
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -573,7 +607,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
             Icon(Icons.star, color: Colors.amber, size: 20.r),
             SizedBox(width: 4.w),
             Text(
-              '$rating/5.0',
+              '${rating.toStringAsFixed(1)}/5.0',
               style: TextStyle(color: Colors.white70, fontSize: 14.sp),
             ),
           ],
@@ -694,18 +728,18 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                service['serviceName'],
+                                service.serviceName,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14.sp,
                                 ),
                               ),
-                              if (service['description'].isNotEmpty)
+                              if (service.description.isNotEmpty)
                                 Padding(
                                   padding: EdgeInsets.only(top: 4.h),
                                   child: Text(
-                                    service['description'],
+                                    service.description,
                                     style: TextStyle(
                                       color: Colors.white60,
                                       fontSize: 12.sp,
@@ -718,7 +752,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                           ),
                         ),
                         Text(
-                          'PKR ${service['price'].toStringAsFixed(0)}',
+                          'PKR ${service.price.toStringAsFixed(0)}',
                           style: TextStyle(
                             color: PBMCTheme.secondaryColor,
                             fontWeight: FontWeight.bold,

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../constants/pbmc_theme.dart';
+import '../../../model/caretaker_model.dart';
+import '../../../services/caretaker_booking_repository.dart';
+import '../../../widgets/booking_skeleton_loader.dart';
 import 'audio_call.dart';
 import 'chat_Screen.dart';
 import 'caretaker_detail_screen.dart';
@@ -17,23 +18,11 @@ class FindCaretakerScreen extends StatefulWidget {
 class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   String _selectedFilter = 'All';
   final TextEditingController _searchController = TextEditingController();
+  final CaretakerBookingRepository _repository = CaretakerBookingRepository();
 
-  // No dummy data. Will fetch from Firestore.
-  List<Map<String, dynamic>> _caretakers = [];
-  bool _isLoading = true;
   @override
   void initState() {
     super.initState();
-    _fetchCaretakers();
-  }
-
-  Future<void> _fetchCaretakers() async {
-    setState(() => _isLoading = true);
-    final snap = await FirebaseFirestore.instance
-        .collection('caretaker_registration')
-        .get();
-    _caretakers = snap.docs.map((doc) => doc.data()).toList();
-    setState(() => _isLoading = false);
   }
 
   @override
@@ -66,9 +55,7 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
       elevation: 0,
       iconTheme: IconThemeData(color: PBMCTheme.motherSecondary),
       flexibleSpace: Container(
-        decoration: const BoxDecoration(
-          gradient: PBMCTheme.motherCardGradient,
-        ),
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherCardGradient),
       ),
       actions: [
         /*  IconButton(
@@ -151,178 +138,183 @@ class _FindCaretakerScreenState extends State<FindCaretakerScreen> {
   }
 
   Widget _buildCaretakerList() {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    // Filter caretakers by search text
-    final searchText = _searchController.text.trim().toLowerCase();
-    final filteredCaretakers = searchText.isEmpty
-        ? _caretakers
-        : _caretakers.where((caretaker) {
-            final firstName = (caretaker['firstName'] ?? '')
-                .toString()
-                .toLowerCase();
-            final lastName = (caretaker['lastName'] ?? '')
-                .toString()
-                .toLowerCase();
-            final name = (firstName + ' ' + lastName).trim();
-            return name.contains(searchText);
-          }).toList();
-    if (filteredCaretakers.isEmpty) {
-      return const Center(
-        child: Text(
-          'No caretakers found',
-          style: TextStyle(color: Colors.white),
-        ),
-      );
-    }
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-      itemCount: filteredCaretakers.length,
-      itemBuilder: (context, index) {
-        final caretaker = filteredCaretakers[index];
-        final firstName = (caretaker['firstName'] ?? '').toString();
-        final lastName = (caretaker['lastName'] ?? '').toString();
-        final name = (firstName + ' ' + lastName).trim().isEmpty
-            ? '-'
-            : (firstName + ' ' + lastName).trim();
-        final profileUrl = caretaker['profile_url'] ?? null;
-        final availableFrom = caretaker['availability']?['from'] ?? '-';
-        final availableTo = caretaker['availability']?['to'] ?? '-';
-        final initialAmount = caretaker['initial_amount'] ?? '-';
-        return GestureDetector(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CaretakerDetailScreen(caretaker: caretaker),
+    return StreamBuilder<List<CaretakerModel>>(
+      stream: _repository.streamCaretakers(),
+      builder: (context, snapshot) {
+        // Loading state
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return ListView.builder(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+            itemCount: 3,
+            itemBuilder: (context, index) => BookingSkeletonLoader(isMotherView: true),
+          );
+        }
+
+        // Error state
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Error loading caretakers',
+              style: TextStyle(color: Colors.white),
+            ),
+          );
+        }
+
+        // Get caretakers from snapshot
+        final allCaretakers = snapshot.data ?? [];
+
+        // Filter caretakers by search text
+        final searchText = _searchController.text.trim().toLowerCase();
+        final filteredCaretakers = searchText.isEmpty
+            ? allCaretakers
+            : allCaretakers.where((caretaker) {
+                final name = caretaker.fullName.toLowerCase();
+                return name.contains(searchText);
+              }).toList();
+
+        // Empty state
+        if (filteredCaretakers.isEmpty) {
+          return Center(
+            child: Text(
+              searchText.isEmpty
+                  ? 'No caretakers available'
+                  : 'No caretakers match your search',
+              style: TextStyle(color: Colors.white),
+            ),
+          );
+        }
+
+        // Caretaker list
+        return ListView.builder(
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+          itemCount: filteredCaretakers.length,
+          itemBuilder: (context, index) {
+            final caretaker = filteredCaretakers[index];
+            final availableFrom = caretaker.availability?['from'] ?? '-';
+            final availableTo = caretaker.availability?['to'] ?? '-';
+
+            return GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CaretakerDetailScreen(caretaker: caretaker),
+                  ),
+                );
+              },
+              child: Container(
+                margin: EdgeInsets.only(bottom: 10.h),
+                padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 14.w),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      PBMCTheme.cardColor.withValues(alpha: 0.85),
+                      PBMCTheme.primaryColor.withValues(alpha: 0.95),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(color: Colors.white12, width: 1),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            PBMCTheme.secondaryColor.withValues(alpha: 0.3),
+                            PBMCTheme.primaryColor.withValues(alpha: 0.5),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: CircleAvatar(
+                        radius: 30.r,
+                        backgroundColor: Colors.white,
+                        backgroundImage: (caretaker.profileUrl != null && caretaker.profileUrl!.isNotEmpty)
+                            ? NetworkImage(caretaker.profileUrl!)
+                            : null,
+                        child: (caretaker.profileUrl == null || caretaker.profileUrl!.isEmpty)
+                            ? Icon(Icons.person, size: 30.r, color: Colors.grey)
+                            : null,
+                      ),
+                    ),
+                    SizedBox(width: 14.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            caretaker.fullName,
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              letterSpacing: 1.1,
+                            ),
+                          ),
+                          SizedBox(height: 6.h),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.access_time,
+                                color: Colors.white70,
+                                size: 16,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Available: $availableFrom - $availableTo',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (caretaker.rating > 0) ...[
+                            SizedBox(height: 2.h),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.star,
+                                  color: Colors.amber,
+                                  size: 16,
+                                ),
+                                SizedBox(width: 5),
+                                Text(
+                                  '${caretaker.rating.toStringAsFixed(1)} Rating',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
-          child: Container(
-            margin: EdgeInsets.only(bottom: 10.h),
-            padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 14.w),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  PBMCTheme.cardColor.withValues(alpha: 0.85),
-                  PBMCTheme.primaryColor.withValues(alpha: 0.95),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(20.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
-                ),
-              ],
-              border: Border.all(color: Colors.white12, width: 1),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        PBMCTheme.secondaryColor.withValues(alpha: 0.3),
-                        PBMCTheme.primaryColor.withValues(alpha: 0.5),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: CircleAvatar(
-                    radius: 30.r,
-                    backgroundColor: Colors.white,
-                    backgroundImage: (profileUrl != null && profileUrl != '')
-                        ? NetworkImage(profileUrl)
-                        : null,
-                    child: (profileUrl == null || profileUrl == '')
-                        ? Icon(Icons.person, size: 30.r, color: Colors.grey)
-                        : null,
-                  ),
-                ),
-                SizedBox(width: 14.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                      SizedBox(height: 6.h),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            color: Colors.white70,
-                            size: 16,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'Available: $availableFrom - $availableTo',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 2.h),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.attach_money,
-                            color: Colors.white70,
-                            size: 16,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'Initial Amount: PKR $initialAmount',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         );
       },
     );
   }
 
-  // Add this new method in the _FindCaretakerScreenState class
-
-  void _startChat(Map<String, dynamic> caretaker) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => ChatScreen(caretaker: caretaker)),
-    );
-  }
-
-  void _startCall(Map<String, dynamic> caretaker) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => AudioCallScreen(caretaker: caretaker)),
-    );
-  }
 
   void _showFilterDialog() {
     final filters = {

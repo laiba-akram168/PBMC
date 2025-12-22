@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'caretakerCalender.dart';
 import 'caretaker_chat_list.dart';
 import 'caretakerRequest.dart';
@@ -17,15 +18,15 @@ class CaretakerDashboard extends StatefulWidget {
 
 
 class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProviderStateMixin {
-  // Original Color Palette
-  final Color primaryColor = const Color(0xFF6F5792);
-  final Color secondaryColor = const Color(0xFF452B53);
-  final Color accentColor = const Color(0xFFA67DC8);
-  final Color successColor = const Color(0xFF10B981); // Keep success green
-  final Color warningColor = const Color(0xFFF59E0B); // Keep warning amber
-  final Color backgroundColor = const Color(0xFF452B53);
-  final Color cardColor = Colors.white;
-  final Color textColor = Colors.white;
+  // Caretaker Theme Colors
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color secondaryColor = PBMCTheme.caretakerSecondary;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color successColor = PBMCTheme.successColor; // Success green
+  final Color warningColor = PBMCTheme.warningColor; // Warning amber
+  final Color backgroundColor = PBMCTheme.caretakerSecondary;
+  final Color cardColor = PBMCTheme.caretakerCardLight;
+  final Color textColor = PBMCTheme.caretakerTextPrimary;
 
   String _displayName = '';
   late AnimationController _animationController;
@@ -92,8 +93,16 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
-      body: CustomScrollView(
+      body: Stack(
+        children: [
+          // Caretaker Side Gradient Background
+          Container(
+            decoration: const BoxDecoration(
+              gradient: PBMCTheme.caretakerSideGradient,
+            ),
+          ),
+          // Content
+          CustomScrollView(
         slivers: [
           // Modern App Bar with Gradient
           SliverAppBar(
@@ -105,12 +114,8 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
             iconTheme: const IconThemeData(color: Colors.white),
             flexibleSpace: FlexibleSpaceBar(
               background: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [primaryColor, secondaryColor],
-                  ),
+                decoration: const BoxDecoration(
+                  gradient: PBMCTheme.caretakerCardGradient,
                 ),
                 child: SafeArea(
                   child: Padding(
@@ -128,7 +133,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                                 Text(
                                   'Good ${_getGreeting()}!',
                                   style: TextStyle(
-                                    color: Colors.white70,
+                                    color: PBMCTheme.caretakerTextSecondary,
                                     fontSize: 16.sp,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -137,7 +142,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                                 Text(
                                   _displayName.isNotEmpty ? _displayName : 'Caretaker',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: PBMCTheme.caretakerTextPrimary,
                                     fontSize: 24.sp,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -199,6 +204,8 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
           ),
         ],
       ),
+        ],
+      ),
     );
   }
 
@@ -214,15 +221,11 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [primaryColor, secondaryColor],
-        ),
+        gradient: PBMCTheme.caretakerCardGradient,
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: primaryColor.withOpacity(0.3),
+            color: PBMCTheme.caretakerPrimary.withOpacity(0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -240,7 +243,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                     Text(
                       'Welcome Back!',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: PBMCTheme.caretakerTextSecondary,
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w500,
                       ),
@@ -249,7 +252,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                     Text(
                       'Ready to help mothers today?',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: PBMCTheme.caretakerTextPrimary,
                         fontSize: 18.sp,
                         fontWeight: FontWeight.bold,
                       ),
@@ -260,12 +263,12 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
               Container(
                 padding: EdgeInsets.all(12.w),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: PBMCTheme.caretakerTextPrimary.withOpacity(0.2),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(
                   Iconsax.heart,
-                  color: Colors.white,
+                  color: PBMCTheme.caretakerTextPrimary,
                   size: 28.sp,
                 ),
               ),
@@ -283,7 +286,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
         Text(
           'Quick Actions',
           style: TextStyle(
-            color: textColor,
+            color: PBMCTheme.caretakerTextPrimary,
             fontSize: 18.sp, // Smaller font
             fontWeight: FontWeight.bold,
           ),
@@ -333,11 +336,11 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       child: Container(
         padding: EdgeInsets.all(12.w), // Further reduced padding
         decoration: BoxDecoration(
-          color: cardColor,
+          color: PBMCTheme.caretakerCardLight,
           borderRadius: BorderRadius.circular(12.r), // Smaller radius
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: PBMCTheme.caretakerPrimary.withOpacity(0.15),
               blurRadius: 8, // Reduced blur
               offset: const Offset(0, 2), // Reduced offset
             ),
@@ -362,7 +365,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
               style: TextStyle(
                 fontSize: 12.sp, // Smaller font
                 fontWeight: FontWeight.w600,
-                color: primaryColor,
+                color: PBMCTheme.caretakerSecondary,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -380,7 +383,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
         Text(
           'Quick Tips',
           style: TextStyle(
-            color: textColor,
+            color: PBMCTheme.caretakerTextPrimary,
             fontSize: 18.sp,
             fontWeight: FontWeight.bold,
           ),
@@ -389,11 +392,11 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
         Container(
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
-            color: cardColor,
+            color: PBMCTheme.caretakerCardLight,
             borderRadius: BorderRadius.circular(16.r),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: PBMCTheme.caretakerPrimary.withOpacity(0.15),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -442,7 +445,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
           child: Text(
             tip,
             style: TextStyle(
-              color: Colors.black87,
+              color: PBMCTheme.caretakerSecondary,
               fontSize: 13.sp,
               height: 1.4,
             ),

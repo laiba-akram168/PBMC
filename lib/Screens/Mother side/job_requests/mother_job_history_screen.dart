@@ -417,6 +417,7 @@ class MotherHistoryScreen extends StatelessWidget {
             builder: (context) => MotherCaretakerChatScreen(
               caretakerUid: caretakerUid,
               caretakerName: caretakerName,
+              caretakerProfileUrl: '',
             ),
           ),
         );

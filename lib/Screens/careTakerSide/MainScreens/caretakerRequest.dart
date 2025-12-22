@@ -25,6 +25,73 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
   // Local overrides so the card updates immediately when user accepts/rejects
   final Map<String, String> _localStatusOverrides = {};
 
+  // Update caretaker_bookings to mirror job_requests decisions so the mother UI stays in sync
+  Future<void> _updateCaretakerBookingsStatus({
+    required String motherUid,
+    required String caretakerUid,
+    required String status,
+    Timestamp? acceptedAt,
+    Timestamp? cancelledAt,
+    String? caretakerEmail,
+  }) async {
+    if (motherUid.isEmpty || caretakerUid.isEmpty) return;
+    // Prefer to update the most recent pending booking for this pair
+    final pendingQuery = await FirebaseFirestore.instance
+        .collection('caretaker_bookings')
+        .where('motherUid', isEqualTo: motherUid)
+        .where('caretakerUid', isEqualTo: caretakerUid)
+        .where('status', isEqualTo: 'pending')
+        .orderBy('createdAt', descending: true)
+        .limit(1)
+        .get();
+
+    if (pendingQuery.docs.isNotEmpty) {
+      final doc = pendingQuery.docs.first;
+      await doc.reference.update({
+        'status': status,
+        if (acceptedAt != null) 'acceptedAt': acceptedAt,
+        if (cancelledAt != null) 'cancelledAt': cancelledAt,
+      });
+      return;
+    }
+
+    // Fallback: update any recent booking for this pair (in case status already changed)
+    final anyRecent = await FirebaseFirestore.instance
+        .collection('caretaker_bookings')
+        .where('motherUid', isEqualTo: motherUid)
+        .where('caretakerUid', isEqualTo: caretakerUid)
+        .orderBy('createdAt', descending: true)
+        .limit(3)
+        .get();
+    for (final doc in anyRecent.docs) {
+      await doc.reference.update({
+        'status': status,
+        if (acceptedAt != null) 'acceptedAt': acceptedAt,
+        if (cancelledAt != null) 'cancelledAt': cancelledAt,
+      });
+    }
+
+    // Second fallback: legacy bookings missing caretakerUid, match by caretakerEmail
+    if ((caretakerEmail ?? '').isNotEmpty) {
+      final emailQuery = await FirebaseFirestore.instance
+          .collection('caretaker_bookings')
+          .where('motherUid', isEqualTo: motherUid)
+          .where('caretakerEmail', isEqualTo: caretakerEmail)
+          .where('status', isEqualTo: 'pending')
+          .orderBy('createdAt', descending: true)
+          .limit(1)
+          .get();
+      if (emailQuery.docs.isNotEmpty) {
+        final doc = emailQuery.docs.first;
+        await doc.reference.update({
+          'status': status,
+          if (acceptedAt != null) 'acceptedAt': acceptedAt,
+          if (cancelledAt != null) 'cancelledAt': cancelledAt,
+        });
+      }
+    }
+  }
+
   // Tab controller for filtering
   late TabController _tabController;
 
@@ -409,17 +476,24 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         'accepted',
                                   );
                                   try {
-                                    await docRef.update({'status': 'accepted'});
+                                    final now = FieldValue.serverTimestamp();
+                                    await docRef.update({
+                                      'status': 'accepted',
+                                      'acceptedAt': now,
+                                    });
                                     final motherUid = data?['motherUid'] ?? '';
                                     final caretakerUid =
                                         data?['caretakerUid'] ?? '';
+                                    final caretakerEmail =
+                                        data?['caretakerEmail'] ?? '';
                                     final motherName =
                                         data?['motherName'] ?? '';
                                     final caretakerName = '';
+                                    // Stable chat id based on the two UIDs
                                     String chatId =
                                         motherUid.compareTo(caretakerUid) < 0
-                                        ? 'motherUid_caretakerUid'
-                                        : 'caretakerUid_motherUid';
+                                        ? '${motherUid}_${caretakerUid}'
+                                        : '${caretakerUid}_${motherUid}';
                                     final chatDoc = FirebaseFirestore.instance
                                         .collection('chats')
                                         .doc(chatId);
@@ -446,6 +520,15 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         'enabled': true,
                                       }, SetOptions(merge: true));
                                     }
+
+                                    // Keep caretaker_bookings in sync so mothers see the update
+                                    await _updateCaretakerBookingsStatus(
+                                      motherUid: motherUid,
+                                      caretakerUid: caretakerUid,
+                                      status: 'accepted',
+                                      acceptedAt: Timestamp.now(),
+                                      caretakerEmail: caretakerEmail,
+                                    );
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text('Chat enabled!'),
@@ -501,7 +584,19 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         'rejected',
                                   );
                                   try {
-                                    await docRef.update({'status': 'rejected'});
+                                    final now = FieldValue.serverTimestamp();
+                                    await docRef.update({
+                                      'status': 'rejected',
+                                      'cancelledAt': now,
+                                    });
+                                    await _updateCaretakerBookingsStatus(
+                                      motherUid: data?['motherUid'] ?? '',
+                                      caretakerUid: data?['caretakerUid'] ?? '',
+                                      status: 'rejected',
+                                      cancelledAt: Timestamp.now(),
+                                      caretakerEmail:
+                                          data?['caretakerEmail'] ?? '',
+                                    );
                                   } catch (e) {
                                     setState(
                                       () => _localStatusOverrides.remove(docId),

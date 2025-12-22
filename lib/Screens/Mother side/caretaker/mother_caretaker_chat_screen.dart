@@ -11,6 +11,7 @@ class MotherCaretakerChatScreen extends StatefulWidget {
     Key? key,
     required this.caretakerUid,
     required this.caretakerName,
+    required String caretakerProfileUrl,
   }) : super(key: key);
 
   @override
