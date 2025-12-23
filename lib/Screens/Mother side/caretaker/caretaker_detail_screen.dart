@@ -42,17 +42,63 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   void _loadServices() async {
     setState(() => isLoadingServices = true);
     try {
-      final loadedServices = await _repository.getCaretakerServices(widget.caretaker.uid);
+      final loadedServices = await _repository.getCaretakerServices(
+        widget.caretaker.uid,
+      );
 
-      if (loadedServices.isNotEmpty) {
-        setState(() {
-          services = loadedServices;
-          isLoadingServices = false;
-        });
-      } else {
-        // If no services found, use default services
-        _setDefaultServices();
-      }
+      // Always add default services as well
+      final defaultServices = [
+        CaretakerServiceModel(
+          id: '1',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Daily Care',
+          amountPerDay: 500.0,
+          amountPerMonth: 12500.0,
+          description: 'Full day care service (8-10 hours)',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '2',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Part-time Care',
+          amountPerDay: 300.0,
+          amountPerMonth: 7500.0,
+          description: 'Half day care service (4-5 hours)',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '3',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Night Care',
+          amountPerDay: 400.0,
+          amountPerMonth: 10000.0,
+          description: 'Night time care service',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '4',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Feeding & Nursing',
+          amountPerDay: 200.0,
+          amountPerMonth: 5000.0,
+          description: 'Feeding and basic nursing assistance',
+          createdAt: DateTime.now(),
+        ),
+        CaretakerServiceModel(
+          id: '5',
+          caretakerId: widget.caretaker.uid,
+          serviceName: 'Activity Engagement',
+          amountPerDay: 150.0,
+          amountPerMonth: 3750.0,
+          description: 'Play and learning activities',
+          createdAt: DateTime.now(),
+        ),
+      ];
+
+      setState(() {
+        services = [...loadedServices, ...defaultServices];
+        isLoadingServices = false;
+      });
     } catch (e) {
       print('Error loading services: $e');
       _setDefaultServices();
@@ -66,7 +112,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           id: '1',
           caretakerId: widget.caretaker.uid,
           serviceName: 'Daily Care',
-          price: 5000.0,
+          amountPerDay: 500.0,
+          amountPerMonth: 12500.0,
           description: 'Full day care service (8-10 hours)',
           createdAt: DateTime.now(),
         ),
@@ -74,7 +121,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           id: '2',
           caretakerId: widget.caretaker.uid,
           serviceName: 'Part-time Care',
-          price: 3000.0,
+          amountPerDay: 300.0,
+          amountPerMonth: 7500.0,
           description: 'Half day care service (4-5 hours)',
           createdAt: DateTime.now(),
         ),
@@ -82,7 +130,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           id: '3',
           caretakerId: widget.caretaker.uid,
           serviceName: 'Night Care',
-          price: 4000.0,
+          amountPerDay: 400.0,
+          amountPerMonth: 10000.0,
           description: 'Night time care service',
           createdAt: DateTime.now(),
         ),
@@ -90,7 +139,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           id: '4',
           caretakerId: widget.caretaker.uid,
           serviceName: 'Feeding & Nursing',
-          price: 2000.0,
+          amountPerDay: 200.0,
+          amountPerMonth: 5000.0,
           description: 'Feeding and basic nursing assistance',
           createdAt: DateTime.now(),
         ),
@@ -98,7 +148,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           id: '5',
           caretakerId: widget.caretaker.uid,
           serviceName: 'Activity Engagement',
-          price: 1500.0,
+          amountPerDay: 150.0,
+          amountPerMonth: 3750.0,
           description: 'Play and learning activities',
           createdAt: DateTime.now(),
         ),
@@ -122,9 +173,13 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     double total = 0.0;
     for (int index in selectedServiceIndices) {
       if (index < services.length) {
-        total += services[index].price;
+        // Use amountPerDay as the default price
+        total += services[index].amountPerDay;
       }
     }
+    // Multiply by durationDays if set and > 0
+    int days = durationDays ?? 1;
+    total *= days;
     setState(() => totalAmount = total);
   }
 
@@ -144,6 +199,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   }
 
   void _showConfirmationDialog() {
+    _calculateTotal();
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -199,7 +255,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                         ),
                       ),
                       Text(
-                        'PKR ${service.price.toStringAsFixed(0)}',
+                        'PKR ${service.amountPerDay.toStringAsFixed(0)}/day',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -223,22 +279,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                   ),
                 ),
                 SizedBox(height: 8.h),
-                if (startDate != null && endDate != null)
-                  Text(
-                    '${startDate!.day}/${startDate!.month}/${startDate!.year} - ${endDate!.day}/${endDate!.month}/${endDate!.year}',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13.sp,
-                    ),
-                  ),
-                if (durationDays != null)
-                  Text(
-                    '${durationDays} days${durationHours != null ? ', $durationHours hours/day' : ''}',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 13.sp,
-                    ),
-                  ),
+                Text(
+                  '${durationDays ?? 1} days${durationHours != null ? ', $durationHours hours/day' : ''}',
+                  style: TextStyle(color: Colors.white70, fontSize: 13.sp),
+                ),
                 Divider(color: Colors.white24, height: 16.h),
               ],
 
@@ -275,10 +319,12 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: PBMCTheme.secondaryColor,
             ),
-            onPressed: isSubmitting ? null : () {
-              Navigator.pop(context);
-              _sendBookingRequest();
-            },
+            onPressed: isSubmitting
+                ? null
+                : () {
+                    Navigator.pop(context);
+                    _sendBookingRequest();
+                  },
             child: isSubmitting
                 ? SizedBox(
                     width: 16.w,
@@ -330,7 +376,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         final service = services[index];
         return ServiceSelection(
           serviceName: service.serviceName,
-          price: service.price,
+          price: service.amountPerDay,
         );
       }).toList();
 
@@ -358,7 +404,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
           Colors.orange,
         );
       } else {
-        _showSnackBar('Failed to send booking request: ${e.toString()}', Colors.red);
+        _showSnackBar(
+          'Failed to send booking request: ${e.toString()}',
+          Colors.red,
+        );
       }
       print('Error: $e');
     } finally {
@@ -380,11 +429,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.check_circle,
-              color: Colors.green,
-              size: 64.r,
-            ),
+            Icon(Icons.check_circle, color: Colors.green, size: 64.r),
             SizedBox(height: 16.h),
             Text(
               'Booking Request Sent!',
@@ -398,10 +443,7 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
             SizedBox(height: 12.h),
             Text(
               'Your booking request has been sent to ${widget.caretaker.fullName}. You will be notified when they respond.',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 14.sp,
-              ),
+              style: TextStyle(color: Colors.white70, fontSize: 14.sp),
               textAlign: TextAlign.center,
             ),
           ],
@@ -442,7 +484,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     final availableFrom = widget.caretaker.availability?['from'] ?? '-';
     final availableTo = widget.caretaker.availability?['to'] ?? '-';
     final rating = widget.caretaker.rating;
-    final description = widget.caretaker.description ?? 'Professional caretaker';
+    final description =
+        widget.caretaker.description ?? 'Professional caretaker';
 
     return Scaffold(
       backgroundColor: PBMCTheme.cardColor,
@@ -468,7 +511,11 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Profile Section
-                _buildProfileSection(profileUrl, widget.caretaker.fullName, rating),
+                _buildProfileSection(
+                  profileUrl,
+                  widget.caretaker.fullName,
+                  rating,
+                ),
                 SizedBox(height: 24.h),
                 // Info Cards
                 _buildInfoCard('Contact Information', [
@@ -604,7 +651,11 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
     );
   }
 
-  Widget _buildProfileSection(String profileUrl, String fullName, double rating) {
+  Widget _buildProfileSection(
+    String profileUrl,
+    String fullName,
+    double rating,
+  ) {
     return Column(
       children: [
         Container(
@@ -797,13 +848,25 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                             ],
                           ),
                         ),
-                        Text(
-                          'PKR ${service.price.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            color: PBMCTheme.secondaryColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14.sp,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              'PKR ${service.amountPerDay.toStringAsFixed(0)}/day',
+                              style: TextStyle(
+                                color: PBMCTheme.secondaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.sp,
+                              ),
+                            ),
+                            Text(
+                              'PKR ${service.amountPerMonth.toStringAsFixed(0)}/month',
+                              style: TextStyle(
+                                color: Colors.white60,
+                                fontSize: 11.sp,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -934,7 +997,8 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     }
                     final picked = await showDatePicker(
                       context: context,
-                      initialDate: endDate ?? startDate!.add(const Duration(days: 1)),
+                      initialDate:
+                          endDate ?? startDate!.add(const Duration(days: 1)),
                       firstDate: startDate!,
                       lastDate: startDate!.add(const Duration(days: 365)),
                       builder: (context, child) {
@@ -1022,7 +1086,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     labelStyle: TextStyle(color: Colors.white60),
                     hintText: 'e.g., 7',
                     hintStyle: TextStyle(color: Colors.white30),
-                    prefixIcon: Icon(Icons.event, color: PBMCTheme.secondaryColor),
+                    prefixIcon: Icon(
+                      Icons.event,
+                      color: PBMCTheme.secondaryColor,
+                    ),
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(
@@ -1035,7 +1102,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 2),
+                      borderSide: BorderSide(
+                        color: PBMCTheme.secondaryColor,
+                        width: 2,
+                      ),
                     ),
                   ),
                   onChanged: (value) {
@@ -1055,7 +1125,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     labelStyle: TextStyle(color: Colors.white60),
                     hintText: 'e.g., 8',
                     hintStyle: TextStyle(color: Colors.white30),
-                    prefixIcon: Icon(Icons.access_time, color: PBMCTheme.secondaryColor),
+                    prefixIcon: Icon(
+                      Icons.access_time,
+                      color: PBMCTheme.secondaryColor,
+                    ),
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.05),
                     border: OutlineInputBorder(
@@ -1068,7 +1141,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 2),
+                      borderSide: BorderSide(
+                        color: PBMCTheme.secondaryColor,
+                        width: 2,
+                      ),
                     ),
                   ),
                   onChanged: (value) {

@@ -4,12 +4,25 @@ import '../model/caretaker_model.dart';
 import '../model/caretaker_service_model.dart';
 
 class CaretakerBookingRepository {
+  /// Get all services from the services collection
+  Future<List<CaretakerServiceModel>> getAllServices() async {
+    try {
+      final snapshot = await _firestore.collection(_servicesCollection).get();
+      return snapshot.docs
+          .map((doc) => CaretakerServiceModel.fromMap(doc.data(), doc.id))
+          .toList();
+    } catch (e) {
+      print('Error getting all services: $e');
+      return [];
+    }
+  }
+
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   // Collections
   static const String _caretakersCollection = 'caretaker_registration';
   static const String _bookingsCollection = 'caretaker_bookings';
-  static const String _servicesCollection = 'caretaker_services';
+  static const String _servicesCollection = 'services';
   static const String _chatsCollection = 'chats';
   static const String _notificationsCollection = 'notifications';
 
@@ -18,7 +31,10 @@ class CaretakerBookingRepository {
   /// Get caretaker by UID
   Future<CaretakerModel?> getCaretaker(String uid) async {
     try {
-      final doc = await _firestore.collection(_caretakersCollection).doc(uid).get();
+      final doc = await _firestore
+          .collection(_caretakersCollection)
+          .doc(uid)
+          .get();
       if (!doc.exists) return null;
       return CaretakerModel.fromMap(doc.data()!, doc.id);
     } catch (e) {
@@ -34,18 +50,20 @@ class CaretakerBookingRepository {
         .where('userType', isEqualTo: 'caretaker')
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => CaretakerModel.fromMap(doc.data(), doc.id))
-          .toList();
-    });
+          return snapshot.docs
+              .map((doc) => CaretakerModel.fromMap(doc.data(), doc.id))
+              .toList();
+        });
   }
 
   /// Get services for a caretaker
-  Future<List<CaretakerServiceModel>> getCaretakerServices(String caretakerId) async {
+  Future<List<CaretakerServiceModel>> getCaretakerServices(
+    String caretakerUid,
+  ) async {
     try {
       final snapshot = await _firestore
           .collection(_servicesCollection)
-          .where('caretakerId', isEqualTo: caretakerId)
+          .where('caretakerUid', isEqualTo: caretakerUid)
           .get();
 
       return snapshot.docs
@@ -81,7 +99,9 @@ class CaretakerBookingRepository {
           .get();
 
       if (existingBooking.docs.isNotEmpty) {
-        throw Exception('You already have an active booking with this caretaker');
+        throw Exception(
+          'You already have an active booking with this caretaker',
+        );
       }
 
       // Create booking in SINGLE collection (no dual sync needed!)
@@ -128,14 +148,19 @@ class CaretakerBookingRepository {
     try {
       await _firestore.runTransaction((transaction) async {
         // ALL READS MUST HAPPEN BEFORE ANY WRITES
-        final bookingRef = _firestore.collection(_bookingsCollection).doc(bookingId);
+        final bookingRef = _firestore
+            .collection(_bookingsCollection)
+            .doc(bookingId);
         final bookingDoc = await transaction.get(bookingRef);
 
         if (!bookingDoc.exists) {
           throw Exception('Booking not found');
         }
 
-        final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+        final booking = BookingRequestModel.fromMap(
+          bookingDoc.data()!,
+          bookingDoc.id,
+        );
 
         if (booking.status != BookingStatus.pending) {
           throw Exception('Booking is not pending');
@@ -172,8 +197,14 @@ class CaretakerBookingRepository {
       });
 
       // Send notification to mother (outside transaction)
-      final bookingDoc = await _firestore.collection(_bookingsCollection).doc(bookingId).get();
-      final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+      final bookingDoc = await _firestore
+          .collection(_bookingsCollection)
+          .doc(bookingId)
+          .get();
+      final booking = BookingRequestModel.fromMap(
+        bookingDoc.data()!,
+        bookingDoc.id,
+      );
 
       await _sendNotification(
         toUser: booking.motherUid,
@@ -192,14 +223,19 @@ class CaretakerBookingRepository {
   Future<void> rejectBookingRequest(String bookingId) async {
     try {
       await _firestore.runTransaction((transaction) async {
-        final bookingRef = _firestore.collection(_bookingsCollection).doc(bookingId);
+        final bookingRef = _firestore
+            .collection(_bookingsCollection)
+            .doc(bookingId);
         final bookingDoc = await transaction.get(bookingRef);
 
         if (!bookingDoc.exists) {
           throw Exception('Booking not found');
         }
 
-        final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+        final booking = BookingRequestModel.fromMap(
+          bookingDoc.data()!,
+          bookingDoc.id,
+        );
 
         if (booking.status != BookingStatus.pending) {
           throw Exception('Booking is not pending');
@@ -212,8 +248,14 @@ class CaretakerBookingRepository {
       });
 
       // Send notification to mother
-      final bookingDoc = await _firestore.collection(_bookingsCollection).doc(bookingId).get();
-      final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+      final bookingDoc = await _firestore
+          .collection(_bookingsCollection)
+          .doc(bookingId)
+          .get();
+      final booking = BookingRequestModel.fromMap(
+        bookingDoc.data()!,
+        bookingDoc.id,
+      );
 
       await _sendNotification(
         toUser: booking.motherUid,
@@ -232,14 +274,19 @@ class CaretakerBookingRepository {
   Future<void> cancelBooking(String bookingId, String reason) async {
     try {
       await _firestore.runTransaction((transaction) async {
-        final bookingRef = _firestore.collection(_bookingsCollection).doc(bookingId);
+        final bookingRef = _firestore
+            .collection(_bookingsCollection)
+            .doc(bookingId);
         final bookingDoc = await transaction.get(bookingRef);
 
         if (!bookingDoc.exists) {
           throw Exception('Booking not found');
         }
 
-        final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+        final booking = BookingRequestModel.fromMap(
+          bookingDoc.data()!,
+          bookingDoc.id,
+        );
 
         if (!booking.canCancel) {
           throw Exception('Cannot cancel this booking');
@@ -253,8 +300,14 @@ class CaretakerBookingRepository {
       });
 
       // Send notification to caretaker
-      final bookingDoc = await _firestore.collection(_bookingsCollection).doc(bookingId).get();
-      final booking = BookingRequestModel.fromMap(bookingDoc.data()!, bookingDoc.id);
+      final bookingDoc = await _firestore
+          .collection(_bookingsCollection)
+          .doc(bookingId)
+          .get();
+      final booking = BookingRequestModel.fromMap(
+        bookingDoc.data()!,
+        bookingDoc.id,
+      );
 
       await _sendNotification(
         toUser: booking.caretakerUid,
@@ -279,30 +332,35 @@ class CaretakerBookingRepository {
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => BookingRequestModel.fromMap(doc.data(), doc.id))
-          .toList();
-    });
+          return snapshot.docs
+              .map((doc) => BookingRequestModel.fromMap(doc.data(), doc.id))
+              .toList();
+        });
   }
 
   /// Stream bookings for a caretaker
-  Stream<List<BookingRequestModel>> streamCaretakerBookings(String caretakerUid) {
+  Stream<List<BookingRequestModel>> streamCaretakerBookings(
+    String caretakerUid,
+  ) {
     return _firestore
         .collection(_bookingsCollection)
         .where('caretakerUid', isEqualTo: caretakerUid)
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => BookingRequestModel.fromMap(doc.data(), doc.id))
-          .toList();
-    });
+          return snapshot.docs
+              .map((doc) => BookingRequestModel.fromMap(doc.data(), doc.id))
+              .toList();
+        });
   }
 
   /// Get a single booking
   Future<BookingRequestModel?> getBooking(String bookingId) async {
     try {
-      final doc = await _firestore.collection(_bookingsCollection).doc(bookingId).get();
+      final doc = await _firestore
+          .collection(_bookingsCollection)
+          .doc(bookingId)
+          .get();
       if (!doc.exists) return null;
       return BookingRequestModel.fromMap(doc.data()!, doc.id);
     } catch (e) {

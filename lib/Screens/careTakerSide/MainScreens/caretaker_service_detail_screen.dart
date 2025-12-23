@@ -14,17 +14,20 @@ class CaretakerServiceDetailScreen extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<CaretakerServiceDetailScreen> createState() => _CaretakerServiceDetailScreenState();
+  State<CaretakerServiceDetailScreen> createState() =>
+      _CaretakerServiceDetailScreenState();
 }
 
-class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScreen> {
+class _CaretakerServiceDetailScreenState
+    extends State<CaretakerServiceDetailScreen> {
   final Color primaryColor = const Color(0xFF6F5792);
   final Color accentColor = const Color(0xFFA67DC8);
   final Color backgroundColor = const Color(0xFF452B53);
   final Color cardColor = Colors.white;
 
   late TextEditingController _serviceNameController;
-  late TextEditingController _priceController;
+  late TextEditingController _pricePerDayController;
+  late TextEditingController _pricePerMonthController;
   late TextEditingController _descriptionController;
   bool _isEditing = false;
   bool _isLoading = false;
@@ -35,8 +38,11 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
     _serviceNameController = TextEditingController(
       text: widget.serviceData['serviceName'] ?? '',
     );
-    _priceController = TextEditingController(
-      text: widget.serviceData['price']?.toString() ?? '',
+    _pricePerDayController = TextEditingController(
+      text: widget.serviceData['amountPerDay']?.toString() ?? '',
+    );
+    _pricePerMonthController = TextEditingController(
+      text: widget.serviceData['amountPerMonth']?.toString() ?? '',
     );
     _descriptionController = TextEditingController(
       text: widget.serviceData['description'] ?? '',
@@ -46,9 +52,94 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
   @override
   void dispose() {
     _serviceNameController.dispose();
-    _priceController.dispose();
+    _pricePerDayController.dispose();
+    _pricePerMonthController.dispose();
     _descriptionController.dispose();
     super.dispose();
+  }
+
+  // Utility function to batch insert/update default services with daily and monthly prices
+  Future<void> insertOrUpdateDefaultServices(String caretakerUid) async {
+    final services = [
+      {
+        'serviceName': 'Mopping',
+        'amountPerDay': 220,
+        'amountPerMonth': 5500,
+        'description': 'Floor mopping and cleaning',
+      },
+      {
+        'serviceName': 'Cleaning',
+        'amountPerDay': 270,
+        'amountPerMonth': 6500,
+        'description': 'General house cleaning',
+      },
+      {
+        'serviceName': 'Dusting',
+        'amountPerDay': 170,
+        'amountPerMonth': 4200,
+        'description': 'Dusting of all surfaces',
+      },
+      {
+        'serviceName': 'Washing & Ironing',
+        'amountPerDay': 320,
+        'amountPerMonth': 7500,
+        'description': 'Laundry and ironing clothes',
+      },
+      {
+        'serviceName': 'Cooking',
+        'amountPerDay': 370,
+        'amountPerMonth': 8500,
+        'description': 'Meal preparation and cooking',
+      },
+      {
+        'serviceName': 'Dishwashing',
+        'amountPerDay': 200,
+        'amountPerMonth': 4800,
+        'description': 'Washing dishes and utensils',
+      },
+      {
+        'serviceName': 'Grocery Shopping',
+        'amountPerDay': 150,
+        'amountPerMonth': 3500,
+        'description': 'Shopping for groceries',
+      },
+
+      {
+        'serviceName': 'Window Cleaning',
+        'amountPerDay': 180,
+        'amountPerMonth': 4000,
+        'description': 'Cleaning windows and glass',
+      },
+      {
+        'serviceName': 'Laundry',
+        'amountPerDay': 210,
+        'amountPerMonth': 5200,
+        'description': 'Washing and drying clothes',
+      },
+      {
+        'serviceName': 'Babysitting',
+        'amountPerDay': 400,
+        'amountPerMonth': 9000,
+        'description': 'Child care and babysitting',
+      },
+    ];
+
+    final batch = FirebaseFirestore.instance.batch();
+    final servicesCollection = FirebaseFirestore.instance.collection(
+      'services',
+    );
+
+    for (final service in services) {
+      final doc = servicesCollection.doc();
+      batch.set(doc, {
+        ...service,
+        'caretakerUid': caretakerUid,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
   }
 
   Future<void> _updateService() async {
@@ -62,10 +153,11 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
       return;
     }
 
-    if (_priceController.text.trim().isEmpty) {
+    if (_pricePerDayController.text.trim().isEmpty ||
+        _pricePerMonthController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Price cannot be empty'),
+          content: Text('Both daily and monthly prices are required'),
           backgroundColor: Colors.red,
         ),
       );
@@ -81,11 +173,12 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
           .collection('services')
           .doc(widget.serviceId)
           .update({
-        'serviceName': _serviceNameController.text.trim(),
-        'price': _priceController.text.trim(),
-        'description': _descriptionController.text.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+            'serviceName': _serviceNameController.text.trim(),
+            'amountPerDay': _pricePerDayController.text.trim(),
+            'amountPerMonth': _pricePerMonthController.text.trim(),
+            'description': _descriptionController.text.trim(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
 
       setState(() {
         _isEditing = false;
@@ -128,7 +221,10 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.white70),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -228,9 +324,7 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
       ),
       body: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(
-                color: Color(0xFFA67DC8),
-              ),
+              child: CircularProgressIndicator(color: Color(0xFFA67DC8)),
             )
           : SingleChildScrollView(
               padding: EdgeInsets.all(16.w),
@@ -271,16 +365,49 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
                           ),
                         ),
                         SizedBox(height: 16.h),
-                        if (!_isEditing)
-                          Text(
-                            _serviceNameController.text,
-                            style: TextStyle(
-                              fontSize: 24.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
+                        ValueListenableBuilder(
+                          valueListenable: _isEditing
+                              ? _pricePerDayController
+                              : ValueNotifier(_pricePerDayController.text),
+                          builder: (context, _, __) {
+                            final perDay =
+                                _pricePerDayController.text.isNotEmpty
+                                ? _pricePerDayController.text
+                                : '-';
+                            final perMonth =
+                                _pricePerMonthController.text.isNotEmpty
+                                ? _pricePerMonthController.text
+                                : '-';
+                            return Column(
+                              children: [
+                                Text(
+                                  _serviceNameController.text,
+                                  style: TextStyle(
+                                    fontSize: 24.sp,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                SizedBox(height: 8.h),
+                                Text(
+                                  'Per Day: PKR $perDay',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                                Text(
+                                  'Per Month: PKR $perMonth',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -297,12 +424,22 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
                   ),
                   SizedBox(height: 20.h),
 
-                  // Price Field
-                  _buildSectionTitle('Price (PKR)'),
+                  // Price Fields
+                  _buildSectionTitle('Price Per Day (PKR)'),
                   SizedBox(height: 8.h),
                   _buildTextField(
-                    controller: _priceController,
-                    hint: 'Enter price',
+                    controller: _pricePerDayController,
+                    hint: 'Enter daily price',
+                    icon: Iconsax.dollar_circle,
+                    keyboardType: TextInputType.number,
+                    enabled: _isEditing,
+                  ),
+                  SizedBox(height: 16.h),
+                  _buildSectionTitle('Price Per Month (PKR)'),
+                  SizedBox(height: 8.h),
+                  _buildTextField(
+                    controller: _pricePerMonthController,
+                    hint: 'Enter monthly price',
                     icon: Iconsax.dollar_circle,
                     keyboardType: TextInputType.number,
                     enabled: _isEditing,
@@ -351,8 +488,14 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
                                 // Reset to original values
                                 _serviceNameController.text =
                                     widget.serviceData['serviceName'] ?? '';
-                                _priceController.text =
-                                    widget.serviceData['price']?.toString() ?? '';
+                                _pricePerDayController.text =
+                                    widget.serviceData['amountPerDay']
+                                        ?.toString() ??
+                                    '';
+                                _pricePerMonthController.text =
+                                    widget.serviceData['amountPerMonth']
+                                        ?.toString() ??
+                                    '';
                                 _descriptionController.text =
                                     widget.serviceData['description'] ?? '';
                               });
@@ -441,16 +584,10 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
         enabled: enabled,
         keyboardType: keyboardType,
         maxLines: maxLines,
-        style: TextStyle(
-          color: Colors.black87,
-          fontSize: 15.sp,
-        ),
+        style: TextStyle(color: Colors.black87, fontSize: 15.sp),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(
-            color: Colors.grey[500],
-            fontSize: 15.sp,
-          ),
+          hintStyle: TextStyle(color: Colors.grey[500], fontSize: 15.sp),
           prefixIcon: Icon(icon, color: primaryColor),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.r),
@@ -477,9 +614,7 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
       decoration: BoxDecoration(
         color: primaryColor.withOpacity(0.2),
         borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: accentColor.withOpacity(0.3),
-        ),
+        border: Border.all(color: accentColor.withOpacity(0.3)),
       ),
       child: Row(
         children: [
@@ -498,10 +633,7 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12.sp,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 12.sp),
                 ),
                 SizedBox(height: 4.h),
                 Text(
@@ -520,4 +652,3 @@ class _CaretakerServiceDetailScreenState extends State<CaretakerServiceDetailScr
     );
   }
 }
-

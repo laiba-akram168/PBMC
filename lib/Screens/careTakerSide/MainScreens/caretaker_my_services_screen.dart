@@ -20,7 +20,10 @@ class CaretakerMyServicesScreen extends StatelessWidget {
       return Scaffold(
         backgroundColor: backgroundColor,
         appBar: AppBar(
-          title: const Text('My Services', style: TextStyle(color: Colors.white)),
+          title: const Text(
+            'My Services',
+            style: TextStyle(color: Colors.white),
+          ),
           backgroundColor: primaryColor,
           iconTheme: const IconThemeData(color: Colors.white),
         ),
@@ -106,7 +109,11 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return SizedBox(
                     height: MediaQuery.of(context).size.height * 0.6,
-                    child: const Center(child: CircularProgressIndicator(color: Color(0xFFA67DC8))),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: Color(0xFFA67DC8),
+                      ),
+                    ),
                   );
                 }
 
@@ -117,7 +124,11 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Iconsax.info_circle, size: 48.sp, color: Colors.red[300]),
+                          Icon(
+                            Iconsax.info_circle,
+                            size: 48.sp,
+                            color: Colors.red[300],
+                          ),
                           SizedBox(height: 16.h),
                           Text(
                             'Error loading services',
@@ -188,14 +199,22 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                               onPressed: () {
                                 Navigator.push(
                                   context,
-                                  MaterialPageRoute(builder: (_) => CalendarScreen()),
+                                  MaterialPageRoute(
+                                    builder: (_) => CalendarScreen(),
+                                  ),
                                 );
                               },
                               icon: const Icon(Icons.add, color: Colors.white),
-                              label: const Text('Add Service', style: TextStyle(color: Colors.white)),
+                              label: const Text(
+                                'Add Service',
+                                style: TextStyle(color: Colors.white),
+                              ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: primaryColor,
-                                padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 14.h),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 32.w,
+                                  vertical: 14.h,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12.r),
                                 ),
@@ -212,8 +231,12 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                 // Sort by createdAt in app (to avoid index requirement)
                 final sortedDocs = docs.toList()
                   ..sort((a, b) {
-                    final aDate = (a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
-                    final bDate = (b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+                    final aDate =
+                        (a.data() as Map<String, dynamic>)['createdAt']
+                            as Timestamp?;
+                    final bDate =
+                        (b.data() as Map<String, dynamic>)['createdAt']
+                            as Timestamp?;
                     if (aDate == null && bDate == null) return 0;
                     if (aDate == null) return 1;
                     if (bDate == null) return -1;
@@ -227,16 +250,25 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                     children: [
                       // Services Count Badge
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 8.h,
+                        ),
                         decoration: BoxDecoration(
                           color: accentColor.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(20.r),
-                          border: Border.all(color: accentColor.withOpacity(0.3)),
+                          border: Border.all(
+                            color: accentColor.withOpacity(0.3),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Iconsax.document, size: 16.sp, color: accentColor),
+                            Icon(
+                              Iconsax.document,
+                              size: 16.sp,
+                              color: accentColor,
+                            ),
                             SizedBox(width: 8.w),
                             Text(
                               '${sortedDocs.length} ${sortedDocs.length == 1 ? 'Service' : 'Services'}',
@@ -255,10 +287,13 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                         final index = entry.key;
                         final doc = entry.value;
                         final data = doc.data() as Map<String, dynamic>;
-                        final serviceName = data['serviceName'] ?? 'Unknown Service';
+                        final serviceName =
+                            data['serviceName'] ?? 'Unknown Service';
                         final price = data['price'] ?? '0';
-                        final createdAt = (data['createdAt'] as Timestamp?)?.toDate();
-                        final description = data['description'] as String? ?? '';
+                        final createdAt = (data['createdAt'] as Timestamp?)
+                            ?.toDate();
+                        final description =
+                            data['description'] as String? ?? '';
 
                         return _buildServiceCard(
                           context,
@@ -520,4 +555,3 @@ class CaretakerMyServicesScreen extends StatelessWidget {
     }
   }
 }
-

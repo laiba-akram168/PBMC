@@ -16,7 +16,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   // Service selection state
   final Map<String, bool> _selected = {};
-  final Map<String, TextEditingController> _priceControllers = {};
+  final Map<String, TextEditingController> _pricePerDayControllers = {};
+  final Map<String, TextEditingController> _pricePerMonthControllers = {};
 
   final List<Map<String, dynamic>> babyCare = [
     {'label': 'Baby Feeding Support', 'price': 500},
@@ -38,7 +39,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   void dispose() {
-    for (var controller in _priceControllers.values) {
+    for (var controller in _pricePerDayControllers.values) {
+      controller.dispose();
+    }
+    for (var controller in _pricePerMonthControllers.values) {
       controller.dispose();
     }
     super.dispose();
@@ -121,19 +125,25 @@ class _CalendarScreenState extends State<CalendarScreen> {
       final label = (item['label'] ?? '').toString();
       if (_selected[label] == true) {
         hasAnySelected = true;
-        final priceText = _priceControllers[label]?.text ?? '';
-        if (priceText.isNotEmpty) {
-          selectedServices.add({'label': label, 'price': priceText});
-        } else {
-          // Service selected but no price entered
+        final pricePerDayText = _pricePerDayControllers[label]?.text ?? '';
+        final pricePerMonthText = _pricePerMonthControllers[label]?.text ?? '';
+
+        if (pricePerDayText.isEmpty || pricePerMonthText.isEmpty) {
+          // Service selected but prices not entered
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Please enter price for "$label"'),
+              content: Text('Please enter both daily and monthly prices for "$label"'),
               backgroundColor: Colors.red,
             ),
           );
           return;
         }
+
+        selectedServices.add({
+          'label': label,
+          'amountPerDay': pricePerDayText,
+          'amountPerMonth': pricePerMonthText,
+        });
       }
     }
 
@@ -173,15 +183,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
       );
       for (var service in selectedServices) {
         final docRef = servicesCollection.doc();
+        final amountPerDay = double.tryParse(service['amountPerDay']) ?? 0.0;
+        final amountPerMonth = double.tryParse(service['amountPerMonth']) ?? 0.0;
+
         final serviceData = {
           'serviceName': service['label'],
-          'price': service['price'],
+          'amountPerDay': amountPerDay,
+          'amountPerMonth': amountPerMonth,
+          'description': '',
           'caretakerUid': uid,
           'caretakerEmail': email,
           'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
         };
         print(
-          '   💾 Adding service: ${service['label']} - ${service['price']}',
+          '   💾 Adding service: ${service['label']} - Day: $amountPerDay, Month: $amountPerMonth',
         );
         batch.set(docRef, serviceData);
       }
@@ -198,7 +214,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
         for (var label in _selected.keys) {
           _selected[label] = false;
         }
-        for (var controller in _priceControllers.values) {
+        for (var controller in _pricePerDayControllers.values) {
+          controller.clear();
+        }
+        for (var controller in _pricePerMonthControllers.values) {
           controller.clear();
         }
       });
@@ -238,60 +257,161 @@ class _CalendarScreenState extends State<CalendarScreen> {
     if (label == null || label.isEmpty) {
       return SizedBox.shrink();
     }
-    if (_priceControllers[label] == null) {
-      _priceControllers[label] = TextEditingController(text: '');
+    if (_pricePerDayControllers[label] == null) {
+      _pricePerDayControllers[label] = TextEditingController(text: '');
+    }
+    if (_pricePerMonthControllers[label] == null) {
+      _pricePerMonthControllers[label] = TextEditingController(text: '');
     }
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Checkbox(
-            value: _selected[label] ?? false,
-            onChanged: (val) {
-              setState(() {
-                _selected[label] = val ?? false;
-              });
-            },
-            activeColor: accentColor,
-          ),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 15, color: Colors.black),
-            ),
-          ),
-          SizedBox(
-            width: 90,
-            child: TextField(
-              controller: _priceControllers[label],
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                prefixText: 'PKR ',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: primaryColor),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 0,
-                ),
-                isDense: true,
+          Row(
+            children: [
+              Checkbox(
+                value: _selected[label] ?? false,
+                onChanged: (val) {
+                  setState(() {
+                    _selected[label] = val ?? false;
+                  });
+                },
+                activeColor: accentColor,
               ),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: primaryColor,
-                fontSize: 15,
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.black87,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              onChanged: (val) {
-                // Optionally, you can update the price in the list if needed
-              },
-            ),
+            ],
           ),
+          if (_selected[label] == true) ...[
+            SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 12, right: 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Per Day',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey[700],
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            TextField(
+                              controller: _pricePerDayControllers[label],
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                prefixText: 'PKR ',
+                                hintText: '0',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: primaryColor),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: primaryColor, width: 2),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                filled: true,
+                                fillColor: Colors.grey[50],
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: primaryColor,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Per Month',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey[700],
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            SizedBox(height: 4),
+                            TextField(
+                              controller: _pricePerMonthControllers[label],
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                prefixText: 'PKR ',
+                                hintText: '0',
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: primaryColor),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                  borderSide: BorderSide(color: primaryColor, width: 2),
+                                ),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 12,
+                                ),
+                                filled: true,
+                                fillColor: Colors.grey[50],
+                              ),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: primaryColor,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

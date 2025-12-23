@@ -4,7 +4,8 @@ class CaretakerServiceModel {
   final String id;
   final String caretakerId;
   final String serviceName;
-  final double price;
+  final double amountPerDay;
+  final double amountPerMonth;
   final String description;
   final DateTime createdAt;
 
@@ -12,7 +13,8 @@ class CaretakerServiceModel {
     required this.id,
     required this.caretakerId,
     required this.serviceName,
-    required this.price,
+    required this.amountPerDay,
+    required this.amountPerMonth,
     required this.description,
     required this.createdAt,
   });
@@ -21,18 +23,32 @@ class CaretakerServiceModel {
     return {
       'caretakerId': caretakerId,
       'serviceName': serviceName,
-      'price': price,
+      'amountPerDay': amountPerDay,
+      'amountPerMonth': amountPerMonth,
       'description': description,
       'createdAt': Timestamp.fromDate(createdAt),
     };
   }
 
   factory CaretakerServiceModel.fromMap(Map<String, dynamic> map, String docId) {
+    // Backward compatibility: if old 'price' field exists, use it for both
+    final hasOldPrice = map.containsKey('price') && !map.containsKey('amountPerDay');
+    final oldPrice = hasOldPrice ? (map['price'] ?? 0).toDouble() : 0.0;
+
     return CaretakerServiceModel(
       id: docId,
       caretakerId: map['caretakerId'] ?? '',
       serviceName: map['serviceName'] ?? '',
-      price: (map['price'] ?? 0).toDouble(),
+      amountPerDay: hasOldPrice
+          ? oldPrice
+          : (map['amountPerDay'] is String
+              ? double.tryParse(map['amountPerDay']) ?? 0.0
+              : (map['amountPerDay'] ?? 0).toDouble()),
+      amountPerMonth: hasOldPrice
+          ? oldPrice * 25
+          : (map['amountPerMonth'] is String
+              ? double.tryParse(map['amountPerMonth']) ?? 0.0
+              : (map['amountPerMonth'] ?? 0).toDouble()),
       description: map['description'] ?? '',
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
