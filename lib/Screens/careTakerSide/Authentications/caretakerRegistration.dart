@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/model/caretaker_model.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -44,6 +45,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   String? _idProofImageName;
   TimeOfDay? _availableFrom;
   TimeOfDay? _availableTo;
+  AvailabilityType _availabilityType = AvailabilityType.flexible;
   final TextEditingController _initialAmountController =
       TextEditingController();
   final TextEditingController _locationController = TextEditingController();
@@ -293,6 +295,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         'email': email,
         'experience': experienceInt,
         'availability': {'from': availableFrom, 'to': availableTo},
+        'availabilityType': _availabilityType.name,
         'location': location,
         'userType': 'caretaker',
         'userId': userCredential.user!.uid,
@@ -724,6 +727,46 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                 ],
               ),
             ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Availability Type',
+            style: GoogleFonts.poppins(
+              color: const Color(0xFF0E0E0E),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.5),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<AvailabilityType>(
+                value: _availabilityType,
+                isExpanded: true,
+                icon: const Icon(Icons.arrow_drop_down, color: PBMCTheme.caretakerPrimary),
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF0E0E0E),
+                  fontSize: 14,
+                ),
+                items: AvailabilityType.values.map((type) {
+                  return DropdownMenuItem(
+                    value: type,
+                    child: Text(type.displayName),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _availabilityType = value);
+                  }
+                },
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Text(

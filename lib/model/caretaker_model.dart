@@ -1,5 +1,33 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+enum AvailabilityType {
+  fullTime,
+  partTime,
+  hourly,
+  flexible;
+
+  String get displayName {
+    switch (this) {
+      case AvailabilityType.fullTime:
+        return 'Full-time';
+      case AvailabilityType.partTime:
+        return 'Part-time';
+      case AvailabilityType.hourly:
+        return 'Hourly';
+      case AvailabilityType.flexible:
+        return 'Flexible';
+    }
+  }
+
+  static AvailabilityType fromString(String? value) {
+    if (value == null) return AvailabilityType.flexible;
+    return AvailabilityType.values.firstWhere(
+      (e) => e.name == value.toLowerCase(),
+      orElse: () => AvailabilityType.flexible,
+    );
+  }
+}
+
 class CaretakerModel {
   final String uid;
   final String firstName;
@@ -12,6 +40,7 @@ class CaretakerModel {
   final double rating;
   final String? description;
   final Map<String, String>? availability;
+  final AvailabilityType availabilityType;
   final DateTime createdAt;
   final DateTime? updatedAt;
   final bool isApproved;
@@ -29,6 +58,7 @@ class CaretakerModel {
     this.rating = 0.0,
     this.description,
     this.availability,
+    this.availabilityType = AvailabilityType.flexible,
     required this.createdAt,
     this.updatedAt,
     this.isApproved = false,
@@ -50,6 +80,7 @@ class CaretakerModel {
       'rating': rating,
       'description': description,
       'availability': availability,
+      'availabilityType': availabilityType.name,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': updatedAt != null ? Timestamp.fromDate(updatedAt!) : null,
       'isApproved': isApproved,
@@ -73,6 +104,7 @@ class CaretakerModel {
       availability: map['availability'] != null
           ? Map<String, String>.from(map['availability'])
           : null,
+      availabilityType: AvailabilityType.fromString(map['availabilityType']),
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate(),
       isApproved: map['isApproved'] ?? true, // Default true for existing records
@@ -91,6 +123,7 @@ class CaretakerModel {
     double? rating,
     String? description,
     Map<String, String>? availability,
+    AvailabilityType? availabilityType,
     DateTime? updatedAt,
     bool? isApproved,
     bool? isActive,
@@ -107,6 +140,7 @@ class CaretakerModel {
       rating: rating ?? this.rating,
       description: description ?? this.description,
       availability: availability ?? this.availability,
+      availabilityType: availabilityType ?? this.availabilityType,
       createdAt: this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isApproved: isApproved ?? this.isApproved,

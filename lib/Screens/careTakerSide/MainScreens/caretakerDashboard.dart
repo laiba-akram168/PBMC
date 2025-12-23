@@ -18,8 +18,8 @@ class CaretakerDashboard extends StatefulWidget {
   State<CaretakerDashboard> createState() => _CaretakerDashboardState();
 }
 
-
-class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProviderStateMixin {
+class _CaretakerDashboardState extends State<CaretakerDashboard>
+    with TickerProviderStateMixin {
   // Caretaker Theme Colors
   final Color primaryColor = PBMCTheme.caretakerPrimary;
   final Color secondaryColor = PBMCTheme.caretakerSecondary;
@@ -49,21 +49,20 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
-    ));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+      ),
+    );
 
-    _slideAnimation = Tween<Offset>( 
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.2, 1.0, curve: Curves.easeOutBack),
-    ));
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: const Interval(0.2, 1.0, curve: Curves.easeOutBack),
+          ),
+        );
 
     _animationController.forward();
   }
@@ -72,7 +71,10 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) return;
-      final doc = await FirebaseFirestore.instance.collection('caretaker_registration').doc(uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('caretaker_registration')
+          .doc(uid)
+          .get();
       final data = doc.data();
       if (data != null) {
         final first = data['firstName'] ?? '';
@@ -85,7 +87,6 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       // ignore errors silently
     }
   }
-
 
   @override
   void dispose() {
@@ -106,118 +107,126 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
           ),
           // Content
           CustomScrollView(
-        slivers: [
-          // Modern App Bar with Gradient
-          SliverAppBar(
-            expandedHeight: 140.h,
-            floating: false,
-            pinned: true,
-            backgroundColor: primaryColor,
-            automaticallyImplyLeading: false,
-            iconTheme: const IconThemeData(color: Colors.white),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Container(
-                decoration: const BoxDecoration(
-                  gradient: PBMCTheme.caretakerCardGradient,
-                ),
-                child: SafeArea(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            slivers: [
+              // Modern App Bar with Gradient
+              SliverAppBar(
+                expandedHeight: 140.h,
+                floating: false,
+                pinned: true,
+                backgroundColor: primaryColor,
+                automaticallyImplyLeading: false,
+                iconTheme: const IconThemeData(color: Colors.white),
+                flexibleSpace: FlexibleSpaceBar(
+                  background: Container(
+                    decoration: const BoxDecoration(
+                      gradient: PBMCTheme.caretakerCardGradient,
+                    ),
+                    child: SafeArea(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 16.h,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'Good ${_getGreeting()}!',
-                                  style: TextStyle(
-                                    color: PBMCTheme.caretakerTextSecondary,
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: 4.h),
-                                Text(
-                                  _displayName.isNotEmpty ? _displayName : 'Caretaker',
-                                  style: TextStyle(
-                                    color: PBMCTheme.caretakerTextPrimary,
-                                    fontSize: 24.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Good ${_getGreeting()}!',
+                                      style: TextStyle(
+                                        color: PBMCTheme.caretakerTextSecondary,
+                                        fontSize: 16.sp,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    SizedBox(height: 4.h),
+                                    Text(
+                                      _displayName.isNotEmpty
+                                          ? _displayName
+                                          : 'Caretaker',
+                                      style: TextStyle(
+                                        color: PBMCTheme.caretakerTextPrimary,
+                                        fontSize: 24.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          
-          // Main Content
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h), // Reduced padding
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Welcome Card
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildWelcomeCard(),
-                    ),
-                  ),
 
-                  SizedBox(height: 20.h),
+              // Main Content
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 16.w,
+                    vertical: 12.h,
+                  ), // Reduced padding
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Welcome Card
+                      FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: _buildWelcomeCard(),
+                        ),
+                      ),
 
-                  // Feedback Summary Section
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildFeedbackSection(),
-                    ),
-                  ),
+                      SizedBox(height: 20.h),
 
-                  SizedBox(height: 20.h),
+                      // Feedback Summary Section
+                      FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: _buildFeedbackSection(),
+                        ),
+                      ),
 
-                  // Quick Actions
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildQuickActionsSection(),
-                    ),
+                      SizedBox(height: 20.h),
+
+                      // Quick Actions
+                      FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: _buildQuickActionsSection(),
+                        ),
+                      ),
+
+                      SizedBox(height: 20.h),
+
+                      // Recent Activity
+                      FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: SlideTransition(
+                          position: _slideAnimation,
+                          child: _buildRecentActivitySection(),
+                        ),
+                      ),
+
+                      SizedBox(height: 60.h),
+                    ],
                   ),
-                  
-                  SizedBox(height: 20.h),
-                  
-                  // Recent Activity
-                  FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildRecentActivitySection(),
-                    ),
-                  ),
-                  
-                  SizedBox(height: 60.h),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
         ],
       ),
     );
@@ -318,25 +327,39 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
               'Add Service',
               Iconsax.calendar_1,
               primaryColor,
-              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CalendarScreen())),
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CalendarScreen()),
+              ),
             ),
             _buildActionCard(
               'Job Requests',
               Iconsax.task_square,
               successColor,
-              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CaretakerRequestsScreen())),
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CaretakerRequestsScreen()),
+              ),
             ),
             _buildActionCard(
               'My Services',
               Iconsax.setting_2,
               accentColor,
-              () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CaretakerMyServicesScreen())),
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CaretakerMyServicesScreen(),
+                ),
+              ),
             ),
             _buildActionCard(
               'Chats',
               Iconsax.message,
               warningColor,
-              () => Navigator.push(context, MaterialPageRoute(builder: (_) => CaretakerChatListScreen())),
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => CaretakerChatListScreen()),
+              ),
             ),
           ],
         ),
@@ -344,7 +367,12 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
     );
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
+  Widget _buildActionCard(
+    String title,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -496,7 +524,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Iconsax.star1, color: warningColor, size: 14.sp),
+                  Icon(Icons.star, color: warningColor, size: 14.sp),
                   SizedBox(width: 4.w),
                   FutureBuilder<Map<String, dynamic>>(
                     future: _feedbackService.getFeedbackSummary(
@@ -538,6 +566,16 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
             'mother_to_caretaker',
           ),
           builder: (context, snapshot) {
+            // Debug logging
+            print('📊 Feedback StreamBuilder Status:');
+            print('   Connection: ${snapshot.connectionState}');
+            print('   Has Data: ${snapshot.hasData}');
+            print('   Has Error: ${snapshot.hasError}');
+            if (snapshot.hasError) print('   Error: ${snapshot.error}');
+            if (snapshot.hasData) {
+              print('   Documents count: ${snapshot.data!.docs.length}');
+            }
+
             if (snapshot.connectionState == ConnectionState.waiting) {
               return Container(
                 height: 120.h,
@@ -550,6 +588,51 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                     color: primaryColor,
                     strokeWidth: 2,
                   ),
+                ),
+              );
+            }
+
+            if (snapshot.hasError) {
+              print('❌ Error loading feedback: ${snapshot.error}');
+              return Container(
+                padding: EdgeInsets.all(20.w),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.caretakerCardLight,
+                  borderRadius: BorderRadius.circular(16.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: PBMCTheme.caretakerPrimary.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 40.sp,
+                      color: Colors.red.withOpacity(0.7),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Error loading reviews',
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      'Please check console for details',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary.withOpacity(0.7),
+                        fontSize: 12.sp,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }
@@ -599,19 +682,23 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
             }
 
             final feedbacks = snapshot.data!.docs
-                .map((doc) => FeedbackModel.fromMap(
-                      doc.data() as Map<String, dynamic>,
-                      doc.id,
-                    ))
+                .map(
+                  (doc) => FeedbackModel.fromMap(
+                    doc.data() as Map<String, dynamic>,
+                    doc.id,
+                  ),
+                )
                 .take(3)
                 .toList();
 
             return Column(
               children: [
-                ...feedbacks.map((feedback) => Padding(
-                      padding: EdgeInsets.only(bottom: 10.h),
-                      child: _buildFeedbackCard(feedback),
-                    )),
+                ...feedbacks.map(
+                  (feedback) => Padding(
+                    padding: EdgeInsets.only(bottom: 10.h),
+                    child: _buildFeedbackCard(feedback),
+                  ),
+                ),
                 if (snapshot.data!.docs.length > 3)
                   TextButton(
                     onPressed: () {
@@ -665,11 +752,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
               CircleAvatar(
                 radius: 18.r,
                 backgroundColor: primaryColor.withOpacity(0.15),
-                child: Icon(
-                  Iconsax.user,
-                  size: 18.sp,
-                  color: primaryColor,
-                ),
+                child: Icon(Iconsax.user, size: 18.sp, color: primaryColor),
               ),
               SizedBox(width: 10.w),
               Expanded(
@@ -727,7 +810,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       mainAxisSize: MainAxisSize.min,
       children: List.generate(5, (index) {
         return Icon(
-          index < rating ? Iconsax.star1 : Iconsax.star,
+          index < rating ? Icons.star : Icons.star_border,
           size: 14.sp,
           color: index < rating ? warningColor : Colors.grey.withOpacity(0.3),
         );
@@ -753,5 +836,4 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
       return '$months ${months == 1 ? 'month' : 'months'} ago';
     }
   }
-
 }

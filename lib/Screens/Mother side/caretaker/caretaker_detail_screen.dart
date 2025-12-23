@@ -27,6 +27,12 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
   bool isLoadingServices = false;
   bool isSubmitting = false;
 
+  // Duration fields
+  DateTime? startDate;
+  DateTime? endDate;
+  int? durationDays;
+  int? durationHours;
+
   @override
   void initState() {
     super.initState();
@@ -205,6 +211,37 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                 );
               }).toList(),
               Divider(color: Colors.white24, height: 16.h),
+
+              // Duration Info
+              if (startDate != null || durationDays != null) ...[
+                Text(
+                  'Duration:',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14.sp,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                if (startDate != null && endDate != null)
+                  Text(
+                    '${startDate!.day}/${startDate!.month}/${startDate!.year} - ${endDate!.day}/${endDate!.month}/${endDate!.year}',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                if (durationDays != null)
+                  Text(
+                    '${durationDays} days${durationHours != null ? ', $durationHours hours/day' : ''}',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                Divider(color: Colors.white24, height: 16.h),
+              ],
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -304,6 +341,10 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         caretaker: widget.caretaker,
         services: selectedServices,
         totalAmount: totalAmount,
+        startDate: startDate,
+        endDate: endDate,
+        durationDays: durationDays,
+        durationHours: durationHours,
       );
 
       if (mounted) {
@@ -494,6 +535,11 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
                 // Services Section
                 _buildServicesSection(),
                 SizedBox(height: 24.h),
+
+                // Duration Selection Section
+                _buildDurationSection(),
+                SizedBox(height: 24.h),
+
                 // Total Amount Display
                 if (totalAmount > 0)
                   Container(
@@ -768,5 +814,314 @@ class _CaretakerDetailScreenState extends State<CaretakerDetailScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildDurationSection() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Service Duration',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 16.sp,
+            ),
+          ),
+          SizedBox(height: 16.h),
+
+          // Date Selection Row
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: startDate ?? DateTime.now(),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
+                      builder: (context, child) {
+                        return Theme(
+                          data: ThemeData.dark().copyWith(
+                            colorScheme: ColorScheme.dark(
+                              primary: PBMCTheme.secondaryColor,
+                              surface: PBMCTheme.primaryColor,
+                            ),
+                          ),
+                          child: child!,
+                        );
+                      },
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        startDate = picked;
+                        if (endDate != null && endDate!.isBefore(picked)) {
+                          endDate = null;
+                        }
+                        _calculateDuration();
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(12.r),
+                    decoration: BoxDecoration(
+                      color: startDate != null
+                          ? PBMCTheme.secondaryColor.withValues(alpha: 0.2)
+                          : Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: startDate != null
+                            ? PBMCTheme.secondaryColor
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Start Date',
+                          style: TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              color: PBMCTheme.secondaryColor,
+                              size: 16.sp,
+                            ),
+                            SizedBox(width: 8.w),
+                            Text(
+                              startDate != null
+                                  ? '${startDate!.day}/${startDate!.month}/${startDate!.year}'
+                                  : 'Select Date',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () async {
+                    if (startDate == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please select start date first'),
+                          backgroundColor: Colors.orange,
+                        ),
+                      );
+                      return;
+                    }
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: endDate ?? startDate!.add(const Duration(days: 1)),
+                      firstDate: startDate!,
+                      lastDate: startDate!.add(const Duration(days: 365)),
+                      builder: (context, child) {
+                        return Theme(
+                          data: ThemeData.dark().copyWith(
+                            colorScheme: ColorScheme.dark(
+                              primary: PBMCTheme.secondaryColor,
+                              surface: PBMCTheme.primaryColor,
+                            ),
+                          ),
+                          child: child!,
+                        );
+                      },
+                    );
+                    if (picked != null) {
+                      setState(() {
+                        endDate = picked;
+                        _calculateDuration();
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.all(12.r),
+                    decoration: BoxDecoration(
+                      color: endDate != null
+                          ? PBMCTheme.secondaryColor.withValues(alpha: 0.2)
+                          : Colors.white.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(
+                        color: endDate != null
+                            ? PBMCTheme.secondaryColor
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'End Date',
+                          style: TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12.sp,
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              color: PBMCTheme.secondaryColor,
+                              size: 16.sp,
+                            ),
+                            SizedBox(width: 8.w),
+                            Text(
+                              endDate != null
+                                  ? '${endDate!.day}/${endDate!.month}/${endDate!.year}'
+                                  : 'Select Date',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          SizedBox(height: 16.h),
+
+          // Duration Input Row
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  keyboardType: TextInputType.number,
+                  style: TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Days',
+                    labelStyle: TextStyle(color: Colors.white60),
+                    hintText: 'e.g., 7',
+                    hintStyle: TextStyle(color: Colors.white30),
+                    prefixIcon: Icon(Icons.event, color: PBMCTheme.secondaryColor),
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: Colors.white24),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: Colors.white24),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 2),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      durationDays = int.tryParse(value);
+                    });
+                  },
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: TextField(
+                  keyboardType: TextInputType.number,
+                  style: TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Hours/Day',
+                    labelStyle: TextStyle(color: Colors.white60),
+                    hintText: 'e.g., 8',
+                    hintStyle: TextStyle(color: Colors.white30),
+                    prefixIcon: Icon(Icons.access_time, color: PBMCTheme.secondaryColor),
+                    filled: true,
+                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: Colors.white24),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: Colors.white24),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                      borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 2),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      durationHours = int.tryParse(value);
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // Duration Summary
+          if (startDate != null && endDate != null)
+            Padding(
+              padding: EdgeInsets.only(top: 12.h),
+              child: Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.secondaryColor.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      color: PBMCTheme.secondaryColor,
+                      size: 16.sp,
+                    ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      'Total: ${endDate!.difference(startDate!).inDays + 1} days',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _calculateDuration() {
+    if (startDate != null && endDate != null) {
+      setState(() {
+        durationDays = endDate!.difference(startDate!).inDays + 1;
+      });
+    }
   }
 }

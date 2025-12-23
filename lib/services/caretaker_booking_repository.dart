@@ -66,6 +66,10 @@ class CaretakerBookingRepository {
     required CaretakerModel caretaker,
     required List<ServiceSelection> services,
     required double totalAmount,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? durationDays,
+    int? durationHours,
   }) async {
     try {
       // Check for existing active booking
@@ -93,6 +97,10 @@ class CaretakerBookingRepository {
         totalAmount: totalAmount,
         status: BookingStatus.pending,
         createdAt: DateTime.now(),
+        startDate: startDate,
+        endDate: endDate,
+        durationDays: durationDays,
+        durationHours: durationHours,
       );
 
       final docRef = await _firestore

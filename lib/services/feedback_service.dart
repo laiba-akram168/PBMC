@@ -5,6 +5,7 @@ import 'package:pbmc/model/feedback_model.dart';
 class FeedbackService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  static const String _feedbackCollection = 'caretaker_feedback';
 
   String? get currentUserId => _auth.currentUser?.uid;
 
@@ -16,7 +17,7 @@ class FeedbackService {
   }) async {
     try {
       final query = await _firestore
-          .collection('feedback')
+          .collection(_feedbackCollection)
           .where('jobRequestId', isEqualTo: jobRequestId)
           .where('fromUid', isEqualTo: fromUid)
           .where('feedbackType', isEqualTo: feedbackType)

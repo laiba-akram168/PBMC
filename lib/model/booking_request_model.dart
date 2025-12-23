@@ -71,6 +71,10 @@ class BookingRequestModel {
   final DateTime? rejectedAt;
   final DateTime? cancelledAt;
   final DateTime? completedAt;
+  final DateTime? startDate;
+  final DateTime? endDate;
+  final int? durationDays;
+  final int? durationHours;
 
   BookingRequestModel({
     required this.id,
@@ -89,6 +93,10 @@ class BookingRequestModel {
     this.rejectedAt,
     this.cancelledAt,
     this.completedAt,
+    this.startDate,
+    this.endDate,
+    this.durationDays,
+    this.durationHours,
   });
 
   // Convenience getters
@@ -119,6 +127,10 @@ class BookingRequestModel {
       'rejectedAt': rejectedAt != null ? Timestamp.fromDate(rejectedAt!) : null,
       'cancelledAt': cancelledAt != null ? Timestamp.fromDate(cancelledAt!) : null,
       'completedAt': completedAt != null ? Timestamp.fromDate(completedAt!) : null,
+      'startDate': startDate != null ? Timestamp.fromDate(startDate!) : null,
+      'endDate': endDate != null ? Timestamp.fromDate(endDate!) : null,
+      'durationDays': durationDays,
+      'durationHours': durationHours,
     };
   }
 
@@ -151,6 +163,10 @@ class BookingRequestModel {
       rejectedAt: (map['rejectedAt'] as Timestamp?)?.toDate(),
       cancelledAt: (map['cancelledAt'] as Timestamp?)?.toDate(),
       completedAt: (map['completedAt'] as Timestamp?)?.toDate(),
+      startDate: (map['startDate'] as Timestamp?)?.toDate(),
+      endDate: (map['endDate'] as Timestamp?)?.toDate(),
+      durationDays: map['durationDays'] as int?,
+      durationHours: map['durationHours'] as int?,
     );
   }
 
@@ -161,6 +177,10 @@ class BookingRequestModel {
     DateTime? rejectedAt,
     DateTime? cancelledAt,
     DateTime? completedAt,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? durationDays,
+    int? durationHours,
   }) {
     return BookingRequestModel(
       id: this.id,
@@ -179,6 +199,10 @@ class BookingRequestModel {
       rejectedAt: rejectedAt ?? this.rejectedAt,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       completedAt: completedAt ?? this.completedAt,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      durationDays: durationDays ?? this.durationDays,
+      durationHours: durationHours ?? this.durationHours,
     );
   }
 }
