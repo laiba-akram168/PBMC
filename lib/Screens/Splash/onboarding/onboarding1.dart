@@ -54,14 +54,14 @@ class _Onboarding1State extends State<Onboarding1>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.healing, size: 100, color: Color(0xFF7B5794)),
+                Icon(Icons.healing, size: 100, color: Color(0xFF5A9B88)),
                 SizedBox(height: 30),
                 Text(
                   "Personalized Recovery Plans",
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF7B5794),
+                    color: Color(0xFF5A9B88),
                   ),
                 ),
                 SizedBox(height: 15),
@@ -69,7 +69,7 @@ class _Onboarding1State extends State<Onboarding1>
                   "Get daily check-ins and guidance tailored to your recovery.",
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF7B5794).withOpacity(0.8),
+                    color: Color(0xFF5A9B88).withOpacity(0.8),
                     fontSize: 16,
                   ),
                 ),

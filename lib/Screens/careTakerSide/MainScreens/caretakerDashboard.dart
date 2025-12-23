@@ -4,6 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/services/feedback_service.dart';
+import 'package:pbmc/model/feedback_model.dart';
 import 'caretakerCalender.dart';
 import 'caretaker_chat_list.dart';
 import 'caretakerRequest.dart';
@@ -28,6 +30,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
   final Color cardColor = PBMCTheme.caretakerCardLight;
   final Color textColor = PBMCTheme.caretakerTextPrimary;
 
+  final FeedbackService _feedbackService = FeedbackService();
   String _displayName = '';
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -174,9 +177,20 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
                       child: _buildWelcomeCard(),
                     ),
                   ),
-                  
+
                   SizedBox(height: 20.h),
-                  
+
+                  // Feedback Summary Section
+                  FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: _buildFeedbackSection(),
+                    ),
+                  ),
+
+                  SizedBox(height: 20.h),
+
                   // Quick Actions
                   FadeTransition(
                     opacity: _fadeAnimation,
@@ -453,6 +467,291 @@ class _CaretakerDashboardState extends State<CaretakerDashboard> with TickerProv
         ),
       ],
     );
+  }
+
+  Widget _buildFeedbackSection() {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'My Reviews',
+              style: TextStyle(
+                color: PBMCTheme.caretakerTextPrimary,
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                gradient: PBMCTheme.caretakerCardGradient,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Iconsax.star1, color: warningColor, size: 14.sp),
+                  SizedBox(width: 4.w),
+                  FutureBuilder<Map<String, dynamic>>(
+                    future: _feedbackService.getFeedbackSummary(
+                      currentUser.uid,
+                      'mother_to_caretaker',
+                    ),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) {
+                        return Text(
+                          '...',
+                          style: TextStyle(
+                            color: PBMCTheme.caretakerTextPrimary,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        );
+                      }
+                      final summary = snapshot.data!;
+                      final avgRating = summary['averageRating'] as double;
+                      return Text(
+                        avgRating.toStringAsFixed(1),
+                        style: TextStyle(
+                          color: PBMCTheme.caretakerTextPrimary,
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 12.h),
+        StreamBuilder<QuerySnapshot>(
+          stream: _feedbackService.getFeedbacksForUser(
+            currentUser.uid,
+            'mother_to_caretaker',
+          ),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Container(
+                height: 120.h,
+                decoration: BoxDecoration(
+                  color: PBMCTheme.caretakerCardLight,
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: primaryColor,
+                    strokeWidth: 2,
+                  ),
+                ),
+              );
+            }
+
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return Container(
+                padding: EdgeInsets.all(20.w),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.caretakerCardLight,
+                  borderRadius: BorderRadius.circular(16.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: PBMCTheme.caretakerPrimary.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      Iconsax.star,
+                      size: 40.sp,
+                      color: PBMCTheme.caretakerSecondary.withOpacity(0.3),
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'No reviews yet',
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      'Complete jobs to get reviews from mothers',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary.withOpacity(0.7),
+                        fontSize: 12.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final feedbacks = snapshot.data!.docs
+                .map((doc) => FeedbackModel.fromMap(
+                      doc.data() as Map<String, dynamic>,
+                      doc.id,
+                    ))
+                .take(3)
+                .toList();
+
+            return Column(
+              children: [
+                ...feedbacks.map((feedback) => Padding(
+                      padding: EdgeInsets.only(bottom: 10.h),
+                      child: _buildFeedbackCard(feedback),
+                    )),
+                if (snapshot.data!.docs.length > 3)
+                  TextButton(
+                    onPressed: () {
+                      // TODO: Navigate to full feedback list
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('View all reviews feature coming soon'),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'View All ${snapshot.data!.docs.length} Reviews',
+                      style: TextStyle(
+                        color: primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFeedbackCard(FeedbackModel feedback) {
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: PBMCTheme.caretakerCardLight,
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(
+          color: PBMCTheme.caretakerPrimary.withOpacity(0.1),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: PBMCTheme.caretakerPrimary.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 18.r,
+                backgroundColor: primaryColor.withOpacity(0.15),
+                child: Icon(
+                  Iconsax.user,
+                  size: 18.sp,
+                  color: primaryColor,
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      feedback.motherName,
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      _formatDate(feedback.createdAt),
+                      style: TextStyle(
+                        color: PBMCTheme.caretakerSecondary.withOpacity(0.6),
+                        fontSize: 11.sp,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _buildStarRating(feedback.rating),
+            ],
+          ),
+          if (feedback.comment != null && feedback.comment!.isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            Container(
+              padding: EdgeInsets.all(10.w),
+              decoration: BoxDecoration(
+                color: PBMCTheme.caretakerPrimary.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Text(
+                feedback.comment!,
+                style: TextStyle(
+                  color: PBMCTheme.caretakerSecondary.withOpacity(0.8),
+                  fontSize: 12.sp,
+                  height: 1.4,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStarRating(int rating) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (index) {
+        return Icon(
+          index < rating ? Iconsax.star1 : Iconsax.star,
+          size: 14.sp,
+          color: index < rating ? warningColor : Colors.grey.withOpacity(0.3),
+        );
+      }),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+
+    if (difference.inDays == 0) {
+      return 'Today';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays} days ago';
+    } else if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return '$weeks ${weeks == 1 ? 'week' : 'weeks'} ago';
+    } else {
+      final months = (difference.inDays / 30).floor();
+      return '$months ${months == 1 ? 'month' : 'months'} ago';
+    }
   }
 
 }

@@ -8,8 +8,6 @@ import '../../Mother side/auth/doctorForgetPass.dart';
 import '../../Navigation/caretakerNavbar.dart';
 import 'caretakerRegistration.dart';
 
-
-
 class CSignInScreen extends StatefulWidget {
   const CSignInScreen({super.key});
 
@@ -86,7 +84,6 @@ class _CSignInScreenState extends State<CSignInScreen> {
     }
   }
 
-
   String _getErrorMessage(FirebaseAuthException e) {
     switch (e.code) {
       case 'user-not-found':
@@ -104,16 +101,13 @@ class _CSignInScreenState extends State<CSignInScreen> {
     }
   }
 
-
   void _showErrorSnackbar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: Colors.redAccent,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }
@@ -128,8 +122,15 @@ class _CSignInScreenState extends State<CSignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: PBMCTheme.buildBackground(
+      backgroundColor: const Color(0xFFF0F9F4),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFF0F9F4), Color(0xFFE1F5E8)],
+          ),
+        ),
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -147,7 +148,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                     style: GoogleFonts.greatVibes(
                       textStyle: TextStyle(
                         fontSize: 64.sp,
-                        color: Colors.white,
+                        color: const Color(0xFF2C4A3E),
                       ),
                     ),
                   ),
@@ -156,7 +157,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                     'Welcome Back Caretaker',
                     textAlign: TextAlign.center,
                     style: GoogleFonts.poppins(
-                      color: Colors.white,
+                      color: const Color(0xFF2C4A3E),
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w500,
                     ),
@@ -176,15 +177,16 @@ class _CSignInScreenState extends State<CSignInScreen> {
                     children: [
                       Checkbox(
                         value: _rememberMe,
-                        onChanged: (value) => setState(() => _rememberMe = value ?? false),
-                        activeColor: const Color(0xFF8B6BB1),
+                        onChanged: (value) =>
+                            setState(() => _rememberMe = value ?? false),
+                        activeColor: const Color(0xFF2C4A3E),
                         checkColor: Colors.white,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       Text(
                         "Remember me",
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: const Color(0xFF2C4A3E),
                           fontSize: 14.sp,
                         ),
                       ),
@@ -194,7 +196,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                         child: Text(
                           "Forgot password?",
                           style: GoogleFonts.poppins(
-                            color: const Color(0xFF8B6BB1),
+                            color: const Color(0xFF2C4A3E),
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w500,
                           ),
@@ -208,7 +210,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                   ElevatedButton(
                     onPressed: _isLoading ? null : _signIn,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8B6BB1),
+                      backgroundColor: const Color(0xFF2C4A3E),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12.r),
                       ),
@@ -250,7 +252,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                         child: Text(
                           "Or continue with",
                           style: GoogleFonts.poppins(
-                            color: Colors.white70,
+                            color: const Color(0xFF2C4A3E),
                             fontSize: 14.sp,
                           ),
                         ),
@@ -283,7 +285,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
                       Text(
                         "Don't have an account?",
                         style: GoogleFonts.poppins(
-                          color: Colors.white,
+                          color: const Color(0xFF2C4A3E),
                           fontSize: 14.sp,
                         ),
                       ),
@@ -292,13 +294,15 @@ class _CSignInScreenState extends State<CSignInScreen> {
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) =>  CaretakerSignUpScreen()),
+                            MaterialPageRoute(
+                              builder: (context) => CaretakerSignUpScreen(),
+                            ),
                           );
                         },
                         child: Text(
                           "Sign up",
                           style: GoogleFonts.poppins(
-                            color: const Color(0xFF8B6BB1),
+                            color: const Color(0xFF2C4A3E),
                             fontSize: 14.sp,
                             fontWeight: FontWeight.bold,
                             decoration: TextDecoration.underline,
@@ -320,7 +324,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
     return TextFormField(
       controller: _emailController,
       keyboardType: TextInputType.emailAddress,
-      style: TextStyle(color: Colors.black, fontSize: 14.sp),
+      style: TextStyle(color: const Color(0xFF2C4A3E), fontSize: 14.sp),
       decoration: InputDecoration(
         hintText: "Email address",
         hintStyle: GoogleFonts.poppins(
@@ -336,7 +340,10 @@ class _CSignInScreenState extends State<CSignInScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12.r),
-          borderSide: const BorderSide(color: Color(0xFF8B6BB1), width: 2),
+          borderSide: const BorderSide(
+            color: const Color(0xFF2C4A3E),
+            width: 2,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12.r),
@@ -363,7 +370,7 @@ class _CSignInScreenState extends State<CSignInScreen> {
     return TextFormField(
       controller: _passwordController,
       obscureText: _obscureText,
-      style: TextStyle(color: Colors.black, fontSize: 14.sp),
+      style: TextStyle(color: const Color(0xFF2C4A3E), fontSize: 14.sp),
       decoration: InputDecoration(
         hintText: "Password",
         hintStyle: GoogleFonts.poppins(

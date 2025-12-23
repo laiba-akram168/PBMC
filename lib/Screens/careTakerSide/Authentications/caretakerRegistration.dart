@@ -350,149 +350,199 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: PBMCTheme.buildBackground(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // PBMC title like mother login
-              Text(
-                'PBMC',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.greatVibes(
-                  fontSize: 42,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Join as a Caretaker',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Card container for form
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 6,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: IndexedStack(
-                    index: _currentStep,
-                    children: [_buildStep1(), _buildStep2()],
+    return Theme(
+      data: ThemeData.light(),
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF0F9F4),
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFF0F9F4), Color(0xFFE1F5E8)],
+            ),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: 40),
+                Text(
+                  "Create Account",
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFF2C4A3E),
+                    fontSize: 28,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  "Join our community today",
+                  style: GoogleFonts.poppins(
+                    color: const Color(0xFF2C4A3E),
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 32),
 
-              const SizedBox(height: 18),
+                // Card container for form
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 6,
+                  color: Color(0xFFF0F9F4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Theme(
+                      data: ThemeData(
+                        inputDecorationTheme: const InputDecorationTheme(
+                          filled: true,
+                          fillColor: Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(8)),
+                            borderSide: BorderSide(color: Color(0xFFF0F9F4)),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(8)),
+                            borderSide: BorderSide(color: Color(0xFFF0F9F4)),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.all(Radius.circular(8)),
+                            borderSide: BorderSide(
+                              color: Color(0xFFF0F9F4),
+                              width: 2,
+                            ),
+                          ),
+                          labelStyle: TextStyle(color: Color(0xFF2C4A3E)),
+                          hintStyle: TextStyle(color: Color(0xFF2C4A3E)),
+                        ),
+                        textTheme:
+                            GoogleFonts.poppinsTextTheme(
+                              Theme.of(context).textTheme,
+                            ).copyWith(
+                              bodyLarge: const TextStyle(
+                                color: Color(0xFF2C4A3E),
+                              ),
+                              bodyMedium: const TextStyle(
+                                color: Color(0xFF2C4A3E),
+                              ),
+                            ),
+                      ),
+                      child: IndexedStack(
+                        index: _currentStep,
+                        children: [_buildStep1(), _buildStep2()],
+                      ),
+                    ),
+                  ),
+                ),
 
-              // Action buttons
-              Row(
-                children: [
-                  if (_currentStep == 1)
+                const SizedBox(height: 18),
+
+                // Action buttons
+                Row(
+                  children: [
+                    if (_currentStep == 1)
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () => setState(() => _currentStep = 0),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: const Color(0xFF2C4A3E),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          child: Text(
+                            'Back',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF2C4A3E),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_currentStep == 1) const SizedBox(width: 12),
                     Expanded(
-                      child: OutlinedButton(
+                      flex: 2,
+                      child: ElevatedButton(
                         onPressed: _isLoading
                             ? null
-                            : () => setState(() => _currentStep = 0),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: Colors.white70,
-                            width: 1.2,
-                          ),
+                            : () {
+                                if (_currentStep == 0) {
+                                  if (_formKeyStep1.currentState!.validate()) {
+                                    setState(() => _currentStep = 1);
+                                  }
+                                } else {
+                                  _submitRegistration();
+                                }
+                              },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: PBMCTheme.primaryColor,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
+                          side: const BorderSide(
+                            color: Colors.white,
+                            width: 1.5,
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text(
-                          'Back',
-                          style: GoogleFonts.poppins(color: Colors.white),
-                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                _currentStep == 0
+                                    ? 'Next'
+                                    : 'Submit for Verification',
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
-                  if (_currentStep == 1) const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () {
-                              if (_currentStep == 0) {
-                                if (_formKeyStep1.currentState!.validate()) {
-                                  setState(() => _currentStep = 1);
-                                }
-                              } else {
-                                _submitRegistration();
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: PBMCTheme.primaryColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        side: const BorderSide(color: Colors.white, width: 1.5),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Already have an account? ",
+                      style: TextStyle(color: const Color(0xFF2C4A3E)),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CSignInScreen(),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        "Sign In",
+                        style: TextStyle(color: const Color(0xFF2C4A3E)),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(
-                              _currentStep == 0
-                                  ? 'Next'
-                                  : 'Submit for Verification',
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Already have an account? ",
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CSignInScreen(),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      "Sign In",
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -804,7 +854,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                   value: _isAgreed,
                   onChanged: (value) =>
                       setState(() => _isAgreed = value ?? false),
-                  activeColor: const Color(0xFF51395E),
+                  activeColor: Color(0xFFF0F9F4),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -829,7 +879,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                         TextSpan(
                           text: 'Terms of Service',
                           style: const TextStyle(
-                            color: Color(0xFF51395E),
+                            color: const Color(0xFF2C4A3E),
                             fontWeight: FontWeight.w600,
                           ),
                           recognizer: TapGestureRecognizer()
@@ -841,7 +891,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                         TextSpan(
                           text: 'Privacy Policy',
                           style: const TextStyle(
-                            color: Color(0xFF51395E),
+                            color: const Color(0xFF2C4A3E),
                             fontWeight: FontWeight.w600,
                           ),
                           recognizer: TapGestureRecognizer()
@@ -874,7 +924,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: const Color.fromARGB(255, 255, 254, 254),
+            color: const Color(0xFF2C4A3E),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -884,7 +934,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           controller: controller,
           keyboardType: keyboardType,
           style: GoogleFonts.poppins(
-            color: const Color.fromARGB(255, 246, 244, 244),
+            color: const Color(0xFF2C4A3E),
             fontSize: 14,
           ),
           decoration: InputDecoration(
@@ -954,7 +1004,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         Text(
           label,
           style: GoogleFonts.poppins(
-            color: const Color.fromARGB(255, 255, 255, 255),
+            color: const Color(0xFF2C4A3E),
             fontSize: 14,
             fontWeight: FontWeight.w500,
           ),
@@ -964,7 +1014,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
           controller: controller,
           obscureText: obscureText,
           style: GoogleFonts.poppins(
-            color: const Color(0xFF0E0E0E),
+            color: const Color(0xFF2C4A3E),
             fontSize: 14,
           ),
           decoration: InputDecoration(
@@ -984,7 +1034,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: Color(0xFF51395E),
+                color: Color(0xFFF0F9F4),
                 width: 1.5,
               ),
             ),
@@ -1011,7 +1061,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
                 obscureText
                     ? Icons.visibility_off_outlined
                     : Icons.visibility_outlined,
-                color: const Color(0xFF51395E),
+                color: const Color(0xFFF0F9F4),
               ),
               onPressed: onToggleVisibility,
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../constants/pbmc_theme.dart';
+import 'mother_audio_call_screen.dart';
 
 class MotherCaretakerChatScreen extends StatefulWidget {
   final String caretakerUid;
@@ -138,17 +139,23 @@ class _MotherCaretakerChatScreenState extends State<MotherCaretakerChatScreen> {
         centerTitle: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.call, color: Colors.white),
+            icon: const Icon(Icons.call, color: PBMCTheme.primaryColor),
+            tooltip: 'Audio Call',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Call feature available from bookings'),
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MotherAudioCallScreen(
+                    caretakerUid: widget.caretakerUid,
+                    caretakerName: widget.caretakerName,
+                    chatId: _chatId,
+                  ),
                 ),
               );
             },
           ),
           IconButton(
-            icon: const Icon(Icons.info_outline, color: Colors.white),
+            icon: const Icon(Icons.info_outline, color: PBMCTheme.primaryColor),
             onPressed: () {},
           ),
         ],

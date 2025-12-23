@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/services/feedback_service.dart';
+import 'package:pbmc/services/caretaker_booking_repository.dart';
 import 'caretaker_feedback_form.dart';
 import 'caretaker_chat_screen.dart';
 
@@ -22,75 +23,13 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
   final Color textColor = Colors.white;
   final Color headerColor = const Color(0xFF6F5792);
 
+  final CaretakerBookingRepository _repository = CaretakerBookingRepository();
+
   // Local overrides so the card updates immediately when user accepts/rejects
   final Map<String, String> _localStatusOverrides = {};
 
-  // Update caretaker_bookings to mirror job_requests decisions so the mother UI stays in sync
-  Future<void> _updateCaretakerBookingsStatus({
-    required String motherUid,
-    required String caretakerUid,
-    required String status,
-    Timestamp? acceptedAt,
-    Timestamp? cancelledAt,
-    String? caretakerEmail,
-  }) async {
-    if (motherUid.isEmpty || caretakerUid.isEmpty) return;
-    // Prefer to update the most recent pending booking for this pair
-    final pendingQuery = await FirebaseFirestore.instance
-        .collection('caretaker_bookings')
-        .where('motherUid', isEqualTo: motherUid)
-        .where('caretakerUid', isEqualTo: caretakerUid)
-        .where('status', isEqualTo: 'pending')
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .get();
-
-    if (pendingQuery.docs.isNotEmpty) {
-      final doc = pendingQuery.docs.first;
-      await doc.reference.update({
-        'status': status,
-        if (acceptedAt != null) 'acceptedAt': acceptedAt,
-        if (cancelledAt != null) 'cancelledAt': cancelledAt,
-      });
-      return;
-    }
-
-    // Fallback: update any recent booking for this pair (in case status already changed)
-    final anyRecent = await FirebaseFirestore.instance
-        .collection('caretaker_bookings')
-        .where('motherUid', isEqualTo: motherUid)
-        .where('caretakerUid', isEqualTo: caretakerUid)
-        .orderBy('createdAt', descending: true)
-        .limit(3)
-        .get();
-    for (final doc in anyRecent.docs) {
-      await doc.reference.update({
-        'status': status,
-        if (acceptedAt != null) 'acceptedAt': acceptedAt,
-        if (cancelledAt != null) 'cancelledAt': cancelledAt,
-      });
-    }
-
-    // Second fallback: legacy bookings missing caretakerUid, match by caretakerEmail
-    if ((caretakerEmail ?? '').isNotEmpty) {
-      final emailQuery = await FirebaseFirestore.instance
-          .collection('caretaker_bookings')
-          .where('motherUid', isEqualTo: motherUid)
-          .where('caretakerEmail', isEqualTo: caretakerEmail)
-          .where('status', isEqualTo: 'pending')
-          .orderBy('createdAt', descending: true)
-          .limit(1)
-          .get();
-      if (emailQuery.docs.isNotEmpty) {
-        final doc = emailQuery.docs.first;
-        await doc.reference.update({
-          'status': status,
-          if (acceptedAt != null) 'acceptedAt': acceptedAt,
-          if (cancelledAt != null) 'cancelledAt': cancelledAt,
-        });
-      }
-    }
-  }
+  // Track which bookings are currently being processed
+  final Set<String> _processingBookings = {};
 
   // Tab controller for filtering
   late TabController _tabController;
@@ -189,10 +128,13 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
     String status,
     double scaleFactor,
   ) {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final caretakerUid = currentUser?.uid ?? '';
+
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance
-          .collection('job_requests')
-          .where('caretakerEmail', isEqualTo: caretakerEmail)
+          .collection('caretaker_bookings')
+          .where('caretakerUid', isEqualTo: caretakerUid)
           .orderBy('createdAt', descending: true)
           .snapshots(),
       builder: (context, snapshot) {
@@ -248,19 +190,26 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
           itemCount: filteredDocs.length,
           itemBuilder: (context, index) {
             final data = filteredDocs[index].data() as Map<String, dynamic>?;
-            final docRef = filteredDocs[index].reference;
             final docId = filteredDocs[index].id;
             final motherName = data?['motherName'] ?? 'Unknown';
-            final location = data?['address'] ?? '-';
-            final fromTime = data?['fromTime'] ?? '-';
-            final toTime = data?['toTime'] ?? '-';
-            // price removed from card display; keep raw data if needed later
+            final location = '-'; // Location not stored in caretaker_bookings
+            final fromTime = '-'; // Time not stored in caretaker_bookings
+            final toTime = '-'; // Time not stored in caretaker_bookings
+            // Extract total amount
+            final totalAmount = data?['totalAmount'] ?? 0.0;
             final requestStatus = data?['status'] ?? 'pending';
             // Apply optimistic override if present
             final effectiveStatus =
                 _localStatusOverrides[docId] ?? requestStatus;
-            final services = (data?['services'] as List?)?.join(', ') ?? '-';
-            final description = data?['description'] ?? '-';
+            // Parse services from new structure (List<Map> with serviceName & price)
+            final servicesList = (data?['services'] as List?)?.map((s) {
+              if (s is Map<String, dynamic>) {
+                return s['serviceName'] ?? '';
+              }
+              return s.toString();
+            }).where((s) => s.isNotEmpty).toList() ?? [];
+            final services = servicesList.join(', ');
+            final description = 'Total: PKR ${totalAmount.toStringAsFixed(0)}';
             final createdAt = data?['createdAt'] is Timestamp
                 ? (data?['createdAt'] as Timestamp).toDate()
                 : null;
@@ -446,12 +395,21 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                           children: [
                             Expanded(
                               child: ElevatedButton.icon(
-                                icon: const Icon(
-                                  Icons.check,
-                                  color: Colors.white,
-                                ),
+                                icon: _processingBookings.contains(docId)
+                                    ? SizedBox(
+                                        width: 16 * scaleFactor,
+                                        height: 16 * scaleFactor,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.check,
+                                        color: Colors.white,
+                                      ),
                                 label: Text(
-                                  'Accept',
+                                  _processingBookings.contains(docId) ? 'Processing...' : 'Accept',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w600,
@@ -469,98 +427,70 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                     vertical: 12 * scaleFactor,
                                   ),
                                 ),
-                                onPressed: () async {
-                                  // optimistic update
-                                  setState(
-                                    () => _localStatusOverrides[docId] =
-                                        'accepted',
-                                  );
-                                  try {
-                                    final now = FieldValue.serverTimestamp();
-                                    await docRef.update({
-                                      'status': 'accepted',
-                                      'acceptedAt': now,
-                                    });
-                                    final motherUid = data?['motherUid'] ?? '';
-                                    final caretakerUid =
-                                        data?['caretakerUid'] ?? '';
-                                    final caretakerEmail =
-                                        data?['caretakerEmail'] ?? '';
-                                    final motherName =
-                                        data?['motherName'] ?? '';
-                                    final caretakerName = '';
-                                    // Stable chat id based on the two UIDs
-                                    String chatId =
-                                        motherUid.compareTo(caretakerUid) < 0
-                                        ? '${motherUid}_${caretakerUid}'
-                                        : '${caretakerUid}_${motherUid}';
-                                    final chatDoc = FirebaseFirestore.instance
-                                        .collection('chats')
-                                        .doc(chatId);
-                                    final chatSnapshot = await chatDoc.get();
-                                    if (!chatSnapshot.exists) {
-                                      await chatDoc.set({
-                                        'motherUid': motherUid,
-                                        'caretakerUid': caretakerUid,
-                                        'participants': [
-                                          motherUid,
-                                          caretakerUid,
-                                        ],
-                                        'createdAt':
-                                            FieldValue.serverTimestamp(),
-                                        'lastMessage': '',
-                                        'lastTimestamp':
-                                            FieldValue.serverTimestamp(),
-                                        'enabled': true,
-                                        'motherName': motherName,
-                                        'caretakerName': caretakerName,
-                                      });
-                                    } else {
-                                      await chatDoc.set({
-                                        'enabled': true,
-                                      }, SetOptions(merge: true));
-                                    }
+                                onPressed: _processingBookings.contains(docId)
+                                    ? null
+                                    : () async {
+                                        // Prevent multiple simultaneous requests
+                                        if (_processingBookings.contains(docId)) return;
 
-                                    // Keep caretaker_bookings in sync so mothers see the update
-                                    await _updateCaretakerBookingsStatus(
-                                      motherUid: motherUid,
-                                      caretakerUid: caretakerUid,
-                                      status: 'accepted',
-                                      acceptedAt: Timestamp.now(),
-                                      caretakerEmail: caretakerEmail,
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Chat enabled!'),
-                                        backgroundColor: Colors.green,
-                                      ),
-                                    );
-                                  } catch (e) {
-                                    // rollback on failure
-                                    setState(
-                                      () => _localStatusOverrides.remove(docId),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Failed to accept: ${e.toString()}',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                  }
-                                },
+                                        setState(() => _processingBookings.add(docId));
+
+                                        // optimistic update
+                                        setState(
+                                          () => _localStatusOverrides[docId] =
+                                              'accepted',
+                                        );
+                                        try {
+                                          await _repository.acceptBookingRequest(docId);
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Booking accepted! Chat enabled.'),
+                                                backgroundColor: Colors.green,
+                                              ),
+                                            );
+                                          }
+                                        } catch (e) {
+                                          // rollback on failure
+                                          setState(
+                                            () => _localStatusOverrides.remove(docId),
+                                          );
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Failed to accept: ${e.toString()}',
+                                                ),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                          }
+                                        } finally {
+                                          if (mounted) {
+                                            setState(() => _processingBookings.remove(docId));
+                                          }
+                                        }
+                                      },
                               ),
                             ),
                             SizedBox(width: 12 * scaleFactor),
                             Expanded(
                               child: OutlinedButton.icon(
-                                icon: const Icon(
-                                  Icons.close,
-                                  color: Colors.red,
-                                ),
+                                icon: _processingBookings.contains(docId)
+                                    ? SizedBox(
+                                        width: 16 * scaleFactor,
+                                        height: 16 * scaleFactor,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.close,
+                                        color: Colors.red,
+                                      ),
                                 label: Text(
-                                  'Decline',
+                                  _processingBookings.contains(docId) ? 'Processing...' : 'Decline',
                                   style: TextStyle(
                                     color: Colors.red,
                                     fontWeight: FontWeight.w600,
@@ -578,39 +508,48 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                     vertical: 12 * scaleFactor,
                                   ),
                                 ),
-                                onPressed: () async {
-                                  setState(
-                                    () => _localStatusOverrides[docId] =
-                                        'rejected',
-                                  );
-                                  try {
-                                    final now = FieldValue.serverTimestamp();
-                                    await docRef.update({
-                                      'status': 'rejected',
-                                      'cancelledAt': now,
-                                    });
-                                    await _updateCaretakerBookingsStatus(
-                                      motherUid: data?['motherUid'] ?? '',
-                                      caretakerUid: data?['caretakerUid'] ?? '',
-                                      status: 'rejected',
-                                      cancelledAt: Timestamp.now(),
-                                      caretakerEmail:
-                                          data?['caretakerEmail'] ?? '',
-                                    );
-                                  } catch (e) {
-                                    setState(
-                                      () => _localStatusOverrides.remove(docId),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Failed to decline: ${e.toString()}',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                  }
-                                },
+                                onPressed: _processingBookings.contains(docId)
+                                    ? null
+                                    : () async {
+                                        // Prevent multiple simultaneous requests
+                                        if (_processingBookings.contains(docId)) return;
+
+                                        setState(() => _processingBookings.add(docId));
+
+                                        setState(
+                                          () => _localStatusOverrides[docId] =
+                                              'rejected',
+                                        );
+                                        try {
+                                          await _repository.rejectBookingRequest(docId);
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Booking rejected'),
+                                                backgroundColor: Colors.orange,
+                                              ),
+                                            );
+                                          }
+                                        } catch (e) {
+                                          setState(
+                                            () => _localStatusOverrides.remove(docId),
+                                          );
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  'Failed to decline: ${e.toString()}',
+                                                ),
+                                                backgroundColor: Colors.red,
+                                              ),
+                                            );
+                                          }
+                                        } finally {
+                                          if (mounted) {
+                                            setState(() => _processingBookings.remove(docId));
+                                          }
+                                        }
+                                      },
                               ),
                             ),
                           ],

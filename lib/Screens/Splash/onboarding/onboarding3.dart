@@ -60,7 +60,7 @@ class _Onboarding3State extends State<Onboarding3>
               child: Icon(
                 Icons.shopping_cart,
                 size: 100,
-                color: Color(0xFF7B5794),
+                color: Color(0xFF5A9B88),
               ),
             ),
             SizedBox(height: 30),
@@ -73,17 +73,14 @@ class _Onboarding3State extends State<Onboarding3>
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF7B5794),
+                      color: Color(0xFF5A9B88),
                     ),
                   ),
                   SizedBox(height: 15),
                   Text(
                     "Hire caregivers or shop mother care products with ease.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFF7B5794).withOpacity(0.8),
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Color(0xFF5A9B88), fontSize: 16),
                   ),
                 ],
               ),

@@ -119,6 +119,7 @@ class CaretakerBookingRepository {
   Future<void> acceptBookingRequest(String bookingId) async {
     try {
       await _firestore.runTransaction((transaction) async {
+        // ALL READS MUST HAPPEN BEFORE ANY WRITES
         final bookingRef = _firestore.collection(_bookingsCollection).doc(bookingId);
         final bookingDoc = await transaction.get(bookingRef);
 
@@ -132,6 +133,12 @@ class CaretakerBookingRepository {
           throw Exception('Booking is not pending');
         }
 
+        // Read chat document BEFORE any writes
+        final chatId = _generateChatId(booking.motherUid, booking.caretakerUid);
+        final chatRef = _firestore.collection(_chatsCollection).doc(chatId);
+        final chatDoc = await transaction.get(chatRef);
+
+        // NOW DO ALL WRITES
         // Update booking status
         transaction.update(bookingRef, {
           'status': BookingStatus.accepted.name,
@@ -139,10 +146,6 @@ class CaretakerBookingRepository {
         });
 
         // Create or enable chat
-        final chatId = _generateChatId(booking.motherUid, booking.caretakerUid);
-        final chatRef = _firestore.collection(_chatsCollection).doc(chatId);
-        final chatDoc = await transaction.get(chatRef);
-
         if (!chatDoc.exists) {
           transaction.set(chatRef, {
             'motherUid': booking.motherUid,

@@ -87,7 +87,7 @@ class _Onboarding2State extends State<Onboarding2>
               child: Icon(
                 Icons.medical_services,
                 size: 100,
-                color: Color(0xFF7B5794),
+                color: Color(0xFF5A9B88),
               ),
             ),
             SizedBox(height: 30),
@@ -100,17 +100,14 @@ class _Onboarding2State extends State<Onboarding2>
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF7B5794),
+                      color: Color(0xFF5A9B88),
                     ),
                   ),
                   SizedBox(height: 15),
                   Text(
                     "Consult psychiatrists, doctors, and nutritionists anytime.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Color(0xFF7B5794).withOpacity(0.8),
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: Color(0xFF5A9B88), fontSize: 16),
                   ),
                 ],
               ),

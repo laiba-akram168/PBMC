@@ -478,9 +478,9 @@ class _RoleSelectionState extends State<RoleSelection>
   late List<Animation<double>> _buttonFadeAnimations = [];
 
   final List<Color> _buttonColors = [
-    const Color(0xFF7CB8A5),
-    const Color(0xFF7CB8A5),
-    const Color(0xFF7CB8A5),
+    const Color(0xFF2C4A3E),
+    const Color(0xFF2C4A3E),
+    const Color(0xFF2C4A3E),
   ];
   final List<IconData> _buttonIcons = [
     Icons.pregnant_woman,
@@ -763,7 +763,7 @@ class _RoleSelectionState extends State<RoleSelection>
                           "Select your role to continue",
                           style: TextStyle(
                             fontSize: 16,
-                            color: const Color(0xFF7CB8A5).withOpacity(0.8),
+                            color: const Color(0xFF7CB8A5),
                             letterSpacing: 0.8,
                             fontWeight: FontWeight.w300,
                           ),

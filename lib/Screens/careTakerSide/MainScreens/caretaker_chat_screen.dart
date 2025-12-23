@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'caretaker_audio_call_screen.dart';
 
 class CaretakerChatScreen extends StatefulWidget {
   final String chatId;
@@ -14,11 +15,29 @@ class CaretakerChatScreen extends StatefulWidget {
 class _CaretakerChatScreenState extends State<CaretakerChatScreen> {
   final TextEditingController _msgController = TextEditingController();
   late String _caretakerUid;
+  String _motherName = 'Mother';
 
   @override
   void initState() {
     super.initState();
     _caretakerUid = FirebaseAuth.instance.currentUser!.uid;
+    _loadMotherInfo();
+  }
+
+  Future<void> _loadMotherInfo() async {
+    try {
+      final chatDoc = await FirebaseFirestore.instance
+          .collection('chats')
+          .doc(widget.chatId)
+          .get();
+      if (chatDoc.exists) {
+        setState(() {
+          _motherName = chatDoc.data()?['motherName'] ?? 'Mother';
+        });
+      }
+    } catch (e) {
+      print('Error loading mother info: $e');
+    }
   }
 
   void _sendMessage() async {
@@ -48,9 +67,38 @@ class _CaretakerChatScreenState extends State<CaretakerChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chat with Mother', style: TextStyle(color: Colors.white)),
+        title: Text(
+          _motherName,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         backgroundColor: const Color(0xFF6F5792),
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          // Audio call button
+          IconButton(
+            icon: const Icon(
+              Icons.call,
+              color: Colors.white,
+            ),
+            tooltip: 'Audio Call',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CaretakerAudioCallScreen(
+                    motherUid: widget.motherUid,
+                    motherName: _motherName,
+                    chatId: widget.chatId,
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Column(
         children: [

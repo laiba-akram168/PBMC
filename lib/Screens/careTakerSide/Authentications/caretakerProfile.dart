@@ -26,7 +26,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _experienceController = TextEditingController();
-  final TextEditingController _specializationController = TextEditingController();
+  final TextEditingController _specializationController =
+      TextEditingController();
   final TextEditingController _hourlyRateController = TextEditingController();
   final TextEditingController _bioController = TextEditingController();
 
@@ -43,14 +44,14 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
     'Full-time',
     'Part-time',
     'On-call',
-    'Not available'
+    'Not available',
   ];
   final List<String> _specializations = [
     'Elderly Care',
     'Postpartum Care',
     'Child Care',
     'Special Needs',
-    'General Caretaker'
+    'General Caretaker',
   ];
 
   String? _profileImageUrl;
@@ -71,7 +72,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
       if (doc.exists) {
         final data = doc.data();
         if (data != null) {
-          _nameController.text = (data['firstName'] ?? '') + ' ' + (data['lastName'] ?? '');
+          _nameController.text =
+              (data['firstName'] ?? '') + ' ' + (data['lastName'] ?? '');
           _phoneController.text = data['phone']?.toString() ?? '';
           _experienceController.text = data['experience']?.toString() ?? '';
           _profileImageUrl = data['id_proof_url'];
@@ -80,7 +82,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
           _gender = data['gender']?.toString() ?? 'Female';
           _addressController.text = data['address']?.toString() ?? '';
           _hourlyRateController.text = data['hourlyRate']?.toString() ?? '';
-          _specializationController.text = data['specialization']?.toString() ?? '';
+          _specializationController.text =
+              data['specialization']?.toString() ?? '';
           _availability = data['availability']?.toString() ?? 'Full-time';
           _isCertified = data['certified'] == true;
         }
@@ -95,7 +98,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
   Future<void> _pickImage() async {
     if (!_isEditing) return;
     final picker = ImagePicker();
-    final res = await picker.pickImage(source: ImageSource.gallery, imageQuality: 75);
+    final res = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 75,
+    );
     if (res != null) {
       setState(() => _selectedImage = File(res.path));
     }
@@ -162,313 +168,339 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
-    final primaryColor = theme.primaryColor;
+    final primaryColor = const Color(0xFF2C4A3E);
     final cardColor = isDarkMode ? Colors.grey[800]! : Colors.white;
     final age = _calculateAge();
 
     return Scaffold(
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _formKey,
-              child: CustomScrollView(
-                slivers: [
-                  SliverAppBar(
-                    expandedHeight: 220.0,
-                    pinned: true,
-                    flexibleSpace: FlexibleSpaceBar(
-                      background: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  primaryColor.withOpacity(0.8),
-                                  primaryColor.withOpacity(0.2),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Align(
-                            alignment: Alignment.bottomCenter,
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 40.0),
-                              child: GestureDetector(
-                                onTap: _pickImage,
-                                child: Stack(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 50,
-                                      backgroundColor:
-                                          Colors.white.withOpacity(0.3),
-                                      backgroundImage: _selectedImage != null
-                                          ? FileImage(_selectedImage!)
-                                          : (_profileImageUrl != null
-                                              ? NetworkImage(_profileImageUrl!)
-                                              : null),
-                                      child: _selectedImage == null && _profileImageUrl == null
-                                          ? const Icon(
-                                              Icons.person,
-                                              size: 50,
-                                              color: Colors.white,
-                                            )
-                                          : null,
-                                    ),
-                                    if (_isEditing)
-                                      Positioned(
-                                        bottom: 0,
-                                        right: 0,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: BoxDecoration(
-                                            color: primaryColor,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.edit,
-                                            size: 20,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    if (_isCertified)
-                                      Positioned(
-                                        bottom: 0,
-                                        left: 0,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: const BoxDecoration(
-                                            color: Colors.green,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.verified,
-                                            size: 20,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
+          : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFF0F9F4), Color(0xFFE1F5E8)],
+                ),
+              ),
+              child: Form(
+                key: _formKey,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverAppBar(
+                      expandedHeight: 220.0,
+                      pinned: true,
+                      flexibleSpace: FlexibleSpaceBar(
+                        background: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Color(0xFFF0F9F4),
+                                    Color(0xFFE1F5E8),
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    actions: [
-                      IconButton(
-                        icon: Icon(
-                          _isEditing ? Icons.save : Icons.edit,
-                          color: Colors.white,
-                        ),
-                        onPressed: _toggleEdit,
-                      ),
-                    ],
-                  ),
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 20),
-                          Card(
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 40.0),
+                                child: GestureDetector(
+                                  onTap: _pickImage,
+                                  child: Stack(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 50,
+                                        backgroundColor: Colors.white
+                                            .withOpacity(0.3),
+                                        backgroundImage: _selectedImage != null
+                                            ? FileImage(_selectedImage!)
+                                            : (_profileImageUrl != null
+                                                  ? NetworkImage(
+                                                      _profileImageUrl!,
+                                                    )
+                                                  : null),
+                                        child:
+                                            _selectedImage == null &&
+                                                _profileImageUrl == null
+                                            ? const Icon(
+                                                Icons.person,
+                                                size: 50,
+                                                color: Colors.white,
+                                              )
+                                            : null,
+                                      ),
+                                      if (_isEditing)
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: BoxDecoration(
+                                              color: primaryColor,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.edit,
+                                              size: 20,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      if (_isCertified)
+                                        Positioned(
+                                          bottom: 0,
+                                          left: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: const BoxDecoration(
+                                              color: Colors.green,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(
+                                              Icons.verified,
+                                              size: 20,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    _nameController.text.isEmpty
-                                        ? 'Caretaker'
-                                        : _nameController.text,
-                                    style: TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                      color: primaryColor,
+                          ],
+                        ),
+                      ),
+                      actions: [
+                        IconButton(
+                          icon: Icon(
+                            _isEditing ? Icons.save : Icons.edit,
+                            color: Colors.white,
+                          ),
+                          onPressed: _toggleEdit,
+                        ),
+                      ],
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 20),
+                            Card(
+                              elevation: 4,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16.0),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      _nameController.text.isEmpty
+                                          ? 'Caretaker'
+                                          : _nameController.text,
+                                      style: TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.bold,
+                                        color: primaryColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceEvenly,
+                                      children: [
+                                        _buildStatItem(
+                                          Icons.cake,
+                                          'Age',
+                                          age == 0 ? '--' : '$age years',
+                                        ),
+                                        _buildStatItem(
+                                          Icons.work_outline,
+                                          'Experience',
+                                          _experienceController.text.isEmpty
+                                              ? '--'
+                                              : '${_experienceController.text} yrs',
+                                        ),
+                                        _buildStatItem(
+                                          Icons.attach_money,
+                                          'Rate',
+                                          _hourlyRateController.text.isEmpty
+                                              ? '--'
+                                              : '\$${_hourlyRateController.text}/hr',
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            _buildSectionHeader(
+                              'Personal Information',
+                              Icons.person_outline,
+                            ),
+                            _buildEditableCard(
+                              cardColor,
+                              children: [
+                                _buildEditableField(
+                                  'Full Name',
+                                  _nameController,
+                                  icon: Icons.person,
+                                  isEditing: _isEditing,
+                                ),
+                                _buildDateField(
+                                  'Date of Birth',
+                                  _dobController,
+                                  icon: Icons.cake,
+                                  isEditing: _isEditing,
+                                ),
+                                _buildDropdownField(
+                                  'Gender',
+                                  _genders,
+                                  _gender,
+                                  (value) => setState(
+                                    () => _gender = value ?? 'Female',
+                                  ),
+                                  icon: Icons.transgender,
+                                  isEditing: _isEditing,
+                                ),
+                                _buildEditableField(
+                                  'Phone Number',
+                                  _phoneController,
+                                  icon: Icons.phone,
+                                  isEditing: _isEditing,
+                                  keyboardType: TextInputType.phone,
+                                ),
+                                _buildEditableField(
+                                  'Address',
+                                  _addressController,
+                                  icon: Icons.home,
+                                  isEditing: _isEditing,
+                                  maxLines: 2,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            _buildSectionHeader(
+                              'Professional Information',
+                              Icons.work_outline,
+                            ),
+                            _buildEditableCard(
+                              cardColor,
+                              children: [
+                                _buildDropdownField(
+                                  'Specialization',
+                                  _specializations,
+                                  _specializationController.text.isEmpty
+                                      ? 'General Caretaker'
+                                      : _specializationController.text,
+                                  (value) => setState(
+                                    () => _specializationController.text =
+                                        value ?? 'General Caretaker',
+                                  ),
+                                  icon: Icons.medical_services,
+                                  isEditing: _isEditing,
+                                ),
+                                _buildEditableField(
+                                  'Years of Experience',
+                                  _experienceController,
+                                  icon: Icons.work_history,
+                                  isEditing: _isEditing,
+                                  keyboardType: TextInputType.number,
+                                  validator: (value) =>
+                                      _validateNumber(value, 'experience'),
+                                ),
+                                _buildEditableField(
+                                  'Hourly Rate (\$)',
+                                  _hourlyRateController,
+                                  icon: Icons.attach_money,
+                                  isEditing: _isEditing,
+                                  keyboardType: TextInputType.number,
+                                  validator: (value) =>
+                                      _validateNumber(value, 'hourly rate'),
+                                ),
+                                _buildDropdownField(
+                                  'Availability',
+                                  _availabilityOptions,
+                                  _availability,
+                                  (value) => setState(
+                                    () => _availability = value ?? 'Full-time',
+                                  ),
+                                  icon: Icons.calendar_today,
+                                  isEditing: _isEditing,
+                                ),
+                                _buildSwitchField(
+                                  'Certified Professional',
+                                  _isCertified,
+                                  (value) =>
+                                      setState(() => _isCertified = value),
+                                  icon: Icons.verified,
+                                  isEditing: _isEditing,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            _buildSectionHeader('About Me', Icons.info_outline),
+                            _buildEditableCard(
+                              cardColor,
+                              children: [
+                                _buildEditableField(
+                                  'Bio/Description',
+                                  _bioController,
+                                  icon: Icons.description,
+                                  isEditing: _isEditing,
+                                  maxLines: 4,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 24),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16.0,
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: _logout,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceEvenly,
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      _buildStatItem(
-                                        Icons.cake,
-                                        'Age',
-                                        age == 0 ? '--' : '$age years',
-                                      ),
-                                      _buildStatItem(
-                                        Icons.work_outline,
-                                        'Experience',
-                                        _experienceController.text.isEmpty
-                                            ? '--'
-                                            : '${_experienceController.text} yrs',
-                                      ),
-                                      _buildStatItem(
-                                        Icons.attach_money,
-                                        'Rate',
-                                        _hourlyRateController.text.isEmpty
-                                            ? '--'
-                                            : '\$${_hourlyRateController.text}/hr',
+                                      Icon(Icons.logout, size: 20),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Logout',
+                                        style: TextStyle(fontSize: 16),
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          _buildSectionHeader(
-                              'Personal Information', Icons.person_outline),
-                          _buildEditableCard(
-                            cardColor,
-                            children: [
-                              _buildEditableField(
-                                'Full Name',
-                                _nameController,
-                                icon: Icons.person,
-                                isEditing: _isEditing,
-                              ),
-                              _buildDateField(
-                                'Date of Birth',
-                                _dobController,
-                                icon: Icons.cake,
-                                isEditing: _isEditing,
-                              ),
-                              _buildDropdownField(
-                                'Gender',
-                                _genders,
-                                _gender,
-                                (value) =>
-                                    setState(() => _gender = value ?? 'Female'),
-                                icon: Icons.transgender,
-                                isEditing: _isEditing,
-                              ),
-                              _buildEditableField(
-                                'Phone Number',
-                                _phoneController,
-                                icon: Icons.phone,
-                                isEditing: _isEditing,
-                                keyboardType: TextInputType.phone,
-                              ),
-                              _buildEditableField(
-                                'Address',
-                                _addressController,
-                                icon: Icons.home,
-                                isEditing: _isEditing,
-                                maxLines: 2,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildSectionHeader(
-                              'Professional Information', Icons.work_outline),
-                          _buildEditableCard(
-                            cardColor,
-                            children: [
-                              _buildDropdownField(
-                                'Specialization',
-                                _specializations,
-                                _specializationController.text.isEmpty
-                                    ? 'General Caretaker'
-                                    : _specializationController.text,
-                                (value) => setState(() =>
-                                    _specializationController.text =
-                                        value ?? 'General Caretaker'),
-                                icon: Icons.medical_services,
-                                isEditing: _isEditing,
-                              ),
-                              _buildEditableField(
-                                'Years of Experience',
-                                _experienceController,
-                                icon: Icons.work_history,
-                                isEditing: _isEditing,
-                                keyboardType: TextInputType.number,
-                                validator: (value) =>
-                                    _validateNumber(value, 'experience'),
-                              ),
-                              _buildEditableField(
-                                'Hourly Rate (\$)',
-                                _hourlyRateController,
-                                icon: Icons.attach_money,
-                                isEditing: _isEditing,
-                                keyboardType: TextInputType.number,
-                                validator: (value) =>
-                                    _validateNumber(value, 'hourly rate'),
-                              ),
-                              _buildDropdownField(
-                                'Availability',
-                                _availabilityOptions,
-                                _availability,
-                                (value) => setState(() =>
-                                    _availability = value ?? 'Full-time'),
-                                icon: Icons.calendar_today,
-                                isEditing: _isEditing,
-                              ),
-                              _buildSwitchField(
-                                'Certified Professional',
-                                _isCertified,
-                                (value) =>
-                                    setState(() => _isCertified = value),
-                                icon: Icons.verified,
-                                isEditing: _isEditing,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildSectionHeader('About Me', Icons.info_outline),
-                          _buildEditableCard(
-                            cardColor,
-                            children: [
-                              _buildEditableField(
-                                'Bio/Description',
-                                _bioController,
-                                icon: Icons.description,
-                                isEditing: _isEditing,
-                                maxLines: 4,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: _logout,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.red,
-                                  foregroundColor: Colors.white,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                child: const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.logout, size: 20),
-                                    SizedBox(width: 8),
-                                    Text('Logout', style: TextStyle(fontSize: 16)),
-                                  ],
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                        ],
+                            const SizedBox(height: 24),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
     );
@@ -491,10 +523,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
           value,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
     );
   }
@@ -506,19 +535,19 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withOpacity(0.2),
+            decoration: const BoxDecoration(
+              color: Color(0xFF2C4A3E),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 18, color: Theme.of(context).primaryColor),
+            child: Icon(icon, size: 18, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Text(
             title,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).primaryColor,
+              color: Color(0xFF2C4A3E),
             ),
           ),
         ],
@@ -536,13 +565,15 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: children
-              .map((child) => Column(
-                    children: [
-                      child,
-                      if (child != children.last)
-                        const Divider(height: 24, thickness: 0.5),
-                    ],
-                  ))
+              .map(
+                (child) => Column(
+                  children: [
+                    child,
+                    if (child != children.last)
+                      const Divider(height: 24, thickness: 0.5),
+                  ],
+                ),
+              )
               .toList(),
         ),
       ),
@@ -594,7 +625,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   ),
                   keyboardType: keyboardType,
                   maxLines: maxLines,
-                  validator: validator ??
+                  validator:
+                      validator ??
                       (value) {
                         if (value == null || value.isEmpty) {
                           return 'Please enter $label';
@@ -617,9 +649,13 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           controller.text.isEmpty
@@ -683,8 +719,9 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   },
                 )
               : InkWell(
-                  onTap:
-                      isEditing ? () => _selectDate(context, controller) : null,
+                  onTap: isEditing
+                      ? () => _selectDate(context, controller)
+                      : null,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -698,9 +735,13 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           controller.text.isEmpty
@@ -754,8 +795,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     ),
                   ),
                   items: options
-                      .map((String v) =>
-                          DropdownMenuItem<String>(value: v, child: Text(v)))
+                      .map(
+                        (String v) =>
+                            DropdownMenuItem<String>(value: v, child: Text(v)),
+                      )
                       .toList(),
                   onChanged: onChanged,
                   validator: (v) {
@@ -779,9 +822,13 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label,
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.grey)),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
                         const SizedBox(height: 4),
                         Text(
                           value.isEmpty ? 'Not specified' : value,
@@ -841,9 +888,13 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(label,
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.grey)),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
                           const SizedBox(height: 4),
                           Text(
                             value ? 'Yes' : 'No',

@@ -59,7 +59,6 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _boot() async {
     await Future.delayed(const Duration(seconds: 3));
-    // Remove native splash screen now that app splash is ready
     FlutterNativeSplash.remove();
     try {
       final prefs = await SharedPreferences.getInstance();

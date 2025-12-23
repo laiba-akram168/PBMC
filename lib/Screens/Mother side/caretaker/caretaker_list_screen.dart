@@ -145,8 +145,9 @@ class _CaretakerListScreenState extends State<CaretakerListScreen> {
                   ),
                   itemCount: filteredDocs.length,
                   itemBuilder: (context, index) {
-                    final caretaker =
-                        filteredDocs[index].data() as Map<String, dynamic>;
+                    final doc = filteredDocs[index];
+                    final caretaker = doc.data() as Map<String, dynamic>;
+                    caretaker['userId'] = doc.id;
                     return _buildCaretakerCard(context, caretaker);
                   },
                 );
@@ -259,7 +260,11 @@ class _CaretakerListScreenState extends State<CaretakerListScreen> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.info_outline, color: Colors.white54, size: 20.r),
+                      icon: Icon(
+                        Icons.info_outline,
+                        color: Colors.white54,
+                        size: 20.r,
+                      ),
                       tooltip: 'View Profile',
                       onPressed: () {
                         Navigator.push(
@@ -280,11 +285,7 @@ class _CaretakerListScreenState extends State<CaretakerListScreen> {
                 SizedBox(height: 4.h),
                 Row(
                   children: [
-                    Icon(
-                      Icons.location_on,
-                      color: Colors.white60,
-                      size: 14.r,
-                    ),
+                    Icon(Icons.location_on, color: Colors.white60, size: 14.r),
                     SizedBox(width: 4.w),
                     Expanded(
                       child: Text(
@@ -341,11 +342,29 @@ class _CaretakerListScreenState extends State<CaretakerListScreen> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       elevation: 0,
-                      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 18.w,
+                        vertical: 8.h,
+                      ),
                     ),
                     icon: Icon(Icons.send, size: 18.r, color: Colors.white),
-                    label: Text('Request Service', style: TextStyle(fontSize: 13.sp, color: Colors.white)),
-                    onPressed: () => _showRequestDialog(context, caretaker),
+                    label: Text(
+                      'Request Service',
+                      style: TextStyle(fontSize: 13.sp, color: Colors.white),
+                    ),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CaretakerDetailScreen(
+                            caretaker: CaretakerModel.fromMap(
+                              caretaker,
+                              caretaker['userId'] ?? '',
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -356,82 +375,6 @@ class _CaretakerListScreenState extends State<CaretakerListScreen> {
     );
   }
 
-  // Show a dialog for service selection and request confirmation
-  void _showRequestDialog(BuildContext context, Map<String, dynamic> caretaker) {
-    final List<String> services = List<String>.from(caretaker['services'] ?? []);
-    String? selectedService;
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text('Request Service', style: TextStyle(fontWeight: FontWeight.bold)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Select a service to request:'),
-                  SizedBox(height: 12),
-                  DropdownButton<String>(
-                    value: selectedService,
-                    hint: Text('Choose service'),
-                    isExpanded: true,
-                    items: services.map((service) {
-                      return DropdownMenuItem<String>(
-                        value: service,
-                        child: Text(service),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() => selectedService = value);
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: selectedService == null
-                      ? null
-                      : () async {
-                          await _sendRequest(context, caretaker, selectedService!);
-                        },
-                  child: Text('Send Request'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  // Send request to Firestore (or your backend)
-  Future<void> _sendRequest(BuildContext context, Map<String, dynamic> caretaker, String service) async {
-    try {
-      final userId = 'mother_id'; // TODO: Replace with actual mother user ID from auth
-      final caretakerId = caretaker['id'] ?? '';
-      await FirebaseFirestore.instance.collection('requests').add({
-        'motherId': userId,
-        'caretakerId': caretakerId,
-        'service': service,
-        'status': 'pending',
-        'timestamp': FieldValue.serverTimestamp(),
-      });
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Request sent successfully!')),
-      );
-    } catch (e) {
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to send request. Please try again.')),
-      );
-    }
-  }
 
   Stream<QuerySnapshot> _getCaretakersStream() {
     return FirebaseFirestore.instance

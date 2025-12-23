@@ -136,12 +136,12 @@ class _SplashScreen1State extends State<SplashScreen1>
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF7B5794),
+                              color: Color(0xFF5A9B88),
                               letterSpacing: 1.2,
                               shadows: [
                                 Shadow(
                                   blurRadius: 10,
-                                  color: Color(0xFFD389FE).withOpacity(0.3),
+                                  color: Color(0xFF5A9B88),
                                   offset: Offset(2, 2),
                                 ),
                               ],
@@ -153,7 +153,7 @@ class _SplashScreen1State extends State<SplashScreen1>
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w300,
-                              color: Color(0xFF7B5794).withOpacity(0.9),
+                              color: Color(0xFF5A9B88),
                               letterSpacing: 0.8,
                             ),
                           ),
