@@ -147,12 +147,12 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold mt-2 text-green-500">
+                <p className="text-2xl font-bold mt-2" style={{ color: '#FFFFFF !important' }}>
                   {transactionsLoading ? "..." : stats.totalRevenue}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">All time</p>
               </div>
-              <DollarSign className="w-8 h-8 text-green-500/20" />
+              <DollarSign className="w-8 h-8 text-secondary/20" />
             </div>
           </CardContent>
         </Card>
@@ -161,12 +161,12 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Payouts</p>
-                <p className="text-2xl font-bold mt-2 text-blue-500">
+                <p className="text-2xl font-bold mt-2" style={{ color: '#FFFFFF !important' }}>
                   {earningsLoading ? "..." : stats.totalPayouts}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Doctor payments</p>
               </div>
-              <CreditCard className="w-8 h-8 text-blue-500/20" />
+              <CreditCard className="w-8 h-8 text-primary/20" />
             </div>
           </CardContent>
         </Card>
@@ -175,12 +175,12 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Net Income</p>
-                <p className="text-2xl font-bold mt-2 text-purple-500">
+                <p className="text-2xl font-bold mt-2" style={{ color: '#FFFFFF !important' }}>
                   {transactionsLoading ? "..." : stats.netIncome}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Profit</p>
               </div>
-              <TrendingUp className="w-8 h-8 text-purple-500/20" />
+              <TrendingUp className="w-8 h-8 text-accent/20" />
             </div>
           </CardContent>
         </Card>
@@ -189,12 +189,12 @@ export default function FinancialControl() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Pending Payments</p>
-                <p className="text-2xl font-bold mt-2 text-orange-500">
+                <p className="text-2xl font-bold mt-2" style={{ color: '#FFFFFF !important' }}>
                   {transactionsLoading ? "..." : stats.pendingPayments}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Awaiting completion</p>
               </div>
-              <AlertCircle className="w-8 h-8 text-orange-500/20" />
+              <AlertCircle className="w-8 h-8 text-primary/20" />
             </div>
           </CardContent>
         </Card>
@@ -209,22 +209,22 @@ export default function FinancialControl() {
         <CardContent className="h-80">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={revenueData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-              <XAxis dataKey="month" stroke="#666" />
-              <YAxis stroke="#666" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#567266" />
+              <XAxis dataKey="month" stroke="#BFDED0" />
+              <YAxis stroke="#BFDED0" />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#1a1a1a",
-                  border: "1px solid #333",
+                  backgroundColor: "#3D5A4F",
+                  border: "1px solid #567266",
                   borderRadius: "8px",
                 }}
-                cursor={{ stroke: "#666" }}
+                cursor={{ stroke: "#7CB8A5" }}
               />
               <Legend />
-              <Line type="monotone" dataKey="consultations" stroke="#3b82f6" strokeWidth={2} />
-              <Line type="monotone" dataKey="marketplace" stroke="#8b5cf6" strokeWidth={2} />
-              <Line type="monotone" dataKey="caretakers" stroke="#ec4899" strokeWidth={2} />
-              <Line type="monotone" dataKey="nutrition" stroke="#f59e0b" strokeWidth={2} />
+              <Line type="monotone" dataKey="consultations" stroke="#7CB8A5" strokeWidth={2} />
+              <Line type="monotone" dataKey="marketplace" stroke="#9DD4BE" strokeWidth={2} />
+              <Line type="monotone" dataKey="caretakers" stroke="#A8D5C3" strokeWidth={2} />
+              <Line type="monotone" dataKey="nutrition" stroke="#6FA889" strokeWidth={2} />
             </LineChart>
           </ResponsiveContainer>
         </CardContent>

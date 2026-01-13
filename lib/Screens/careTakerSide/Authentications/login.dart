@@ -59,11 +59,21 @@ class _CSignInScreenState extends State<CSignInScreen> {
 
       final data = regDoc.data() as Map<String, dynamic>;
       final role = data['userType'];
+      final isApproved = data['isApproved'] ?? false;
 
       if (role != 'caretaker') {
         throw FirebaseAuthException(
           code: 'unauthorized-role',
           message: 'This email is not registered as a caretaker',
+        );
+      }
+
+      // Check if caretaker is approved by admin
+      if (!isApproved) {
+        throw FirebaseAuthException(
+          code: 'not-approved',
+          message:
+              'Your registration is pending admin approval. Please wait for approval to proceed.',
         );
       }
 
@@ -96,6 +106,8 @@ class _CSignInScreenState extends State<CSignInScreen> {
         return 'This account has been disabled';
       case 'unauthorized-role':
         return 'Only caretaker accounts can log in here';
+      case 'not-approved':
+        return 'Your registration is pending admin approval. Please wait for approval to proceed.';
       default:
         return 'Sign in failed. Please try again';
     }

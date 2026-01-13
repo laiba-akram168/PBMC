@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:io';
 import 'package:pbmc/Screens/careTakerSide/Authentications/login.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class CaretakerProfileScreen extends StatefulWidget {
   final String userId;
@@ -168,8 +169,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDarkMode = theme.brightness == Brightness.dark;
-    final primaryColor = const Color(0xFF2C4A3E);
-    final cardColor = isDarkMode ? Colors.grey[800]! : Colors.white;
+    final primaryColor = PBMCTheme.caretakerPrimary;
+    final cardColor = PBMCTheme.caretakerCardSoft;
     final age = _calculateAge();
 
     return Scaffold(
@@ -177,11 +178,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFF0F9F4), Color(0xFFE1F5E8)],
-                ),
+                gradient: PBMCTheme.caretakerSideGradient,
               ),
               child: Form(
                 key: _formKey,
@@ -196,14 +193,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           children: [
                             Container(
                               decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Color(0xFFF0F9F4),
-                                    Color(0xFFE1F5E8),
-                                  ],
-                                ),
+                                gradient: PBMCTheme.caretakerSideGradient,
                               ),
                             ),
                             Align(
@@ -216,7 +206,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                                     children: [
                                       CircleAvatar(
                                         radius: 50,
-                                        backgroundColor: Colors.white
+                                        backgroundColor: PBMCTheme
+                                            .caretakerAccent
                                             .withOpacity(0.3),
                                         backgroundImage: _selectedImage != null
                                             ? FileImage(_selectedImage!)
@@ -231,7 +222,8 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                                             ? const Icon(
                                                 Icons.person,
                                                 size: 50,
-                                                color: Colors.white,
+                                                color:
+                                                    PBMCTheme.caretakerPrimary,
                                               )
                                             : null,
                                       ),
@@ -281,7 +273,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                         IconButton(
                           icon: Icon(
                             _isEditing ? Icons.save : Icons.edit,
-                            color: Colors.white,
+                            color: PBMCTheme.caretakerPrimary,
                           ),
                           onPressed: _toggleEdit,
                         ),
@@ -294,6 +286,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           children: [
                             const SizedBox(height: 20),
                             Card(
+                              color: cardColor,
                               elevation: 4,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(15),
@@ -306,10 +299,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                                       _nameController.text.isEmpty
                                           ? 'Caretaker'
                                           : _nameController.text,
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         fontSize: 22,
                                         fontWeight: FontWeight.bold,
-                                        color: primaryColor,
+                                        color: Color(0xFF1A3A2E),
                                       ),
                                     ),
                                     const SizedBox(height: 8),
@@ -513,17 +506,27 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: PBMCTheme.caretakerAccent.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Theme.of(context).primaryColor),
+          child: Icon(icon, color: PBMCTheme.caretakerPrimary),
         ),
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: Color(0xFF1A3A2E),
+          ),
         ),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Color(0xFF4A5A54),
+          ),
+        ),
       ],
     );
   }
@@ -536,7 +539,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: const BoxDecoration(
-              color: Color(0xFF2C4A3E),
+              color: PBMCTheme.caretakerPrimary,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 18, color: Colors.white),
@@ -547,7 +550,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF2C4A3E),
+              color: Color(0xFF1A3A2E),
             ),
           ),
         ],
@@ -594,10 +597,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: PBMCTheme.caretakerAccent.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+          child: Icon(icon, size: 20, color: PBMCTheme.caretakerPrimary),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -606,17 +609,18 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   controller: controller,
                   decoration: InputDecoration(
                     labelText: label,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: Colors.grey.withOpacity(0.5),
-                      ),
+                    labelStyle: const TextStyle(color: Color(0xFF4A5A54)),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                      borderSide: BorderSide(color: PBMCTheme.caretakerAccent),
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(
-                        color: Colors.grey.withOpacity(0.5),
-                      ),
+                    enabledBorder: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                      borderSide: BorderSide(color: PBMCTheme.caretakerAccent),
+                    ),
+                    focusedBorder: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                      borderSide: BorderSide(color: PBMCTheme.caretakerPrimary, width: 2),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -644,7 +648,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.grey.withOpacity(0.05),
+                      color: PBMCTheme.caretakerCardSoft,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -653,7 +657,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           label,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
+                            color: Color(0xFF4A5A54),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -664,6 +668,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
+                            color: Color(0xFF1A3A2E),
                           ),
                         ),
                       ],
@@ -686,10 +691,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: PBMCTheme.caretakerAccent.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+          child: Icon(icon, size: 20, color: PBMCTheme.caretakerPrimary),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -698,11 +703,12 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   controller: controller,
                   decoration: InputDecoration(
                     labelText: label,
+                    labelStyle: const TextStyle(color: Color(0xFF4A5A54)),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.calendar_today, size: 20),
+                      icon: const Icon(Icons.calendar_today, size: 20, color: PBMCTheme.caretakerPrimary),
                       onPressed: () => _selectDate(context, controller),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
@@ -730,7 +736,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.grey.withOpacity(0.05),
+                      color: PBMCTheme.caretakerCardSoft,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,7 +745,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           label,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
+                            color: Color(0xFF4A5A54),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -750,6 +756,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
+                            color: Color(0xFF1A3A2E),
                           ),
                         ),
                       ],
@@ -774,10 +781,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: PBMCTheme.caretakerAccent.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+          child: Icon(icon, size: 20, color: PBMCTheme.caretakerPrimary),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -786,6 +793,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   value: value.isEmpty ? null : value,
                   decoration: InputDecoration(
                     labelText: label,
+                    labelStyle: const TextStyle(color: Color(0xFF4A5A54)),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -797,7 +805,10 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                   items: options
                       .map(
                         (String v) =>
-                            DropdownMenuItem<String>(value: v, child: Text(v)),
+                            DropdownMenuItem<String>(
+                              value: v,
+                              child: Text(v, style: const TextStyle(color: Color(0xFF1A3A2E))),
+                            ),
                       )
                       .toList(),
                   onChanged: onChanged,
@@ -817,7 +828,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                     ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(10),
-                      color: Colors.grey.withOpacity(0.05),
+                      color: PBMCTheme.caretakerCardSoft,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -826,7 +837,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           label,
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
+                            color: Color(0xFF4A5A54),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -835,6 +846,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
+                            color: Color(0xFF1A3A2E),
                           ),
                         ),
                       ],
@@ -858,20 +870,20 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: PBMCTheme.caretakerAccent.withOpacity(0.3),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 20, color: Theme.of(context).primaryColor),
+          child: Icon(icon, size: 20, color: PBMCTheme.caretakerPrimary),
         ),
         const SizedBox(width: 16),
         Expanded(
           child: isEditing
               ? SwitchListTile(
-                  title: Text(label, style: const TextStyle(fontSize: 16)),
+                  title: Text(label, style: const TextStyle(fontSize: 16, color: Color(0xFF1A3A2E))),
                   value: value,
                   onChanged: onChanged,
                   contentPadding: EdgeInsets.zero,
-                  activeColor: Theme.of(context).primaryColor,
+                  activeColor: PBMCTheme.caretakerPrimary,
                 )
               : Container(
                   padding: const EdgeInsets.symmetric(
@@ -892,7 +904,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                             label,
                             style: const TextStyle(
                               fontSize: 12,
-                              color: Colors.grey,
+                              color: Color(0xFF4A5A54),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -901,6 +913,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
+                              color: Color(0xFF1A3A2E),
                             ),
                           ),
                         ],
@@ -908,7 +921,7 @@ class _CaretakerProfileScreenState extends State<CaretakerProfileScreen> {
                       Switch(
                         value: value,
                         onChanged: null,
-                        activeColor: Theme.of(context).primaryColor,
+                        activeColor: PBMCTheme.caretakerPrimary,
                       ),
                     ],
                   ),

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/services/feedback_service.dart';
 import 'package:pbmc/services/caretaker_booking_repository.dart';
 import 'caretaker_feedback_form.dart';
@@ -16,12 +17,13 @@ class CaretakerRequestsScreen extends StatefulWidget {
 
 class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
     with SingleTickerProviderStateMixin {
-  final Color primaryColor = const Color(0xFF6F5792);
-  final Color backgroundColor = const Color(0xFF452B53);
-  final Color accentColor = const Color(0xFFA67DC8);
-  final Color cardColor = Colors.white;
-  final Color textColor = Colors.white;
-  final Color headerColor = const Color(0xFF6F5792);
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
+  final Color headerColor = PBMCTheme.caretakerPrimary;
 
   final CaretakerBookingRepository _repository = CaretakerBookingRepository();
 
@@ -59,7 +61,7 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
         title: Text(
           'Job Requests',
           style: TextStyle(
-            color: textColor,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 18 * scaleFactor,
           ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class JobLocationScreen extends StatelessWidget {
-  final Color primaryColor = Color(0xFF6F5792);
-  final Color backgroundColor = Color(0xFF452B53);
-  final Color accentColor = Color(0xFFA67DC8);
-  final Color cardColor = Colors.white;
-  final Color textColor = Colors.white;
-  final Color headerColor = Color(0xFF6F5792);
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
+  final Color headerColor = PBMCTheme.caretakerPrimary;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +20,7 @@ class JobLocationScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           'Job Location Detail',
-          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         backgroundColor: headerColor,
@@ -158,7 +160,7 @@ class JobLocationScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: screenWidth * 0.045,
                           fontWeight: FontWeight.w500,
-                          color: textColor,
+                          color: Colors.white,
                         ),
                       ),
                     ),
@@ -186,7 +188,7 @@ class JobLocationScreen extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: textColor,
+              color: Colors.white,
               fontWeight: FontWeight.w500,
             ),
           ),

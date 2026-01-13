@@ -129,12 +129,21 @@ class _NutritionistNotificationScreenState extends State<NutritionistNotificatio
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Notifications', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.primaryColor,
+        backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Notifications',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
         actions: [
           if (_items.isNotEmpty)
             TextButton(

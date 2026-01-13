@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'caretaker_audio_call_screen.dart';
 
 class CaretakerChatScreen extends StatefulWidget {
@@ -66,22 +67,24 @@ class _CaretakerChatScreenState extends State<CaretakerChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: PBMCTheme.caretakerLight,
       appBar: AppBar(
         title: Text(
           _motherName,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: PBMCTheme.caretakerTextPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: const Color(0xFF6F5792),
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: PBMCTheme.caretakerCardLight,
+        iconTheme: IconThemeData(color: PBMCTheme.caretakerPrimary),
+        elevation: 0,
         actions: [
           // Audio call button
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.call,
-              color: Colors.white,
+              color: PBMCTheme.caretakerPrimary,
             ),
             tooltip: 'Audio Call',
             onPressed: () {

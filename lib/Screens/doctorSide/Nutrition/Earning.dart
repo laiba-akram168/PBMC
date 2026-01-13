@@ -154,13 +154,22 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
     );
 
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text("Earnings Summary", style: TextStyle(color: Colors.white)),
-        centerTitle: true,
-        backgroundColor: PBMCTheme.primaryColor,
-        iconTheme: const IconThemeData(color: Colors.white),
+        backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Earnings Summary',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+        centerTitle: true,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
       ),
         body: PBMCTheme.buildBackground(
           child: _isLoading

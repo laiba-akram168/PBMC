@@ -78,7 +78,8 @@ interface CaretakerVerification {
   initialAmount: string
   location: string
   userType: string
-  status: 'pending' | 'approved' | 'rejected'
+  isApproved: boolean
+  approvalStatus: 'pending' | 'approved' | 'rejected'
   createdAt: Timestamp
   approvedAt?: Timestamp
   rejectionReason?: string
@@ -105,13 +106,25 @@ export default function CaretakerVerificationTable() {
 
     if (activeTab === 'all') {
       q = query(
-        collection(db, 'caretaker_verification_pending'),
+        collection(db, 'caretaker_registration'),
+        orderBy('createdAt', 'desc')
+      )
+    } else if (activeTab === 'pending') {
+      q = query(
+        collection(db, 'caretaker_registration'),
+        where('isApproved', '==', false),
+        orderBy('createdAt', 'desc')
+      )
+    } else if (activeTab === 'approved') {
+      q = query(
+        collection(db, 'caretaker_registration'),
+        where('isApproved', '==', true),
         orderBy('createdAt', 'desc')
       )
     } else {
       q = query(
-        collection(db, 'caretaker_verification_pending'),
-        where('status', '==', activeTab),
+        collection(db, 'caretaker_registration'),
+        where('approvalStatus', '==', activeTab),
         orderBy('createdAt', 'desc')
       )
     }
@@ -128,7 +141,7 @@ export default function CaretakerVerificationTable() {
         })) as CaretakerVerification[]
         
         caretakersData.forEach((c) => {
-          console.log(`  - ${c.firstName} ${c.lastName} (${c.status})`)
+          console.log(`  - ${c.firstName} ${c.lastName} (${c.approvalStatus})`)
           if (c.verificationDocUrl) {
             console.log(`    📄 Document: ${c.verificationDocUrl.substring(0, 50)}...`)
           } else {
@@ -158,46 +171,13 @@ export default function CaretakerVerificationTable() {
 
     setProcessing(true)
     try {
-      // Get Firebase auth instance
-      const auth = getAuth()
-
-      // Create user in Firebase Auth
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        selectedCaretaker.email,
-        selectedCaretaker.password
-      )
-
-      const uid = userCredential.user.uid
-
-      // Save to caretaker_registration collection
-      const batch = writeBatch(db)
-
-      batch.set(doc(db, 'caretaker_registration', uid), {
-        uid: uid,
-        firstName: selectedCaretaker.firstName,
-        lastName: selectedCaretaker.lastName,
-        email: selectedCaretaker.email,
-        experience: selectedCaretaker.experience,
-        verificationDocUrl: selectedCaretaker.verificationDocUrl,
-        availability: selectedCaretaker.availability,
-        initial_amount: selectedCaretaker.initialAmount,
-        location: selectedCaretaker.location,
-        userType: 'caretaker',
-        createdAt: Timestamp.now(),
-        verified: true,
-        approvedAt: Timestamp.now(),
-        rating: 0.0,
-        ratingCount: 0,
-      })
-
-      // Update pending document
-      batch.update(doc(db, 'caretaker_verification_pending', selectedCaretaker.id), {
-        status: 'approved',
+      // Update the caretaker_registration document to mark as approved
+      const docRef = doc(db, 'caretaker_registration', selectedCaretaker.id)
+      await updateDoc(docRef, {
+        isApproved: true,
+        approvalStatus: 'approved',
         approvedAt: Timestamp.now(),
       })
-
-      await batch.commit()
 
       // Send approval email
       try {
@@ -247,9 +227,9 @@ export default function CaretakerVerificationTable() {
 
     setProcessing(true)
     try {
-      const docRef = doc(db, 'caretaker_verification_pending', selectedCaretaker.id)
+      const docRef = doc(db, 'caretaker_registration', selectedCaretaker.id)
       await updateDoc(docRef, {
-        status: 'rejected',
+        approvalStatus: 'rejected',
         rejectionReason: rejectionReason.trim(),
         rejectedAt: Timestamp.now(),
       })
@@ -379,13 +359,13 @@ export default function CaretakerVerificationTable() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="pending">
-            Pending ({caretakers.filter(c => c.status === 'pending').length})
+            Pending ({caretakers.filter(c => c.approvalStatus === 'pending').length})
           </TabsTrigger>
           <TabsTrigger value="approved">
-            Approved ({caretakers.filter(c => c.status === 'approved').length})
+            Approved ({caretakers.filter(c => c.approvalStatus === 'approved').length})
           </TabsTrigger>
           <TabsTrigger value="rejected">
-            Rejected ({caretakers.filter(c => c.status === 'rejected').length})
+            Rejected ({caretakers.filter(c => c.approvalStatus === 'rejected').length})
           </TabsTrigger>
           <TabsTrigger value="all">All</TabsTrigger>
         </TabsList>
@@ -422,10 +402,10 @@ export default function CaretakerVerificationTable() {
                       <TableCell>{caretaker.location}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          {getStatusIcon(caretaker.status)}
-                          <Badge className={getStatusColor(caretaker.status)}>
-                            {caretaker.status.charAt(0).toUpperCase() +
-                              caretaker.status.slice(1)}
+                          {getStatusIcon(caretaker.approvalStatus)}
+                          <Badge className={getStatusColor(caretaker.approvalStatus)}>
+                            {caretaker.approvalStatus.charAt(0).toUpperCase() +
+                              caretaker.approvalStatus.slice(1)}
                           </Badge>
                         </div>
                       </TableCell>
@@ -444,7 +424,7 @@ export default function CaretakerVerificationTable() {
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
-                        {caretaker.status === 'pending' && (
+                        {caretaker.approvalStatus === 'pending' && (
                           <>
                             <Button
                               variant="ghost"
@@ -597,10 +577,10 @@ export default function CaretakerVerificationTable() {
                   <div>
                     <Label className="text-muted-foreground">Current Status</Label>
                     <div className="flex items-center gap-2 mt-1">
-                      {getStatusIcon(selectedCaretaker.status)}
-                      <Badge className={getStatusColor(selectedCaretaker.status)}>
-                        {selectedCaretaker.status.charAt(0).toUpperCase() +
-                          selectedCaretaker.status.slice(1)}
+                      {getStatusIcon(selectedCaretaker.approvalStatus)}
+                      <Badge className={getStatusColor(selectedCaretaker.approvalStatus)}>
+                        {selectedCaretaker.approvalStatus.charAt(0).toUpperCase() +
+                          selectedCaretaker.approvalStatus.slice(1)}
                       </Badge>
                     </div>
                   </div>
@@ -628,17 +608,95 @@ export default function CaretakerVerificationTable() {
 
       {/* Image Viewer Dialog */}
       <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle>Verification Document</DialogTitle>
+            <DialogTitle className="flex items-center justify-between">
+              <span>ID Proof Verification</span>
+              {selectedCaretaker?.verificationDocUrl && (
+                <a
+                  href={selectedCaretaker.verificationDocUrl}
+                  download
+                  className="ml-4 inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-700 h-9 px-4 py-2"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mr-2"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Download
+                </a>
+              )}
+            </DialogTitle>
           </DialogHeader>
-          {selectedCaretaker?.verificationDocUrl && (
-            <img
-              src={selectedCaretaker.verificationDocUrl}
-              alt="Verification Document"
-              className="w-full h-auto rounded-lg"
-            />
-          )}
+
+          <div className="space-y-4">
+            {/* Document Preview */}
+            <div className="bg-gray-50 rounded-lg p-4 overflow-auto max-h-96">
+              {selectedCaretaker?.verificationDocUrl && (
+                <img
+                  src={selectedCaretaker.verificationDocUrl}
+                  alt="Verification Document"
+                  className="w-full h-auto rounded-lg border border-gray-200"
+                />
+              )}
+            </div>
+
+            {/* Document Information */}
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Document Type</p>
+                <p className="font-semibold">ID Proof</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Caretaker Name</p>
+                <p className="font-semibold">
+                  {selectedCaretaker?.firstName} {selectedCaretaker?.lastName}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Email</p>
+                <p className="font-semibold text-sm">{selectedCaretaker?.email}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground mb-1">Phone</p>
+                <p className="font-semibold text-sm">{selectedCaretaker?.phoneNumber}</p>
+              </div>
+            </div>
+
+            {/* Approval Actions */}
+            <div className="flex gap-2 pt-4 border-t">
+              <Button
+                onClick={() => {
+                  setImageDialogOpen(false);
+                  setApproveDialogOpen(true);
+                }}
+                className="flex-1 bg-green-600 hover:bg-green-700"
+              >
+                ✓ Approve
+              </Button>
+              <Button
+                onClick={() => {
+                  setImageDialogOpen(false);
+                  setRejectDialogOpen(true);
+                }}
+                variant="destructive"
+                className="flex-1"
+              >
+                ✕ Reject
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 

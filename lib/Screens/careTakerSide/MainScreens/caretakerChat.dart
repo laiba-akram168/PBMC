@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class ChatScreen extends StatelessWidget {
   final List<Map<String, dynamic>> messages = [
@@ -29,10 +30,10 @@ class ChatScreen extends StatelessWidget {
     },
   ];
 
-  final Color backgroundColor = Color(0xFF452B53); // Dark purple
-  final Color headerColor = Color(0xFF6F5792); // Header & caretaker bubble
-  final Color senderColor = Color(0xFF6F5792);
-  final Color receiverColor = Colors.white;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color headerColor = PBMCTheme.caretakerPrimary;
+  final Color senderColor = PBMCTheme.caretakerPrimary;
+  final Color receiverColor = PBMCTheme.caretakerCardLight;
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class ProfileAvailabilityScreen extends StatefulWidget {
   @override
@@ -7,10 +8,12 @@ class ProfileAvailabilityScreen extends StatefulWidget {
 }
 
 class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
-  final Color backgroundColor = Color(0xFF452B53);
-  final Color headerColor = Color(0xFF6F5792);
-  final Color inputColor = Color(0xFF6F5792);
-  final Color textColor = Colors.white;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color headerColor = PBMCTheme.caretakerPrimary;
+  final Color inputColor = PBMCTheme.caretakerPrimary;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
 
   final List<String> days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   final Set<String> selectedDays = {};
@@ -22,7 +25,7 @@ class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
       appBar: AppBar(
         title: Text(
            'Profile & Availability',
-          style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         backgroundColor: headerColor,
@@ -69,14 +72,14 @@ class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
                       padding:
                           EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.white),
+                        border: Border.all(color: textColor),
                         borderRadius: BorderRadius.circular(30),
-                        color: isSelected ? Colors.white24 : Colors.transparent,
+                        color: isSelected ? PBMCTheme.caretakerPrimary.withOpacity(0.2) : Colors.transparent,
                       ),
                       child: Text(
                         day,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textColor,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -111,7 +114,7 @@ class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
                     ),
                   ),
                   child: Text('Update Profile',
-                      style: TextStyle(color: textColor, fontSize: 16)),
+                      style: TextStyle(color: Colors.white, fontSize: 16)),
                 ),
               ),
             ],
@@ -126,20 +129,28 @@ class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label,
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
         SizedBox(height: 6),
         TextField(
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: Colors.white70),
             filled: true,
-            fillColor: inputColor,
+            fillColor: Colors.white,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide.none,
+              borderSide: BorderSide(color: PBMCTheme.caretakerSecondary),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: PBMCTheme.caretakerSecondary),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: PBMCTheme.caretakerPrimary, width: 2),
             ),
           ),
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Colors.black87),
         ),
       ]),
     );
@@ -151,8 +162,9 @@ class _ProfileAvailabilityScreenState extends State<ProfileAvailabilityScreen> {
       padding: EdgeInsets.symmetric(horizontal: 12),
       height: 50,
       decoration: BoxDecoration(
-        color: inputColor,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: PBMCTheme.caretakerSecondary),
       ),
       alignment: Alignment.centerLeft,
       child: Text(

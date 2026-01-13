@@ -380,15 +380,22 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: const Text(
           'Upload Recovery Plan',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         centerTitle: true,
-        elevation: 0,
-        backgroundColor: PBMCTheme.primaryColor,
-        iconTheme: const IconThemeData(color: Colors.white),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
       ),
       body: PBMCTheme.buildBackground(
         child: SingleChildScrollView(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'caretaker_chat_screen.dart';
 
 class CaretakerChatListScreen extends StatelessWidget {
@@ -11,10 +12,12 @@ class CaretakerChatListScreen extends StatelessWidget {
   final caretakerUid = FirebaseAuth.instance.currentUser!.uid;
   print('Caretaker UID: ' + caretakerUid); // Debug print
     return Scaffold(
+      backgroundColor: PBMCTheme.caretakerLight,
       appBar: AppBar(
-        title: const Text('Chats', style: TextStyle(color: Colors.white)),
-        backgroundColor: const Color(0xFF6F5792),
-        iconTheme: const IconThemeData(color: Colors.white),
+        title: Text('Chats', style: TextStyle(color: PBMCTheme.caretakerTextPrimary)),
+        backgroundColor: PBMCTheme.caretakerCardLight,
+        iconTheme: IconThemeData(color: PBMCTheme.caretakerPrimary),
+        elevation: 0,
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance

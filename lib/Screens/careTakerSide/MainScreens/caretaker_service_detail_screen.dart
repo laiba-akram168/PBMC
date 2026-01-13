@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class CaretakerServiceDetailScreen extends StatefulWidget {
   final String serviceId;
@@ -20,10 +21,10 @@ class CaretakerServiceDetailScreen extends StatefulWidget {
 
 class _CaretakerServiceDetailScreenState
     extends State<CaretakerServiceDetailScreen> {
-  final Color primaryColor = const Color(0xFF6F5792);
-  final Color accentColor = const Color(0xFFA67DC8);
-  final Color backgroundColor = const Color(0xFF452B53);
-  final Color cardColor = Colors.white;
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color cardColor = PBMCTheme.caretakerCardLight;
 
   late TextEditingController _serviceNameController;
   late TextEditingController _pricePerDayController;
@@ -323,8 +324,8 @@ class _CaretakerServiceDetailScreenState
         ],
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFA67DC8)),
+          ? Center(
+              child: CircularProgressIndicator(color: PBMCTheme.caretakerAccent),
             )
           : SingleChildScrollView(
               padding: EdgeInsets.all(16.w),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class EarningsSummaryScreen extends StatelessWidget {
   final List<Map<String, String>> earnings = [
@@ -7,12 +8,13 @@ class EarningsSummaryScreen extends StatelessWidget {
     {'range': 'Apr 8 – 14', 'amount': 'Rs. 14,000'},
   ];
 
-  final Color primaryColor = const Color(0xFF6F5792);
-  final Color backgroundColor = const Color(0xFF452B53);
-  final Color accentColor = const Color(0xFFA67DC8);
-  final Color cardColor = Colors.white;
-  final Color textColor = Colors.white;
-  final Color headerColor = const Color(0xFF6F5792);
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
+  final Color headerColor = PBMCTheme.caretakerPrimary;
 
   @override
   Widget build(BuildContext context) {
@@ -23,11 +25,11 @@ class EarningsSummaryScreen extends StatelessWidget {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: true,
-        iconTheme: IconThemeData(color: textColor),
+        iconTheme: IconThemeData(color: Colors.white),
         title: Text(
           "Earnings Summary",
           style: TextStyle(
-            color: textColor,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -64,7 +66,7 @@ class EarningsSummaryScreen extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: backgroundColor,
+                        color: primaryColor,
                       ),
                     ),
                   ],
@@ -104,7 +106,7 @@ class EarningsSummaryScreen extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: backgroundColor,
+                            color: primaryColor,
                           ),
                         ),
                       ],
@@ -136,7 +138,7 @@ class EarningsSummaryScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
-                      color: textColor,
+                      color: Colors.white,
                     ),
                   ),
                 ),

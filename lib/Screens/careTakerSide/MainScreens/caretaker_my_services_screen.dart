@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 import 'caretakerCalender.dart';
 import 'caretaker_service_detail_screen.dart';
 
@@ -12,9 +13,9 @@ class CaretakerMyServicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    final primaryColor = const Color(0xFF6F5792);
-    final accentColor = const Color(0xFFA67DC8);
-    final backgroundColor = const Color(0xFF452B53);
+    final primaryColor = PBMCTheme.caretakerPrimary;
+    final accentColor = PBMCTheme.caretakerAccent;
+    final backgroundColor = PBMCTheme.caretakerLight;
 
     if (uid == null) {
       return Scaffold(
@@ -109,9 +110,9 @@ class CaretakerMyServicesScreen extends StatelessWidget {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return SizedBox(
                     height: MediaQuery.of(context).size.height * 0.6,
-                    child: const Center(
+                    child: Center(
                       child: CircularProgressIndicator(
-                        color: Color(0xFFA67DC8),
+                        color: PBMCTheme.caretakerAccent,
                       ),
                     ),
                   );
@@ -380,11 +381,11 @@ class CaretakerMyServicesScreen extends StatelessWidget {
     required VoidCallback onEdit,
   }) {
     final colors = [
-      [const Color(0xFF6F5792), const Color(0xFFA67DC8)],
-      [const Color(0xFF4BA869), const Color(0xFF6BCB8A)],
-      [const Color(0xFFE67E22), const Color(0xFFF39C12)],
-      [const Color(0xFF3498DB), const Color(0xFF5DADE2)],
-      [const Color(0xFF9B59B6), const Color(0xFFBB8FCE)],
+      [PBMCTheme.caretakerPrimary, PBMCTheme.caretakerAccent],
+      [PBMCTheme.caretakerSecondary, PBMCTheme.caretakerPrimary],
+      [const Color(0xFF5B9E83), const Color(0xFF8DC4AC)],
+      [const Color(0xFF4A9B82), const Color(0xFF9CD4C3)],
+      [PBMCTheme.caretakerAccent, PBMCTheme.caretakerLight],
     ];
     final colorPair = colors[index % colors.length];
 

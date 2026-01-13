@@ -218,6 +218,13 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       _showErrorSnackbar('Please agree to privacy policy');
       return;
     }
+
+    // Validate ID proof document is uploaded
+    if (_idProofImageBytes == null || _idProofImageName == null) {
+      _showErrorSnackbar('Please upload your ID proof document.');
+      return;
+    }
+
     final email = _emailController.text.trim();
     final first = _firstNameController.text.trim();
     final last = _lastNameController.text.trim();
@@ -282,6 +289,23 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         }
       }
 
+      // Upload ID proof document to Cloudinary
+      print('📤 Uploading ID proof document to Cloudinary...');
+      final verificationDocUrl = await _uploadImageToCloudinary(
+        _idProofImageBytes!,
+        _idProofImageName!,
+      );
+
+      if (verificationDocUrl == null || verificationDocUrl.isEmpty) {
+        _showErrorSnackbar(
+          'Failed to upload ID proof document. Please try again.',
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      print('✅ Document uploaded successfully: $verificationDocUrl');
+
       // Create Firebase Auth user
       final userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
@@ -297,8 +321,11 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
         'availability': {'from': availableFrom, 'to': availableTo},
         'availabilityType': _availabilityType.name,
         'location': location,
+        'verificationDocUrl': verificationDocUrl,
         'userType': 'caretaker',
         'userId': userCredential.user!.uid,
+        'isApproved': false,
+        'approvalStatus': 'pending',
         'createdAt': FieldValue.serverTimestamp(),
       };
 
@@ -307,6 +334,8 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       print('   lastName: $last');
       print('   email: $email');
       print('   userId: ${userCredential.user!.uid}');
+      print('   verificationDocUrl: $verificationDocUrl');
+      print('   isApproved: false (pending admin approval)');
 
       await _firestore
           .collection('caretaker_registration')
@@ -316,7 +345,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
       print('✅ Caretaker registered successfully to Firestore');
 
       // Show success message
-      _showSuccessSnackbar('Registration successful! You can now log in.');
+      _showSuccessSnackbar('Registration submitted! Awaiting admin approval.');
 
       if (!mounted) return;
       // Navigate back to login screen
@@ -749,7 +778,10 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
               child: DropdownButton<AvailabilityType>(
                 value: _availabilityType,
                 isExpanded: true,
-                icon: const Icon(Icons.arrow_drop_down, color: PBMCTheme.caretakerPrimary),
+                icon: const Icon(
+                  Icons.arrow_drop_down,
+                  color: PBMCTheme.caretakerPrimary,
+                ),
                 style: GoogleFonts.poppins(
                   color: const Color(0xFF0E0E0E),
                   fontSize: 14,

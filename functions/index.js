@@ -7,6 +7,9 @@ const twilio = require('twilio');
 // Import marketplace functions
 const marketplaceOrders = require('./marketplace-orders');
 
+// Import caretaker approval functions
+const caretakerApproval = require('./caretaker-approval');
+
 
 try {
   admin.app();
@@ -1262,5 +1265,9 @@ exports.onCaretakerVerificationPendingDeleted = functions.firestore
 exports.onOrderCreated = marketplaceOrders.onOrderCreated;
 exports.onOrderStatusChanged = marketplaceOrders.onOrderStatusChanged;
 exports.updateOrderStatus = marketplaceOrders.updateOrderStatus;
+
+// Export caretaker approval functions
+exports.onCaretakerApproved = caretakerApproval.onCaretakerApproved;
+exports.onCaretakerRejected = caretakerApproval.onCaretakerRejected;
 exports.dailyOrderSummary = marketplaceOrders.dailyOrderSummary;
 exports.getOrderStatistics = marketplaceOrders.getOrderStatistics;

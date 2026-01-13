@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:pbmc/Screens/doctorSide/Nutrition/Authentications/login.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:uuid/uuid.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -16,17 +17,18 @@ class NutritionistProfileScreen extends StatefulWidget {
   const NutritionistProfileScreen({super.key});
 
   @override
-  State<NutritionistProfileScreen> createState() => _NutritionistProfileScreenState();
+  State<NutritionistProfileScreen> createState() =>
+      _NutritionistProfileScreenState();
 }
 
-class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> with SingleTickerProviderStateMixin {
+class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   bool _isEditing = false;
   bool _isLoading = true;
   bool _isImageUploading = false;
   bool _isImageHovered = false;
   late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -48,9 +50,6 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
-    );
-    _fadeAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
     _loadDoctorData();
   }
@@ -87,8 +86,10 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
         _emailController.text = data?['email'] ?? '';
       }
 
-      final profileSnap = await _firestore.collection('doctor-profiles').doc(
-          doctorId).get();
+      final profileSnap = await _firestore
+          .collection('doctor-profiles')
+          .doc(doctorId)
+          .get();
       if (profileSnap.exists) {
         final data = profileSnap.data();
         _educationController.text = data?['education'] ?? '';
@@ -100,14 +101,15 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading data: $e'),
-            backgroundColor: PBMCTheme.errorColor,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ));
+        SnackBar(
+          content: Text('Error loading data: $e'),
+          backgroundColor: PBMCTheme.errorColor,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
     } finally {
       setState(() => _isLoading = false);
     }
@@ -152,7 +154,6 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     }
   }
 
-
   Future<void> _uploadImage() async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: ImageSource.gallery);
@@ -163,12 +164,16 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
     final fileName = '${const Uuid().v4()}.jpg';
 
     try {
-      final uri = Uri.parse('https://api.cloudinary.com/v1_1/dnxnnhrag/image/upload');
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/dnxnnhrag/image/upload',
+      );
 
       final request = http.MultipartRequest('POST', uri)
         ..fields['upload_preset'] = 'pbmc_unsigned'
         ..fields['folder'] = 'doctor-profile'
-        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+        ..files.add(
+          http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+        );
 
       final response = await request.send();
 
@@ -184,10 +189,12 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
           const SnackBar(
             content: Text('Profile image updated'),
             backgroundColor: PBMCTheme.successColor,
-          )
+          ),
         );
       } else {
-        throw Exception('Cloudinary upload failed with status ${response.statusCode}');
+        throw Exception(
+          'Cloudinary upload failed with status ${response.statusCode}',
+        );
       }
     } catch (e) {
       setState(() => _isImageUploading = false);
@@ -273,7 +280,9 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
                           onPressed: () => Navigator.of(context).pop(),
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 25, vertical: 12),
+                              horizontal: 25,
+                              vertical: 12,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                               side: BorderSide(color: PBMCTheme.secondaryColor),
@@ -292,23 +301,27 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
                             Navigator.of(context).pop();
                             await _auth.signOut();
                             if (mounted) {
-
+                              Navigator.of(context).pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                  builder: (_) => const DSignInScreen(),
+                                ),
+                                (route) => false,
+                              );
                             }
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: PBMCTheme.errorColor,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 25, vertical: 12),
+                              horizontal: 25,
+                              vertical: 12,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                           child: const Text(
                             'Logout',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.white,
-                            ),
+                            style: TextStyle(fontSize: 16, color: Colors.white),
                           ),
                         ),
                       ],
@@ -332,11 +345,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           transform: Matrix4.identity()
-            ..translate(
-              0.0,
-              _isImageHovered ? -10.0 : 0.0,
-              0.0,
-            ),
+            ..translate(0.0, _isImageHovered ? -10.0 : 0.0, 0.0),
           curve: Curves.easeInOut,
           child: Stack(
             alignment: Alignment.bottomRight,
@@ -349,10 +358,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      PBMCTheme.primaryColor,
-                      PBMCTheme.secondaryColor,
-                    ],
+                    colors: [PBMCTheme.primaryColor, PBMCTheme.secondaryColor],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -365,32 +371,33 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
                 child: ClipOval(
                   child: _isImageUploading
                       ? Center(
-                    child: CircularProgressIndicator(
-                      color: PBMCTheme.accentColor,
-                    ),
-                  )
+                          child: CircularProgressIndicator(
+                            color: PBMCTheme.accentColor,
+                          ),
+                        )
                       : _imageUrl != null
                       ? Image.network(
-                    _imageUrl!,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Center(
-                        child: CircularProgressIndicator(
-                          value: loadingProgress.expectedTotalBytes != null
-                              ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
-                              : null,
+                          _imageUrl!,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Center(
+                              child: CircularProgressIndicator(
+                                value:
+                                    loadingProgress.expectedTotalBytes != null
+                                    ? loadingProgress.cumulativeBytesLoaded /
+                                          loadingProgress.expectedTotalBytes!
+                                    : null,
+                                color: PBMCTheme.accentColor,
+                              ),
+                            );
+                          },
+                        )
+                      : Icon(
+                          Iconsax.profile_circle,
+                          size: 60,
                           color: PBMCTheme.accentColor,
                         ),
-                      );
-                    },
-                  )
-                      : Icon(
-                    Iconsax.profile_circle,
-                    size: 60,
-                    color: PBMCTheme.accentColor,
-                  ),
                 ),
               ).animate().scale(duration: 600.ms).then().shake(),
               if (_isEditing)
@@ -436,10 +443,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
         controller: controller,
         readOnly: !_isEditing,
         maxLines: maxLines,
-        style: TextStyle(
-          fontSize: 16,
-          color: PBMCTheme.textPrimary,
-        ),
+        style: TextStyle(fontSize: 16, color: PBMCTheme.textPrimary),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(
@@ -466,30 +470,23 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: PBMCTheme.secondaryColor,
-              width: 1.5,
-            ),
+            borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 1.5),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           suffixIcon: _isEditing
-              ? Icon(
-            Iconsax.edit_2,
-            size: 20,
-            color: PBMCTheme.textSecondary,
-          )
+              ? Icon(Iconsax.edit_2, size: 20, color: PBMCTheme.textSecondary)
               : null,
         ),
         validator: isRequired
             ? (value) {
-          if (value == null || value.isEmpty) {
-            return 'Please enter $label';
-          }
-          return null;
-        }
+                if (value == null || value.isEmpty) {
+                  return 'Please enter $label';
+                }
+                return null;
+              }
             : null,
       ).animate().fade(duration: 300.ms).slideY(begin: 0.1),
     );
@@ -529,9 +526,9 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
           child: OutlinedButton(
             onPressed: _isEditing
                 ? () {
-              _toggleEdit();
-              _loadDoctorData();
-            }
+                    _toggleEdit();
+                    _loadDoctorData();
+                  }
                 : _confirmLogout,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),
@@ -570,139 +567,138 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen> w
         child: _isEditing
             ? const SizedBox()
             : ElevatedButton(
-          key: const ValueKey('edit_button'),
-          onPressed: _toggleEdit,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: PBMCTheme.primaryColor,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            elevation: 3,
-            shadowColor: Colors.black.withOpacity(0.2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Iconsax.edit, size: 18),
-              const SizedBox(width: 8),
-              Text(
-                'Update Profile',
-                style: TextStyle(
-                  color: PBMCTheme.accentColor,
-                  fontWeight: FontWeight.w600,
+                key: const ValueKey('edit_button'),
+                onPressed: _toggleEdit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: PBMCTheme.primaryColor,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  elevation: 3,
+                  shadowColor: Colors.black.withOpacity(0.2),
                 ),
-              ),
-            ],
-          ),
-        ).animate().slideX(begin: 0.5).fadeIn(),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Iconsax.edit, size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Update Profile',
+                      style: TextStyle(
+                        color: PBMCTheme.accentColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ).animate().slideX(begin: 0.5).fadeIn(),
       ),
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        body: PBMCTheme.buildBackground(
-          child: _isLoading
-          ? Center(
-        child: CircularProgressIndicator(
-          color: PBMCTheme.primaryColor,
-        ),
-      ).animate().fadeIn()
-          : Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
+      backgroundColor: PBMCTheme.scaffoldBackground,
+      body: PBMCTheme.buildBackground(
+        child: _isLoading
+            ? Center(
+                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+              ).animate().fadeIn()
+            : Stack(
                 children: [
-                  const SizedBox(height: 20),
-                  Center(
-                    child: _buildProfileHeader(),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    _nameController.text,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: PBMCTheme.textPrimary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ).animate().fadeIn().slideY(),
-                  Text(
-                    _emailController.text,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: PBMCTheme.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ).animate().fadeIn().slideY(),
-                  const SizedBox(height: 30),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Professional Information',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.textPrimary,
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 20),
+                          Center(child: _buildProfileHeader()),
+                          const SizedBox(height: 20),
+                          Text(
+                            _nameController.text,
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: PBMCTheme.textPrimary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ).animate().fadeIn().slideY(),
+                          Text(
+                            _emailController.text,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: PBMCTheme.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ).animate().fadeIn().slideY(),
+                          const SizedBox(height: 30),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Professional Information',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: PBMCTheme.textPrimary,
+                              ),
+                            ),
+                          ).animate().fadeIn().slideX(begin: -0.1),
+                          Divider(
+                            height: 30,
+                            color: PBMCTheme.secondaryColor.withOpacity(0.3),
+                          ),
+                          _buildEditableField(
+                            controller: _educationController,
+                            label: 'Education',
+                            maxLines: 2,
+                          ),
+                          _buildEditableField(
+                            controller: _specializationController,
+                            label: 'Specialization',
+                          ),
+                          _buildEditableField(
+                            controller: _certificationsController,
+                            label: 'Certifications',
+                            maxLines: 2,
+                          ),
+                          _buildEditableField(
+                            controller: _feeController,
+                            label: 'Consultation Fee (PKR)',
+                          ),
+                          const SizedBox(height: 20),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'About Me',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: PBMCTheme.textPrimary,
+                              ),
+                            ),
+                          ).animate().fadeIn().slideX(begin: -0.1),
+                          const SizedBox(height: 10),
+                          _buildEditableField(
+                            controller: _bioController,
+                            label: 'Tell us about your experience and approach',
+                            maxLines: 4,
+                          ),
+                          _buildActionButtons(),
+                          const SizedBox(height: 30),
+                        ],
                       ),
                     ),
-                  ).animate().fadeIn().slideX(begin: -0.1),
-                  Divider(
-                    height: 30,
-                    color: PBMCTheme.secondaryColor.withOpacity(0.3),
                   ),
-                  _buildEditableField(
-                    controller: _educationController,
-                    label: 'Education',
-                    maxLines: 2,
-                  ),
-                  _buildEditableField(
-                    controller: _specializationController,
-                    label: 'Specialization',
-                  ),
-                  _buildEditableField(
-                    controller: _certificationsController,
-                    label: 'Certifications',
-                    maxLines: 2,
-                  ),
-                  _buildEditableField(
-                    controller: _feeController,
-                    label: 'Consultation Fee (PKR)',
-                  ),
-                  const SizedBox(height: 20),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'About Me',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: PBMCTheme.textPrimary,
-                      ),
-                    ),
-                  ).animate().fadeIn().slideX(begin: -0.1),
-                  const SizedBox(height: 10),
-                  _buildEditableField(
-                    controller: _bioController,
-                    label: 'Tell us about your experience and approach',
-                    maxLines: 4,
-                  ),
-                  _buildActionButtons(),
-                  const SizedBox(height: 30),
+                  _buildEditProfileButton(),
                 ],
               ),
-            ),
-          ),
-          _buildEditProfileButton(),
-        ],
       ),
-    )
     );
   }
 }

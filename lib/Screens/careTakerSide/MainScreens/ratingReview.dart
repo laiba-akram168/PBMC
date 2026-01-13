@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-
-
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class RatingsReviewsScreen extends StatelessWidget {
-  final Color backgroundColor = Color(0xFF452B53); // Main background
-  final Color headerColor = Color(0xFF6F5792);     // AppBar & Rating card
-  final Color cardColor = Colors.white;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color headerColor = PBMCTheme.caretakerPrimary;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
 
   @override
   Widget build(BuildContext context) {
@@ -39,20 +40,21 @@ class RatingsReviewsScreen extends StatelessWidget {
                   // Average Rating
                   Container(
                     decoration: BoxDecoration(
-                      color: cardColor.withOpacity(0.2),
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: PBMCTheme.caretakerSecondary),
                     ),
                     padding: EdgeInsets.all(16),
                     child: Row(
                       children: [
                         Text('⭐ 4.7 / 5.0',
                             style: TextStyle(
-                                color: Colors.white,
+                                color: PBMCTheme.caretakerTextPrimary,
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold)),
                         Spacer(),
                         Text('Based on 36 reviews',
-                            style: TextStyle(color: Colors.white54)),
+                            style: TextStyle(color: PBMCTheme.caretakerTextSecondary)),
                       ],
                     ),
                   ),
@@ -80,11 +82,11 @@ class RatingsReviewsScreen extends StatelessWidget {
                   Row(
                     children: [
                       Icon(Icons.radio_button_checked,
-                          size: 18, color: Colors.white70),
+                          size: 18, color: PBMCTheme.caretakerTextSecondary),
                       SizedBox(width: 8),
                       Text('Awaiting Ratings',
                           style: TextStyle(
-                              color: Colors.white70,
+                              color: PBMCTheme.caretakerTextPrimary,
                               fontSize: 16,
                               fontWeight: FontWeight.w500)),
                     ],

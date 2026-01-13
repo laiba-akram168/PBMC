@@ -34,10 +34,10 @@ export default function AnalyticsDashboard() {
   ]
 
   const serviceBreakdown = [
-    { name: "Consultations", value: 2840, color: "#3b82f6" },
-    { name: "Marketplace", value: 1250, color: "#8b5cf6" },
-    { name: "Caretaker Services", value: 1890, color: "#ec4899" },
-    { name: "Nutrition", value: 820, color: "#f59e0b" },
+    { name: "Consultations", value: 2840, color: "#7CB8A5" },
+    { name: "Marketplace", value: 1250, color: "#9DD4BE" },
+    { name: "Caretaker Services", value: 1890, color: "#A8D5C3" },
+    { name: "Nutrition", value: 820, color: "#6FA889" },
   ]
 
   const userDemographics = [
@@ -144,7 +144,7 @@ export default function AnalyticsDashboard() {
                   <Icon className="w-5 h-5 text-accent" />
                 </div>
                 <p className="text-2xl font-bold text-foreground">{kpi.value}</p>
-                <p className={`text-xs mt-2 ${kpi.status === "positive" ? "text-green-500" : "text-red-500"}`}>
+                <p className={`text-xs mt-2 ${kpi.status === "positive" ? "text-primary" : "text-destructive"}`}>
                   {kpi.change}
                 </p>
               </CardContent>
@@ -193,29 +193,29 @@ export default function AnalyticsDashboard() {
                   <AreaChart data={performanceData}>
                     <defs>
                       <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#7CB8A5" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#7CB8A5" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#9DD4BE" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#9DD4BE" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                    <XAxis dataKey="week" stroke="#666" />
-                    <YAxis stroke="#666" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#567266" />
+                    <XAxis dataKey="week" stroke="#BFDED0" />
+                    <YAxis stroke="#BFDED0" />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#1a1a1a",
-                        border: "1px solid #333",
+                        backgroundColor: "#3D5A4F",
+                        border: "1px solid #567266",
                         borderRadius: "8px",
                       }}
                     />
-                    <Area type="monotone" dataKey="users" stroke="#3b82f6" fillOpacity={1} fill="url(#colorUsers)" />
+                    <Area type="monotone" dataKey="users" stroke="#7CB8A5" fillOpacity={1} fill="url(#colorUsers)" />
                     <Area
                       type="monotone"
                       dataKey="revenue"
-                      stroke="#10b981"
+                      stroke="#9DD4BE"
                       fillOpacity={1}
                       fill="url(#colorRevenue)"
                     />
@@ -247,8 +247,8 @@ export default function AnalyticsDashboard() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#1a1a1a",
-                          border: "1px solid #333",
+                          backgroundColor: "#3D5A4F",
+                          border: "1px solid #567266",
                           borderRadius: "8px",
                         }}
                       />
@@ -265,11 +265,11 @@ export default function AnalyticsDashboard() {
                     <div key={index}>
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-sm text-foreground">{stage.stage}</span>
-                        <span className="text-sm font-semibold text-accent">{stage.count.toLocaleString()}</span>
+                        <span className="text-sm font-semibold" style={{ color: '#FFFFFF !important' }}>{stage.count.toLocaleString()}</span>
                       </div>
                       <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                         <div
-                          className="bg-gradient-to-r from-blue-500 to-purple-500 h-full rounded-full"
+                          className="bg-gradient-to-r from-primary to-secondary h-full rounded-full"
                           style={{ width: `${stage.percentage}%` }}
                         />
                       </div>
@@ -297,9 +297,9 @@ export default function AnalyticsDashboard() {
                   {topServices.map((service, index) => (
                     <tr key={index} className="border-b border-border hover:bg-muted/50 transition-colors">
                       <td className="px-6 py-3 text-sm text-foreground">{service.name}</td>
-                      <td className="px-6 py-3 text-sm text-blue-500 font-medium">{service.bookings}</td>
-                      <td className="px-6 py-3 text-sm text-yellow-500">★ {service.rating}</td>
-                      <td className="px-6 py-3 text-sm font-semibold text-green-500">{service.revenue}</td>
+                      <td className="px-6 py-3 text-sm font-medium" style={{ color: '#FFFFFF !important' }}>{service.bookings}</td>
+                      <td className="px-6 py-3 text-sm" style={{ color: '#FFFFFF !important' }}>★ {service.rating}</td>
+                      <td className="px-6 py-3 text-sm font-semibold" style={{ color: '#FFFFFF !important' }}>{service.revenue}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -322,8 +322,8 @@ export default function AnalyticsDashboard() {
                   {topProducts.map((product, index) => (
                     <tr key={index} className="border-b border-border hover:bg-muted/50 transition-colors">
                       <td className="px-6 py-3 text-sm text-foreground">{product.name}</td>
-                      <td className="px-6 py-3 text-sm text-blue-500 font-medium">{product.sales}</td>
-                      <td className="px-6 py-3 text-sm font-semibold text-green-500">{product.revenue}</td>
+                      <td className="px-6 py-3 text-sm font-medium" style={{ color: '#FFFFFF !important' }}>{product.sales}</td>
+                      <td className="px-6 py-3 text-sm font-semibold" style={{ color: '#FFFFFF !important' }}>{product.revenue}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -342,11 +342,11 @@ export default function AnalyticsDashboard() {
                     <div key={demo.segment}>
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-sm text-foreground">{demo.segment}</span>
-                        <span className="text-sm font-semibold text-accent">{demo.count.toLocaleString()}</span>
+                        <span className="text-sm font-semibold" style={{ color: '#FFFFFF !important' }}>{demo.count.toLocaleString()}</span>
                       </div>
                       <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
                         <div
-                          className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full"
+                          className="bg-gradient-to-r from-primary to-accent h-full rounded-full"
                           style={{ width: `${demo.percentage}%` }}
                         />
                       </div>
@@ -362,22 +362,22 @@ export default function AnalyticsDashboard() {
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={performanceData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                      <XAxis dataKey="week" stroke="#666" />
-                      <YAxis stroke="#666" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#567266" />
+                      <XAxis dataKey="week" stroke="#BFDED0" />
+                      <YAxis stroke="#BFDED0" />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "#1a1a1a",
-                          border: "1px solid #333",
+                          backgroundColor: "#3D5A4F",
+                          border: "1px solid #567266",
                           borderRadius: "8px",
                         }}
                       />
                       <Line
                         type="monotone"
                         dataKey="users"
-                        stroke="#8b5cf6"
+                        stroke="#7CB8A5"
                         strokeWidth={2}
-                        dot={{ fill: "#8b5cf6" }}
+                        dot={{ fill: "#7CB8A5" }}
                       />
                     </LineChart>
                   </ResponsiveContainer>

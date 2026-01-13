@@ -10,6 +10,7 @@ import 'caretakerCalender.dart';
 import 'caretaker_chat_list.dart';
 import 'caretakerRequest.dart';
 import 'caretaker_my_services_screen.dart';
+import '../caretaker_approval_status.dart';
 
 class CaretakerDashboard extends StatefulWidget {
   const CaretakerDashboard({Key? key}) : super(key: key);
@@ -27,8 +28,9 @@ class _CaretakerDashboardState extends State<CaretakerDashboard>
   final Color successColor = PBMCTheme.successColor; // Success green
   final Color warningColor = PBMCTheme.warningColor; // Warning amber
   final Color backgroundColor = PBMCTheme.caretakerSecondary;
-  final Color cardColor = PBMCTheme.caretakerCardLight;
-  final Color textColor = PBMCTheme.caretakerTextPrimary;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E); // Dark text for light background
+  final Color textSecondary = const Color(0xFF4A5A54); // Medium dark for labels
 
   final FeedbackService _feedbackService = FeedbackService();
   String _displayName = '';
@@ -140,7 +142,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard>
                                     Text(
                                       'Good ${_getGreeting()}!',
                                       style: TextStyle(
-                                        color: PBMCTheme.caretakerTextSecondary,
+                                        color: textSecondary,
                                         fontSize: 16.sp,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -151,7 +153,7 @@ class _CaretakerDashboardState extends State<CaretakerDashboard>
                                           ? _displayName
                                           : 'Caretaker',
                                       style: TextStyle(
-                                        color: PBMCTheme.caretakerTextPrimary,
+                                        color: textColor,
                                         fontSize: 24.sp,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -359,6 +361,17 @@ class _CaretakerDashboardState extends State<CaretakerDashboard>
               () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => CaretakerChatListScreen()),
+              ),
+            ),
+            _buildActionCard(
+              'Status',
+              Iconsax.verify,
+              PBMCTheme.caretakerPrimary,
+              () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const CaretakerApprovalStatusScreen(),
+                ),
               ),
             ),
           ],

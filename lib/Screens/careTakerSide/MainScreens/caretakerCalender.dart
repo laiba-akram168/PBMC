@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:pbmc/constants/pbmc_theme.dart';
 
 class CalendarScreen extends StatefulWidget {
   @override
@@ -8,11 +9,12 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  final Color primaryColor = Color(0xFF6F5792);
-  final Color backgroundColor = Color(0xFF452B53);
-  final Color accentColor = Color(0xFFA67DC8);
-  final Color cardColor = Colors.white;
-  final Color textColor = Colors.white;
+  final Color primaryColor = PBMCTheme.caretakerPrimary;
+  final Color backgroundColor = PBMCTheme.caretakerLight;
+  final Color accentColor = PBMCTheme.caretakerAccent;
+  final Color cardColor = PBMCTheme.caretakerCardSoft;
+  final Color textColor = const Color(0xFF1A3A2E);
+  final Color textSecondary = const Color(0xFF4A5A54);
 
   // Service selection state
   final Map<String, bool> _selected = {};
@@ -59,7 +61,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         title: Text(
           "Add Service",
           style: TextStyle(
-            color: textColor,
+            color: Colors.white,
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),

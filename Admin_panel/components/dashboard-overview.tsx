@@ -70,6 +70,27 @@ type PieLabelRenderProps = {
   };
 }
 
+// Custom pie chart label renderer with white text
+const CustomPieLabel = (props: PieLabelRenderProps) => {
+  const RADIAN = Math.PI / 180
+  const radius = props.outerRadius + 40
+  const x = props.cx + radius * Math.cos(-props.midAngle * RADIAN)
+  const y = props.cy + radius * Math.sin(-props.midAngle * RADIAN)
+
+  return (
+    <text
+      x={x}
+      y={y}
+      fill="#FFFFFF"
+      textAnchor={x > props.cx ? 'start' : 'end'}
+      dominantBaseline="central"
+      fontSize="14"
+    >
+      {`${props.payload.name}: ${props.payload.value}`}
+    </text>
+  )
+}
+
 export default function DashboardOverview() {
   const [totalUsers, setTotalUsers] = useState(0);
   const [activeUsers, setActiveUsers] = useState(0);
@@ -503,32 +524,25 @@ export default function DashboardOverview() {
     { label: "Pending Doctors", value: pendingDoctors, change: "Awaiting approval", status: "warning" }
   ]
 
-  const colors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981"]
+  const colors = ["#7CB8A5", "#9DD4BE", "#A8D5C3", "#6FA889", "#5A9B88"]
 
   return (
     <div className="space-y-8">
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
         {stats.map((stat, index) => {
-          const colors = [
-            'text-blue-500',   // Total Users
-            'text-green-500',  // Active
-            'text-purple-500', // Mothers
-            'text-orange-500', // Doctors
-            'text-yellow-500'  // Pending Doctors
-          ]
           return (
             <Card key={stat.label} className="bg-card border-border">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
+                <CardTitle className="text-sm font-medium" style={{ color: '#FFFFFF !important' }}>{stat.label}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex items-end justify-between">
                   <div>
-                    <p className={`text-4xl font-bold ${colors[index]}`}>
+                    <p className="text-4xl font-bold" style={{ color: '#FFFFFF !important' }}>
                       {stat.value}
                     </p>
-                    <p className="text-xs mt-1 text-muted-foreground">
+                    <p className="text-xs mt-1" style={{ color: '#FFFFFF !important' }}>
                       {stat.change}
                     </p>
                   </div>
@@ -544,39 +558,40 @@ export default function DashboardOverview() {
         {/* Revenue Chart */}
         <Card className="lg:col-span-2 bg-card border-border">
           <CardHeader>
-            <CardTitle>Revenue Trends</CardTitle>
-            <CardDescription>Last 6 months by service category</CardDescription>
+            <CardTitle style={{ color: '#FFFFFF !important' }}>Revenue Trends</CardTitle>
+            <CardDescription style={{ color: '#FFFFFF !important' }}>Last 6 months by service category</CardDescription>
           </CardHeader>
           <CardContent className="h-80">
             <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                <XAxis dataKey="month" stroke="#666" />
-                <YAxis stroke="#666" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#567266" />
+                <XAxis dataKey="month" stroke="#FFFFFF" />
+                <YAxis stroke="#FFFFFF" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#1a1a1a",
-                    border: "1px solid #333",
+                    backgroundColor: "#3D5A4F",
+                    border: "1px solid #567266",
                     borderRadius: "8px",
+                    color: "#FFFFFF"
                   }}
-                  cursor={{ stroke: "#666" }}
+                  cursor={{ stroke: "#7CB8A5" }}
                 />
-                <Legend />
-                <Line 
-                  type="monotone" 
-                  dataKey="Consultations" 
-                  name="Consultation Fees" 
-                  stroke="#3b82f6" 
-                  strokeWidth={2} 
-                  dot={false} 
+                <Legend wrapperStyle={{ color: '#FFFFFF' }} />
+                <Line
+                  type="monotone"
+                  dataKey="Consultations"
+                  name="Consultation Fees"
+                  stroke="#7CB8A5"
+                  strokeWidth={2}
+                  dot={false}
                 />
-                <Line 
-                  type="monotone" 
-                  dataKey="Nutrition" 
-                  name="Nutrition Diet Plans" 
-                  stroke="#f59e0b" 
-                  strokeWidth={2} 
-                  dot={false} 
+                <Line
+                  type="monotone"
+                  dataKey="Nutrition"
+                  name="Nutrition Diet Plans"
+                  stroke="#9DD4BE"
+                  strokeWidth={2}
+                  dot={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -586,8 +601,8 @@ export default function DashboardOverview() {
         {/* User Distribution */}
         <Card className="bg-card border-border">
           <CardHeader>
-            <CardTitle>User Distribution</CardTitle>
-            <CardDescription>Active users by category</CardDescription>
+            <CardTitle style={{ color: '#FFFFFF !important' }}>User Distribution</CardTitle>
+            <CardDescription style={{ color: '#FFFFFF !important' }}>Active users by category</CardDescription>
           </CardHeader>
           <CardContent className="h-80">
             <ResponsiveContainer width="100%" height="100%">
@@ -597,10 +612,7 @@ export default function DashboardOverview() {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={(props) => {
-                    const payload = props.payload as UserDistribution
-                    return `${payload.name}: ${payload.value}`
-                  }}
+                  label={CustomPieLabel}
                   outerRadius={80}
                   fill="#8884d8"
                   dataKey="value"
@@ -611,9 +623,10 @@ export default function DashboardOverview() {
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#1a1a1a",
-                    border: "1px solid #333",
+                    backgroundColor: "#3D5A4F",
+                    border: "1px solid #567266",
                     borderRadius: "8px",
+                    color: "#FFFFFF"
                   }}
                 />
               </PieChart>
@@ -626,11 +639,11 @@ export default function DashboardOverview() {
       <Card className="bg-card border-border">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest system events and transactions</CardDescription>
+            <CardTitle style={{ color: '#FFFFFF !important' }}>Recent Activity</CardTitle>
+            <CardDescription className="!text-white">Latest system events and transactions</CardDescription>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Show:</span>
+            <span className="text-sm !text-white">Show:</span>
             <div className="flex gap-1 bg-secondary/20 p-1 rounded-lg">
               <button
                 onClick={() => setTimeRange('24h')}
@@ -668,32 +681,32 @@ export default function DashboardOverview() {
         <CardContent>
           <div className="space-y-4">
             {loading ? (
-              <div className="text-center py-4">Loading activities...</div>
+              <div className="text-center py-4" style={{ color: '#FFFFFF !important' }}>Loading activities...</div>
             ) : recentActivities.length === 0 ? (
-              <div className="text-center py-4 text-muted-foreground">No recent activities</div>
+              <div className="text-center py-4" style={{ color: '#FFFFFF !important' }}>No recent activities</div>
             ) : (
               recentActivities.map((activity) => (
                 <div key={activity.id} className="flex items-center justify-between py-3 border-b border-border last:border-0">
                   <div className="flex items-start space-x-4">
                     {/* Activity Icon */}
                     <div className={`p-2 rounded-full ${
-                      activity.event.toLowerCase().includes('payment') || 
+                      activity.event.toLowerCase().includes('payment') ||
                       activity.event.toLowerCase().includes('earnings') ||
                       activity.event.toLowerCase().includes('purchase')
-                        ? 'bg-green-500/10 text-green-500' 
+                        ? 'bg-secondary/20 text-secondary'
                         : activity.event.toLowerCase().includes('therapy') ||
                           activity.event.toLowerCase().includes('consultation')
-                        ? 'bg-blue-500/10 text-blue-500'
+                        ? 'bg-primary/20 text-primary'
                         : activity.event.toLowerCase().includes('plan') ||
                           activity.event.toLowerCase().includes('revision')
-                        ? 'bg-purple-500/10 text-purple-500'
+                        ? 'bg-accent/20 text-accent'
                         : activity.event.toLowerCase().includes('feedback') ||
                           activity.event.toLowerCase().includes('rating')
-                        ? 'bg-yellow-500/10 text-yellow-500'
+                        ? 'bg-primary/20 text-primary'
                         : activity.event.toLowerCase().includes('health') ||
                           activity.event.toLowerCase().includes('check')
-                        ? 'bg-red-500/10 text-red-500'
-                        : 'bg-gray-500/10 text-gray-500'
+                        ? 'bg-secondary/20 text-secondary'
+                        : 'bg-muted/50 text-muted-foreground'
                     }`}>
                       {activity.event.toLowerCase().includes('payment') || 
                        activity.event.toLowerCase().includes('earnings') ||
@@ -729,15 +742,15 @@ export default function DashboardOverview() {
                     </div>
                     
                     <div>
-                      <p className="text-sm font-medium text-foreground">{activity.event}</p>
-                      <p className="text-xs text-muted-foreground">{activity.user}</p>
+                      <p className="text-sm font-medium !text-white">{activity.event}</p>
+                      <p className="text-xs !text-white">{activity.user}</p>
                     </div>
                   </div>
                   
                   <div className="text-right">
-                    <p className="text-xs text-muted-foreground">{activity.time}</p>
+                    <p className="text-xs !text-white">{activity.time}</p>
                     {activity.event.toLowerCase().includes('payment') && (
-                      <p className="text-xs font-medium text-green-500">
+                      <p className="text-xs font-medium !text-white">
                         {activity.user.split('$')[1]}
                       </p>
                     )}

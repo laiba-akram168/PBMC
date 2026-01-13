@@ -254,12 +254,21 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
     final pickedName = _picked?.name ?? 'No file selected';
 
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Upload Custom Plan'),
+            const Text(
+              'Upload Custom Plan',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+            ),
             if (!_loadingMother)
               Text(
                 _motherName,
@@ -271,8 +280,9 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           ],
         ),
         centerTitle: false,
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: Colors.white,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
       ),
       body: PBMCTheme.buildBackground(
         child: SingleChildScrollView(

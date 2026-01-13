@@ -10,6 +10,7 @@ import 'Notification.dart';
 import 'PlanHistory.dart';
 import 'UploadRecoveryPlanScreen.dart';
 import 'ChatListScreen.dart';
+import 'PurchaseHistoryScreen.dart';
 
 class NutritionistDashboardScreen extends StatefulWidget {
   const NutritionistDashboardScreen({super.key});
@@ -256,6 +257,7 @@ class _NutritionistDashboardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: PBMCTheme.scaffoldBackground,
       body: PBMCTheme.buildBackground(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -580,6 +582,12 @@ class _NutritionistDashboardScreenState
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const PlanHistoryScreen()),
+              );
+            }),
+            _action('Purchase History', Icons.shopping_bag, () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PurchaseHistoryScreen()),
               );
             }),
           ],

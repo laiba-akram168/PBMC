@@ -97,73 +97,73 @@ class PBMCTheme {
   static const Color motherCardLight = Color(0xFFFFFFFF); // White cards
   static const Color motherCardSoft = Color(0xFFF8FDF9); // Soft mint cards
 
-  // Caretaker Side Theme - Purple & Lavender 💜
+  // Caretaker Side Theme - Soft Mint & Seafoam 💚
   // Professional, caring, supportive energy
 
-  // Primary gradient - Purple background
+  // Primary gradient - Soft mint cream background
   static const LinearGradient caretakerSideGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF452B53), Color(0xFF5A3768)],
+    colors: [Color(0xFFE8F5F1), Color(0xFFD1EDE5)],
   );
 
   // Alternative gradient for cards/sections
   static const LinearGradient caretakerCardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF6F5792), Color(0xFF5A3768)],
+    colors: [Color(0xFFF5FBFA), Color(0xFFE8F5F1)],
   );
 
   // Caretaker Side Color Palette
-  static const Color caretakerPrimary = Color(0xFF6F5792); // Purple
-  static const Color caretakerSecondary = Color(0xFF452B53); // Dark purple
-  static const Color caretakerAccent = Color(0xFFA67DC8); // Light purple/lavender
-  static const Color caretakerLight = Color(0xFFF3E5F5); // Pale lavender
-  static const Color caretakerDark = Color(0xFF2C1B36); // Deep purple
+  static const Color caretakerPrimary = Color(0xFF6BB8A0); // Soft seafoam
+  static const Color caretakerSecondary = Color(0xFF4A9B82); // Gentle sage
+  static const Color caretakerAccent = Color(0xFF9CD4C3); // Light aqua mint
+  static const Color caretakerLight = Color(0xFFE8F5F1); // Pale mint cream
+  static const Color caretakerDark = Color(0xFF2D5A4A); // Deep sage
 
-  // Text colors for Caretaker side (light text on dark backgrounds)
-  static const Color caretakerTextPrimary = Color(0xFFFFFFFF); // White
-  static const Color caretakerTextSecondary = Color(0xFFE1BEE7); // Light purple
-  static const Color caretakerTextLight = Color(0xFFA67DC8); // Lavender
+  // Text colors for Caretaker side
+  static const Color caretakerTextPrimary = Color(0xFF2D5A4A); // Deep sage
+  static const Color caretakerTextSecondary = Color(0xFF4A9B82); // Gentle sage
+  static const Color caretakerTextLight = Color(0xFF6BB8A0); // Soft seafoam
 
   // Card colors for Caretaker side
   static const Color caretakerCardLight = Color(0xFFFFFFFF); // White cards
-  static const Color caretakerCardSoft = Color(0xFFF3E5F5); // Soft purple cards
-  static const Color caretakerCardDark = Color(0xFF5A3768); // Dark purple cards
+  static const Color caretakerCardSoft = Color(0xFFF5FBFA); // Soft mint cards
+  static const Color caretakerCardDark = Color(0xFF4A9B82); // Gentle sage cards
 
-  // Doctor Side Theme - Professional Teal & Navy 🩺
+  // Doctor Side Theme - Professional Forest & Sage 🩺
   // Medical, trustworthy, expert energy
 
-  // Primary gradient - Professional dark background
+  // Primary gradient - Light sage cream background
   static const LinearGradient doctorSideGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF2C4A3E), Color(0xFF3D5A4F)],
+    colors: [Color(0xFFEDF7F3), Color(0xFFDBEFE5)],
   );
 
   // Alternative gradient for cards/sections
   static const LinearGradient doctorCardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF3D5A4F), Color(0xFF4A6B5C)],
+    colors: [Color(0xFFF8FCF9), Color(0xFFEDF7F3)],
   );
 
   // Doctor Side Color Palette
-  static const Color doctorPrimary = Color(0xFF7CB8A5); // Sage green/teal
-  static const Color doctorSecondary = Color(0xFF5A9B88); // Deep sage
-  static const Color doctorAccent = Color(0xFFA8D5C3); // Light mint/teal
-  static const Color doctorLight = Color(0xFFE1F5E8); // Pale mint
-  static const Color doctorDark = Color(0xFF2C4A3E); // Deep forest
+  static const Color doctorPrimary = Color(0xFF5B9E83); // Professional forest sage
+  static const Color doctorSecondary = Color(0xFF3F7A5F); // Deep forest
+  static const Color doctorAccent = Color(0xFF8DC4AC); // Light sage mint
+  static const Color doctorLight = Color(0xFFEDF7F3); // Pale sage cream
+  static const Color doctorDark = Color(0xFF2A5744); // Rich forest
 
-  // Text colors for Doctor side (light text on dark backgrounds)
-  static const Color doctorTextPrimary = Color(0xFFFFFFFF); // White
-  static const Color doctorTextSecondary = Color(0xFFBFDED0); // Light sage
-  static const Color doctorTextLight = Color(0xFFA8D5C3); // Light mint
+  // Text colors for Doctor side
+  static const Color doctorTextPrimary = Color(0xFF2A5744); // Rich forest
+  static const Color doctorTextSecondary = Color(0xFF3F7A5F); // Deep forest
+  static const Color doctorTextLight = Color(0xFF5B9E83); // Professional forest sage
 
   // Card colors for Doctor side
   static const Color doctorCardLight = Color(0xFFFFFFFF); // White cards
-  static const Color doctorCardSoft = Color(0xFFE1F5E8); // Soft mint cards
-  static const Color doctorCardDark = Color(0xFF3D5A4F); // Dark sage cards
+  static const Color doctorCardSoft = Color(0xFFF8FCF9); // Soft sage cards
+  static const Color doctorCardDark = Color(0xFF3F7A5F); // Deep forest cards
 
   // Text Styles
   static const TextStyle displayLarge = TextStyle(

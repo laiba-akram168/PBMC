@@ -52,16 +52,25 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Plan History'),
-        centerTitle: true,
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: PBMCTheme.accentColor,
+        backgroundColor: PBMCTheme.cardColor,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Plan History',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
+        centerTitle: true,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Iconsax.refresh),
+            icon: const Icon(Iconsax.refresh, color: Colors.white),
             onPressed: _fetchPlans,
             tooltip: 'Refresh',
           ),

@@ -459,17 +459,23 @@ class _RecoveryPlanRequestsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Plan Requests'),
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        title: const Text(
+          'Plan Requests',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
         centerTitle: true,
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: Colors.white,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
             tooltip: 'Uploaded Plans',
-            icon: const Icon(Iconsax.document_text),
+            icon: const Icon(Iconsax.document_text, color: Colors.white),
             onPressed: () {
               Navigator.push(
                 context,

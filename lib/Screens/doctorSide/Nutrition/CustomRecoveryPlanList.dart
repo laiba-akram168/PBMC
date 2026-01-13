@@ -110,12 +110,22 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        title: const Text('Custom Recovery Plans'),
+        backgroundColor: PBMCTheme.cardColor,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Custom Recovery Plans',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+        ),
         centerTitle: true,
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: Colors.white,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
+        ),
       ),
         body: PBMCTheme.buildBackground(
             child: _loading
