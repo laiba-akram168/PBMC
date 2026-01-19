@@ -111,11 +111,10 @@ class _DoctorAudioConsultationScreenState extends State<DoctorAudioConsultationS
     return Scaffold(
       appBar: AppBar(
         title: const Text('Audio Consultation (Doctor)'),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
       ),
-      body: PBMCTheme.buildBackground(
-        child: _loading
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _loading
             ? const Center(child: CircularProgressIndicator())
             : Padding(
           padding: const EdgeInsets.all(16),
@@ -139,7 +138,7 @@ class _DoctorAudioConsultationScreenState extends State<DoctorAudioConsultationS
                       icon: const Icon(Icons.call),
                       onPressed: _join,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: PBMCTheme.primaryColor,
+                        backgroundColor: PBMCTheme.motherPrimary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

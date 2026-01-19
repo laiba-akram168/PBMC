@@ -537,7 +537,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     final sure = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         title: Text('Logout', style: TextStyle(color: PBMCTheme.textPrimary)),
         content: Text(
           'Are you sure you want to logout?',
@@ -567,7 +567,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
+      backgroundColor: PBMCTheme.motherDark,
       body: Stack(
         children: [
           Container(
@@ -576,8 +576,8 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  PBMCTheme.primaryColor.withOpacity(0.05),
-                  PBMCTheme.cardColor.withOpacity(0.3),
+                  PBMCTheme.motherPrimary.withOpacity(0.05),
+                  PBMCTheme.motherDark.withOpacity(0.3),
                 ],
               ),
             ),
@@ -585,7 +585,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
 
           if (_isLoading)
             const Center(
-              child: CircularProgressIndicator(color: PBMCTheme.accentColor),
+              child: CircularProgressIndicator(color: PBMCTheme.motherTextPrimary),
             )
           else
             SafeArea(
@@ -796,7 +796,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                 onPressed: _isEditing
                     ? _saveProfile
                     : () => setState(() => _isEditing = true),
-                backgroundColor: PBMCTheme.primaryColor,
+                backgroundColor: PBMCTheme.motherPrimary,
                 foregroundColor: Colors.white,
                 icon: Icon(_isEditing ? Icons.save : Icons.edit, size: 20),
                 label: Text(
@@ -826,8 +826,8 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                PBMCTheme.primaryColor.withOpacity(0.9),
-                PBMCTheme.primaryColor.withOpacity(0.6),
+                PBMCTheme.motherPrimary.withOpacity(0.9),
+                PBMCTheme.motherPrimary.withOpacity(0.6),
               ],
             ),
             borderRadius: const BorderRadius.only(
@@ -966,9 +966,9 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  PBMCTheme.primaryColor.withOpacity(0.1),
-                  PBMCTheme.primaryColor,
-                  PBMCTheme.primaryColor.withOpacity(0.1),
+                  PBMCTheme.motherPrimary.withOpacity(0.1),
+                  PBMCTheme.motherPrimary,
+                  PBMCTheme.motherPrimary.withOpacity(0.1),
                 ],
               ),
             ),
@@ -996,7 +996,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: BoxDecoration(
-              color: PBMCTheme.cardColor.withOpacity(0.5),
+              color: PBMCTheme.motherDark.withOpacity(0.5),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
@@ -1052,7 +1052,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                       color: PBMCTheme.textSecondary.withOpacity(0.6),
                     ),
                     filled: true,
-                    fillColor: PBMCTheme.cardColor.withOpacity(0.5),
+                    fillColor: PBMCTheme.motherDark.withOpacity(0.5),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                       borderSide: BorderSide.none,
@@ -1076,7 +1076,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                     horizontal: 16,
                   ),
                   decoration: BoxDecoration(
-                    color: PBMCTheme.cardColor.withOpacity(0.5),
+                    color: PBMCTheme.motherDark.withOpacity(0.5),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -1114,8 +1114,8 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
         icon: const Icon(Icons.add, size: 20),
         label: const Text('Add Availability Day'),
         style: ElevatedButton.styleFrom(
-          backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
-          foregroundColor: PBMCTheme.primaryColor,
+          backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
+          foregroundColor: PBMCTheme.motherPrimary,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -1131,7 +1131,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         title: Text(
           'Select Day',
           style: TextStyle(color: PBMCTheme.textPrimary),
@@ -1163,7 +1163,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
   Widget _buildDayAvailabilityCard(DayAvailability day, int dayIndex) {
     return Card(
       margin: EdgeInsets.zero,
-      color: PBMCTheme.cardColor.withOpacity(0.8),
+      color: PBMCTheme.motherDark.withOpacity(0.8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 2,
       child: Padding(
@@ -1198,7 +1198,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                 child: Text(
                   'No time slots added',
                   style: TextStyle(
-                    color: PBMCTheme.accentColor,
+                    color: PBMCTheme.motherTextPrimary,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -1214,15 +1214,15 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                     label: Text(
                       '${_format12(slot.start)} – ${_format12(slot.end)}',
                       style: TextStyle(
-                        color: PBMCTheme.cardColor,
+                        color: PBMCTheme.motherDark,
                         fontSize: 13,
                       ),
                     ),
-                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+                    backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
                       side: BorderSide(
-                        color: PBMCTheme.primaryColor.withOpacity(0.2),
+                        color: PBMCTheme.motherPrimary.withOpacity(0.2),
                       ),
                     ),
                     deleteIcon: _isEditing
@@ -1244,9 +1244,9 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                   label: const Text('Add Time Slot (Start & End)'),
                   onPressed: () => _pickTimesAndAddSlot(dayIndex),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: PBMCTheme.primaryColor,
+                    foregroundColor: PBMCTheme.motherPrimary,
                     side: BorderSide(
-                      color: PBMCTheme.primaryColor.withOpacity(0.4),
+                      color: PBMCTheme.motherPrimary.withOpacity(0.4),
                     ),
                   ),
                 ),
@@ -1289,14 +1289,14 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: (iconColor ?? PBMCTheme.primaryColor).withOpacity(0.1),
+          color: (iconColor ?? PBMCTheme.motherPrimary).withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, size: 20, color: iconColor ?? PBMCTheme.primaryColor),
+        child: Icon(icon, size: 20, color: iconColor ?? PBMCTheme.motherPrimary),
       ),
       title: Text(
         title,
-        style: TextStyle(color: PBMCTheme.cardColor, fontSize: 15),
+        style: TextStyle(color: PBMCTheme.motherDark, fontSize: 15),
       ),
       trailing: chevron
           ? Icon(
@@ -1322,7 +1322,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation(PBMCTheme.primaryColor),
+                  valueColor: AlwaysStoppedAnimation(PBMCTheme.motherPrimary),
                 ),
                 const SizedBox(height: 16),
                 Text(

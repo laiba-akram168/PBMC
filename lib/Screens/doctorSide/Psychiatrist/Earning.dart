@@ -30,14 +30,13 @@ class EarningScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Earnings', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: StreamBuilder<QuerySnapshot>(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: StreamBuilder<QuerySnapshot>(
           stream: apptStream,
           builder: (context, apptSnap) {
             if (apptSnap.hasError) {
@@ -105,7 +104,7 @@ class EarningScreen extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.08),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: PBMCTheme.primaryColor.withOpacity(0.2)),
+                                border: Border.all(color: PBMCTheme.motherPrimary.withOpacity(0.2)),
                               ),
                               child: ExpansionTile(
                                 tilePadding: const EdgeInsets.symmetric(horizontal: 12),

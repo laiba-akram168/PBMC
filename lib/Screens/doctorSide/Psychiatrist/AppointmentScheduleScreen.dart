@@ -75,7 +75,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: color ?? PBMCTheme.primaryColor,
+        backgroundColor: color ?? PBMCTheme.motherPrimary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
@@ -220,9 +220,8 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
       return Scaffold(
-        backgroundColor: PBMCTheme.cardColor,
-        body: PBMCTheme.buildBackground(
-          child: Center(
+        backgroundColor: PBMCTheme.motherDark,
+        body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -260,7 +259,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
             letterSpacing: 0.5,
           ),
         ),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
@@ -268,8 +267,8 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                PBMCTheme.cardColor,
-                PBMCTheme.cardColor.withOpacity(0.8),
+                PBMCTheme.motherDark,
+                PBMCTheme.motherDark.withOpacity(0.8),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -277,8 +276,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
           ),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: SafeArea(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: q.snapshots(),
             builder: (ctx, snap) {
@@ -288,7 +286,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       CircularProgressIndicator(
-                            color: PBMCTheme.primaryColor,
+                            color: PBMCTheme.motherPrimary,
                             strokeWidth: 3,
                           )
                           .animate(onPlay: (c) => c.repeat())
@@ -593,7 +591,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                             vertical: 4,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: PBMCTheme.primaryColor
+                                            color: PBMCTheme.motherPrimary
                                                 .withOpacity(0.2),
                                             borderRadius: BorderRadius.circular(
                                               12,
@@ -602,7 +600,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                           child: Text(
                                             'Rs ${fee.toStringAsFixed(0)}',
                                             style: TextStyle(
-                                              color: PBMCTheme.primaryColor,
+                                              color: PBMCTheme.motherPrimary,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -988,7 +986,7 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                                 : () async => await tryJoin(),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor:
-                                                  PBMCTheme.primaryColor,
+                                                  PBMCTheme.motherPrimary,
                                               foregroundColor: Colors.white,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
@@ -1113,9 +1111,9 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                         },
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor:
-                                              PBMCTheme.primaryColor,
+                                              PBMCTheme.motherPrimary,
                                           side: BorderSide(
-                                            color: PBMCTheme.primaryColor,
+                                            color: PBMCTheme.motherPrimary,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(

@@ -118,7 +118,7 @@ class _RecoveryPlanRequestsScreenState
         SnackBar(
           content: Text('Request $status'),
           backgroundColor: status == 'in-progress'
-              ? PBMCTheme.primaryColor
+              ? PBMCTheme.motherPrimary
               : status == 'rejected'
               ? PBMCTheme.errorColor
               : PBMCTheme.successColor,
@@ -144,7 +144,7 @@ class _RecoveryPlanRequestsScreenState
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: PBMCTheme.cardColor,
+            color: PBMCTheme.motherDark,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -193,7 +193,7 @@ class _RecoveryPlanRequestsScreenState
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      side: BorderSide(color: PBMCTheme.primaryColor),
+                      side: BorderSide(color: PBMCTheme.motherPrimary),
                     ),
                     child: const Text('Cancel'),
                   ),
@@ -239,7 +239,7 @@ class _RecoveryPlanRequestsScreenState
       isScrollControlled: true,
       builder: (_) => Container(
         decoration: BoxDecoration(
-          color: PBMCTheme.cardColor,
+          color: PBMCTheme.motherDark,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
         ),
         padding: const EdgeInsets.all(24),
@@ -262,7 +262,7 @@ class _RecoveryPlanRequestsScreenState
               Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+                    backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
                     radius: 30,
                     child: Text(
                       (request['motherName'] ?? 'M')
@@ -272,7 +272,7 @@ class _RecoveryPlanRequestsScreenState
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                     ),
                   ),
@@ -318,10 +318,10 @@ class _RecoveryPlanRequestsScreenState
                       .map(
                         (g) => Chip(
                           label: Text(g.toString()),
-                          backgroundColor: PBMCTheme.primaryColor.withOpacity(
+                          backgroundColor: PBMCTheme.motherPrimary.withOpacity(
                             0.1,
                           ),
-                          labelStyle: TextStyle(color: PBMCTheme.primaryColor),
+                          labelStyle: TextStyle(color: PBMCTheme.motherPrimary),
                         ),
                       )
                       .toList(),
@@ -329,8 +329,8 @@ class _RecoveryPlanRequestsScreenState
               else
                 Chip(
                   label: Text(request['healthGoals'].toString()),
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
-                  labelStyle: TextStyle(color: PBMCTheme.primaryColor),
+                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
+                  labelStyle: TextStyle(color: PBMCTheme.motherPrimary),
                 ),
               const SizedBox(height: 24),
               Text(
@@ -346,10 +346,10 @@ class _RecoveryPlanRequestsScreenState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: PBMCTheme.cardColor,
+                  color: PBMCTheme.motherDark,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.2),
                   ),
                 ),
                 child: Text(
@@ -386,7 +386,7 @@ class _RecoveryPlanRequestsScreenState
                   icon: const Icon(Iconsax.document_upload),
                   label: const Text('Upload Custom Plan'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
+                    backgroundColor: PBMCTheme.motherPrimary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -461,7 +461,7 @@ class _RecoveryPlanRequestsScreenState
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         title: const Text(
           'Plan Requests',
@@ -489,10 +489,9 @@ class _RecoveryPlanRequestsScreenState
           ),
         ],
       ),
-      body: PBMCTheme.buildBackground(
-        child: _isLoading
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _isLoading
             ? Center(
-                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+                child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               )
             : _hasError
             ? _buildErrorState()
@@ -506,7 +505,7 @@ class _RecoveryPlanRequestsScreenState
   Widget _buildRequestList() {
     return RefreshIndicator(
       onRefresh: _loadRequests,
-      color: PBMCTheme.primaryColor,
+      color: PBMCTheme.motherPrimary,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _requests.length,
@@ -536,8 +535,8 @@ class _RecoveryPlanRequestsScreenState
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                PBMCTheme.cardColor,
-                PBMCTheme.cardColor.withOpacity(0.9),
+                PBMCTheme.motherDark,
+                PBMCTheme.motherDark.withOpacity(0.9),
               ],
             ),
           ),
@@ -547,7 +546,7 @@ class _RecoveryPlanRequestsScreenState
               Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+                    backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
                     radius: 20,
                     child: Text(
                       (request['motherName'] ?? 'M')
@@ -555,7 +554,7 @@ class _RecoveryPlanRequestsScreenState
                           .substring(0, 1)
                           .toUpperCase(),
                       style: TextStyle(
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -648,7 +647,7 @@ class _RecoveryPlanRequestsScreenState
         color = PBMCTheme.warningColor;
         break;
       default:
-        color = PBMCTheme.secondaryColor;
+        color = PBMCTheme.motherTextSecondary;
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -673,7 +672,7 @@ class _RecoveryPlanRequestsScreenState
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Iconsax.note_remove, size: 48, color: PBMCTheme.secondaryColor),
+        Icon(Iconsax.note_remove, size: 48, color: PBMCTheme.motherTextSecondary),
         const SizedBox(height: 16),
         Text(
           'No requests yet',
@@ -702,7 +701,7 @@ class _RecoveryPlanRequestsScreenState
         ElevatedButton(
           onPressed: _loadRequests,
           style: ElevatedButton.styleFrom(
-            backgroundColor: PBMCTheme.primaryColor,
+            backgroundColor: PBMCTheme.motherPrimary,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

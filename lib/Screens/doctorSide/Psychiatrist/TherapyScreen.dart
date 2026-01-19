@@ -43,15 +43,14 @@ class _TherapyScreenState extends State<TherapyScreen> {
           'Therapy Requests',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 4,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: SafeArea(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: q.snapshots(),
             builder: (_, snap) {
@@ -484,15 +483,14 @@ class _TherapyScreenState extends State<TherapyScreen> {
           'Request Details',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: closeContainer,
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: SingleChildScrollView(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

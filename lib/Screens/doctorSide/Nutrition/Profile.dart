@@ -236,7 +236,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
               Container(
                 padding: const EdgeInsets.all(25),
                 decoration: BoxDecoration(
-                  color: PBMCTheme.cardColor,
+                  color: PBMCTheme.motherDark,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
@@ -285,7 +285,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: PBMCTheme.secondaryColor),
+                              side: BorderSide(color: PBMCTheme.motherTextSecondary),
                             ),
                           ),
                           child: Text(
@@ -358,7 +358,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [PBMCTheme.primaryColor, PBMCTheme.secondaryColor],
+                    colors: [PBMCTheme.motherPrimary, PBMCTheme.motherTextSecondary],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -372,7 +372,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                   child: _isImageUploading
                       ? Center(
                           child: CircularProgressIndicator(
-                            color: PBMCTheme.accentColor,
+                            color: PBMCTheme.motherTextPrimary,
                           ),
                         )
                       : _imageUrl != null
@@ -388,7 +388,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                                     ? loadingProgress.cumulativeBytesLoaded /
                                           loadingProgress.expectedTotalBytes!
                                     : null,
-                                color: PBMCTheme.accentColor,
+                                color: PBMCTheme.motherTextPrimary,
                               ),
                             );
                           },
@@ -396,7 +396,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                       : Icon(
                           Iconsax.profile_circle,
                           size: 60,
-                          color: PBMCTheme.accentColor,
+                          color: PBMCTheme.motherTextPrimary,
                         ),
                 ),
               ).animate().scale(duration: 600.ms).then().shake(),
@@ -407,7 +407,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: PBMCTheme.accentColor,
+                      color: PBMCTheme.motherTextPrimary,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -419,7 +419,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                     ),
                     child: Icon(
                       Iconsax.camera,
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       size: 20,
                     ),
                   ).animate().fadeIn().slideX(),
@@ -452,25 +452,25 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
           ),
           filled: true,
           fillColor: _isEditing
-              ? PBMCTheme.cardColor.withOpacity(0.8)
-              : PBMCTheme.cardColor.withOpacity(0.6),
+              ? PBMCTheme.motherDark.withOpacity(0.8)
+              : PBMCTheme.motherDark.withOpacity(0.6),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-              color: PBMCTheme.secondaryColor.withOpacity(0.3),
+              color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
               width: 1,
             ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide(
-              color: PBMCTheme.secondaryColor.withOpacity(0.3),
+              color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
               width: 1,
             ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: PBMCTheme.secondaryColor, width: 1.5),
+            borderSide: BorderSide(color: PBMCTheme.motherTextSecondary, width: 1.5),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
@@ -502,20 +502,20 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
             child: ElevatedButton(
               onPressed: _toggleEdit,
               style: ElevatedButton.styleFrom(
-                backgroundColor: PBMCTheme.primaryColor,
+                backgroundColor: PBMCTheme.motherPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 elevation: 3,
-                shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
+                shadowColor: PBMCTheme.motherPrimary.withOpacity(0.3),
               ),
               child: Text(
                 'Save Changes',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: PBMCTheme.accentColor,
+                  color: PBMCTheme.motherTextPrimary,
                 ),
               ),
             ).animate().fadeIn().slideY(begin: 0.5),
@@ -570,7 +570,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                 key: const ValueKey('edit_button'),
                 onPressed: _toggleEdit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: PBMCTheme.primaryColor,
+                  backgroundColor: PBMCTheme.motherPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -589,7 +589,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                     Text(
                       'Update Profile',
                       style: TextStyle(
-                        color: PBMCTheme.accentColor,
+                        color: PBMCTheme.motherTextPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -604,10 +604,9 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
-      body: PBMCTheme.buildBackground(
-        child: _isLoading
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _isLoading
             ? Center(
-                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+                child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               ).animate().fadeIn()
             : Stack(
                 children: [
@@ -651,7 +650,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                           ).animate().fadeIn().slideX(begin: -0.1),
                           Divider(
                             height: 30,
-                            color: PBMCTheme.secondaryColor.withOpacity(0.3),
+                            color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
                           ),
                           _buildEditableField(
                             controller: _educationController,

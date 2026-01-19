@@ -19,10 +19,9 @@ class NotificationScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.primaryColor, centerTitle: true,
+        backgroundColor: PBMCTheme.motherPrimary, centerTitle: true,
       ),
-      body: PBMCTheme.buildBackground(
-        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: stream,
           builder: (_, s) {
             if (s.connectionState == ConnectionState.waiting) {
@@ -45,7 +44,7 @@ class NotificationScreen extends StatelessWidget {
 
                 return Dismissible(
                   key: ValueKey(d.id),
-                  background: Container(color: PBMCTheme.primaryColor.withOpacity(0.6)),
+                  background: Container(color: PBMCTheme.motherPrimary.withOpacity(0.6)),
                   onDismissed: (_) => d.reference.delete(),
                   child: Card(
                     child: ListTile(

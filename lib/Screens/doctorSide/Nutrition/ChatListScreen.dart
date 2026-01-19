@@ -137,12 +137,12 @@ class _NutritionistChatListScreenState
                 gradient: isUnread
                     ? LinearGradient(
                         colors: [
-                          PBMCTheme.primaryColor.withOpacity(0.1),
-                          PBMCTheme.secondaryColor.withOpacity(0.05),
+                          PBMCTheme.motherPrimary.withOpacity(0.1),
+                          PBMCTheme.motherTextSecondary.withOpacity(0.05),
                         ],
                       )
                     : null,
-                color: isUnread ? null : PBMCTheme.cardColor,
+                color: isUnread ? null : PBMCTheme.motherDark,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -153,7 +153,7 @@ class _NutritionistChatListScreenState
                 ],
                 border: Border.all(
                   color: isUnread
-                      ? PBMCTheme.primaryColor.withOpacity(0.3)
+                      ? PBMCTheme.motherPrimary.withOpacity(0.3)
                       : PBMCTheme.dividerColor.withOpacity(0.2),
                   width: 1,
                 ),
@@ -167,7 +167,7 @@ class _NutritionistChatListScreenState
                   children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: PBMCTheme.primaryColor.withOpacity(0.3),
+                      backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.3),
                       backgroundImage:
                           (motherAvatar != null && motherAvatar.isNotEmpty)
                           ? NetworkImage(motherAvatar)
@@ -180,7 +180,7 @@ class _NutritionistChatListScreenState
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: PBMCTheme.primaryColor,
+                                color: PBMCTheme.motherPrimary,
                               ),
                             )
                           : null,
@@ -195,7 +195,7 @@ class _NutritionistChatListScreenState
                             gradient: PBMCTheme.primaryGradient,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: PBMCTheme.cardColor,
+                              color: PBMCTheme.motherDark,
                               width: 2,
                             ),
                           ),
@@ -268,7 +268,7 @@ class _NutritionistChatListScreenState
                       style: TextStyle(
                         fontSize: 12,
                         color: isUnread
-                            ? PBMCTheme.primaryColor
+                            ? PBMCTheme.motherPrimary
                             : PBMCTheme.textSecondary,
                         fontWeight: isUnread
                             ? FontWeight.w600
@@ -303,7 +303,7 @@ class _NutritionistChatListScreenState
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         title: const Text(
           'Messages',
@@ -361,7 +361,7 @@ class _NutritionistChatListScreenState
 
             if (!snapshot.hasData) {
               return const Center(
-                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+                child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               );
             }
 
@@ -400,12 +400,12 @@ class _NutritionistChatListScreenState
                       padding: const EdgeInsets.all(32),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: PBMCTheme.primaryColor.withOpacity(0.2),
+                        color: PBMCTheme.motherPrimary.withOpacity(0.2),
                       ),
                       child: const Icon(
                         Iconsax.message,
                         size: 80,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                     ),
                     const SizedBox(height: 24),

@@ -75,7 +75,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
         barRods: [
           BarChartRodData(
             toY: amount,
-            color: PBMCTheme.primaryColor,
+            color: PBMCTheme.motherPrimary,
             width: 12,
             borderRadius: BorderRadius.circular(4),
           ),
@@ -91,7 +91,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            icon: Icon(Icons.chevron_left, color: PBMCTheme.primaryColor),
+            icon: Icon(Icons.chevron_left, color: PBMCTheme.motherPrimary),
             onPressed: () {
               setState(() => _selectedMonth = DateTime(
                   _selectedMonth.year, _selectedMonth.month - 1));
@@ -116,22 +116,22 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: PBMCTheme.cardColor,
+                color: PBMCTheme.motherDark,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: PBMCTheme.primaryColor.withOpacity(0.3)),
+                border: Border.all(color: PBMCTheme.motherPrimary.withOpacity(0.3)),
               ),
               child: Text(
                 DateFormat.yMMMM().format(_selectedMonth),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: PBMCTheme.primaryColor,
+                  color: PBMCTheme.motherPrimary,
                 ),
               ),
             ),
           ),
           IconButton(
-            icon: Icon(Icons.chevron_right, color: PBMCTheme.primaryColor),
+            icon: Icon(Icons.chevron_right, color: PBMCTheme.motherPrimary),
             onPressed: _selectedMonth.isBefore(DateTime(DateTime.now().year, DateTime.now().month))
                 ? () {
               setState(() => _selectedMonth = DateTime(
@@ -156,7 +156,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -171,11 +171,10 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-        body: PBMCTheme.buildBackground(
-          child: _isLoading
+        body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _isLoading
           ? Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(PBMCTheme.primaryColor),
+          valueColor: AlwaysStoppedAnimation<Color>(PBMCTheme.motherPrimary),
         ),
       )
           : Column(
@@ -185,7 +184,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
             margin: const EdgeInsets.all(16),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: PBMCTheme.cardColor,
+              color: PBMCTheme.motherDark,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -208,7 +207,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
                 Text(
                   currencyFormat.format(_totalEarnings),
                   style: TextStyle(
-                    color: PBMCTheme.primaryColor,
+                    color: PBMCTheme.motherPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
@@ -262,7 +261,7 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
                     ),
                     barTouchData: BarTouchData(
                       touchTooltipData: BarTouchTooltipData(
-                        getTooltipColor: (_) => PBMCTheme.cardColor, // Replace tooltipBgColor with this
+                        getTooltipColor: (_) => PBMCTheme.motherDark, // Replace tooltipBgColor with this
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           return BarTooltipItem(
                             "₨${rod.toY.toInt()}",
@@ -336,19 +335,19 @@ class _DoctorEarningScreenState extends State<DoctorEarningScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   elevation: 0,
-                  color: PBMCTheme.cardColor,
+                  color: PBMCTheme.motherDark,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     leading: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: PBMCTheme.primaryColor.withOpacity(0.1),
+                        color: PBMCTheme.motherPrimary.withOpacity(0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.monetization_on,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                     ),
                     title: Text(

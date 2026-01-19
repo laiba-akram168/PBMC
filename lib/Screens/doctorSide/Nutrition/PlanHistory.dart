@@ -54,7 +54,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -76,10 +76,9 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
           ),
         ],
       ),
-      body: PBMCTheme.buildBackground(
-        child: _isLoading
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _isLoading
             ? Center(
-                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+                child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               )
             : _hasError
             ? _buildErrorState()
@@ -93,7 +92,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
   Widget _buildPlanList() {
     return RefreshIndicator(
       onRefresh: _fetchPlans,
-      color: PBMCTheme.primaryColor,
+      color: PBMCTheme.motherPrimary,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _plans.length,
@@ -131,8 +130,8 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    PBMCTheme.cardColor,
-                    PBMCTheme.cardColor.withOpacity(0.8),
+                    PBMCTheme.motherDark,
+                    PBMCTheme.motherDark.withOpacity(0.8),
                   ],
                 ),
               ),
@@ -145,7 +144,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                         plan['fileType'] == 'pdf'
                             ? Iconsax.document
                             : Iconsax.gallery,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -203,13 +202,13 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: PBMCTheme.primaryColor.withOpacity(0.1),
+                          color: PBMCTheme.motherPrimary.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           'PKR ${plan['price']}',
                           style: TextStyle(
-                            color: PBMCTheme.primaryColor,
+                            color: PBMCTheme.motherPrimary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -220,8 +219,8 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                         icon: const Icon(Iconsax.import, size: 18),
                         label: const Text('Download'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: PBMCTheme.primaryColor,
-                          foregroundColor: PBMCTheme.accentColor,
+                          backgroundColor: PBMCTheme.motherPrimary,
+                          foregroundColor: PBMCTheme.motherTextPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -264,7 +263,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       isScrollControlled: true,
       builder: (_) => Container(
         decoration: BoxDecoration(
-          color: PBMCTheme.cardColor,
+          color: PBMCTheme.motherDark,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(25)),
         ),
         padding: const EdgeInsets.all(24),
@@ -323,8 +322,8 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
                 child: ElevatedButton(
                   onPressed: () => _downloadPlan(plan),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
-                    foregroundColor: PBMCTheme.accentColor,
+                    backgroundColor: PBMCTheme.motherPrimary,
+                    foregroundColor: PBMCTheme.motherTextPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -350,7 +349,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: PBMCTheme.primaryColor),
+          Icon(icon, size: 20, color: PBMCTheme.motherPrimary),
           const SizedBox(width: 12),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,7 +379,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Iconsax.note_remove, size: 48, color: PBMCTheme.secondaryColor),
+          Icon(Iconsax.note_remove, size: 48, color: PBMCTheme.motherTextSecondary),
           const SizedBox(height: 16),
           Text(
             'No plans found',
@@ -411,7 +410,7 @@ class _PlanHistoryScreenState extends State<PlanHistoryScreen> {
           ElevatedButton(
             onPressed: _fetchPlans,
             style: ElevatedButton.styleFrom(
-              backgroundColor: PBMCTheme.primaryColor,
+              backgroundColor: PBMCTheme.motherPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

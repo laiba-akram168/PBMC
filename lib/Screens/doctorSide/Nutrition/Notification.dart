@@ -131,7 +131,7 @@ class _NutritionistNotificationScreenState extends State<NutritionistNotificatio
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -155,8 +155,7 @@ class _NutritionistNotificationScreenState extends State<NutritionistNotificatio
             ),
         ],
       ),
-        body: PBMCTheme.buildBackground(
-          child: _isLoading
+        body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
           ? Center(
@@ -184,8 +183,8 @@ class _NutritionistNotificationScreenState extends State<NutritionistNotificatio
           setState(() => _isLoading = true);
           await _loadReadStatus();
         },
-        backgroundColor: PBMCTheme.cardColor,
-        color: PBMCTheme.primaryColor,
+        backgroundColor: PBMCTheme.motherDark,
+        color: PBMCTheme.motherPrimary,
         child: ListView.separated(
           padding: const EdgeInsets.all(16),
           physics: const AlwaysScrollableScrollPhysics(),
@@ -218,8 +217,8 @@ class _NotificationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = item.type == ActivityType.revision ? Icons.edit : Icons.request_page;
     final circle = item.type == ActivityType.revision
-        ? PBMCTheme.accentColor
-        : PBMCTheme.primaryColor;
+        ? PBMCTheme.motherTextPrimary
+        : PBMCTheme.motherPrimary;
     final statusColor = _statusColor(item.status);
 
     return GestureDetector(
@@ -232,8 +231,8 @@ class _NotificationCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: isRead
-                ? PBMCTheme.cardColor.withOpacity(0.5)
-                : PBMCTheme.cardColor,
+                ? PBMCTheme.motherDark.withOpacity(0.5)
+                : PBMCTheme.motherDark,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -245,7 +244,7 @@ class _NotificationCard extends StatelessWidget {
             border: Border.all(
               color: isRead
                   ? Colors.transparent
-                  : PBMCTheme.primaryColor.withOpacity(0.2),
+                  : PBMCTheme.motherPrimary.withOpacity(0.2),
               width: 1.5,
             ),
           ),
@@ -323,7 +322,7 @@ class _NotificationCard extends StatelessWidget {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: PBMCTheme.primaryColor,
+                          color: PBMCTheme.motherPrimary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -344,11 +343,11 @@ class _NotificationCard extends StatelessWidget {
       case 'in-progress':
         return PBMCTheme.warningColor;
       case 'pending':
-        return PBMCTheme.secondaryColor;
+        return PBMCTheme.motherTextSecondary;
       case 'rejected':
         return PBMCTheme.errorColor;
       case 'accepted':
-        return PBMCTheme.primaryColor;
+        return PBMCTheme.motherPrimary;
       default:
         return PBMCTheme.textSecondary;
     }

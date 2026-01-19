@@ -206,13 +206,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: PBMCTheme.buildBackground(
-        child: CustomScrollView(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: CustomScrollView(
           slivers: [
             SliverAppBar(
               expandedHeight: size.height * 0.05,
               pinned: true,
-              backgroundColor: PBMCTheme.cardColor,
+              backgroundColor: PBMCTheme.motherDark,
               flexibleSpace: FlexibleSpaceBar(
                 stretchModes: const [StretchMode.zoomBackground],
                 titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
@@ -231,7 +230,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [PBMCTheme.primaryColor, PBMCTheme.primaryColor.withOpacity(0.8)],
+                      colors: [PBMCTheme.motherPrimary, PBMCTheme.motherPrimary.withOpacity(0.8)],
                     ),
                   ),
                   child: AnimatedBuilder(
@@ -360,7 +359,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         scale: _scaleAnimation,
         child: FloatingActionButton(
           onPressed: () {},
-          backgroundColor: PBMCTheme.primaryColor,
+          backgroundColor: PBMCTheme.motherPrimary,
           elevation: 4,
           child: const Icon(Iconsax.add, color: Colors.white),
         ),
@@ -466,7 +465,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: PBMCTheme.accentColor,
+              color: PBMCTheme.motherTextPrimary,
               height: 1.2,
             ),
           ),
@@ -790,11 +789,11 @@ class _RatingCard extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: PBMCTheme.primaryColor.withOpacity(0.12),
+                    backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.12),
                     child: Text(
                       (motherName.isNotEmpty ? motherName[0] : 'M').toUpperCase(),
                       style: TextStyle(
-                        color: PBMCTheme.accentColor,
+                        color: PBMCTheme.motherTextPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

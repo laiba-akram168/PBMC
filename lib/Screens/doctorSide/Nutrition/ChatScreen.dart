@@ -413,7 +413,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
           if (!isMine && showAvatar)
             CircleAvatar(
               radius: 16,
-              backgroundColor: PBMCTheme.primaryColor.withOpacity(0.3),
+              backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.3),
               backgroundImage:
                   (widget.motherAvatarUrl != null &&
                       widget.motherAvatarUrl!.isNotEmpty)
@@ -444,7 +444,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                         end: Alignment.bottomRight,
                       )
                     : null,
-                color: isMine ? null : PBMCTheme.cardColor,
+                color: isMine ? null : PBMCTheme.motherDark,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(20),
                   topRight: const Radius.circular(20),
@@ -460,7 +460,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                 ],
                 border: !isMine
                     ? Border.all(
-                        color: PBMCTheme.primaryColor.withOpacity(0.3),
+                        color: PBMCTheme.motherPrimary.withOpacity(0.3),
                         width: 1,
                       )
                     : null,
@@ -533,7 +533,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
         IconButton(
           icon: Icon(
             isPlaying ? Icons.stop : Icons.play_arrow,
-            color: isMine ? Colors.white : PBMCTheme.primaryColor,
+            color: isMine ? Colors.white : PBMCTheme.motherPrimary,
           ),
           onPressed: () => _playAudio(audioUrl),
         ),
@@ -541,7 +541,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
           Iconsax.microphone,
           color: isMine
               ? Colors.white.withOpacity(0.8)
-              : PBMCTheme.primaryColor,
+              : PBMCTheme.motherPrimary,
           size: 20,
         ),
         const SizedBox(width: 8),
@@ -573,7 +573,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
         children: [
           Icon(
             Iconsax.document,
-            color: isMine ? Colors.white : PBMCTheme.primaryColor,
+            color: isMine ? Colors.white : PBMCTheme.motherPrimary,
           ),
           const SizedBox(width: 8),
           Flexible(
@@ -601,13 +601,13 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            PBMCTheme.primaryColor.withOpacity(0.2),
-            PBMCTheme.secondaryColor.withOpacity(0.2),
+            PBMCTheme.motherPrimary.withOpacity(0.2),
+            PBMCTheme.motherTextSecondary.withOpacity(0.2),
           ],
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: PBMCTheme.accentColor.withOpacity(0.3),
+          color: PBMCTheme.motherTextPrimary.withOpacity(0.3),
           width: 1,
         ),
       ),
@@ -616,7 +616,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: PBMCTheme.primaryColor,
+              color: PBMCTheme.motherPrimary,
               borderRadius: BorderRadius.circular(8),
             ),
             child: const Icon(
@@ -643,7 +643,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: PBMCTheme.accentColor,
+                    color: PBMCTheme.motherTextPrimary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -661,7 +661,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -673,7 +673,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               tag: 'mother_${widget.motherId}',
               child: CircleAvatar(
                 radius: 20,
-                backgroundColor: PBMCTheme.primaryColor,
+                backgroundColor: PBMCTheme.motherPrimary,
                 backgroundImage:
                     (widget.motherAvatarUrl != null &&
                         widget.motherAvatarUrl!.isNotEmpty)
@@ -713,7 +713,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                     'Mother',
                     style: TextStyle(
                       fontSize: 12,
-                      color: PBMCTheme.accentColor.withOpacity(0.8),
+                      color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
                     ),
                   ),
                 ],
@@ -728,13 +728,13 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               showDialog(
                 context: context,
                 builder: (context) => AlertDialog(
-                  backgroundColor: PBMCTheme.cardColor,
+                  backgroundColor: PBMCTheme.motherDark,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),
                   title: const Text(
                     'Chat Information',
-                    style: TextStyle(color: PBMCTheme.accentColor),
+                    style: TextStyle(color: PBMCTheme.motherTextPrimary),
                   ),
                   content: Text(
                     'This is a secure chat with ${widget.motherName} to discuss recovery plans and provide nutritional guidance.',
@@ -745,7 +745,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                       onPressed: () => Navigator.pop(context),
                       child: const Text(
                         'Got it',
-                        style: TextStyle(color: PBMCTheme.primaryColor),
+                        style: TextStyle(color: PBMCTheme.motherPrimary),
                       ),
                     ),
                   ],
@@ -784,7 +784,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                     if (!snapshot.hasData) {
                       return const Center(
                         child: CircularProgressIndicator(
-                          color: PBMCTheme.primaryColor,
+                          color: PBMCTheme.motherPrimary,
                         ),
                       );
                     }
@@ -800,12 +800,12 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                               padding: const EdgeInsets.all(24),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: PBMCTheme.primaryColor.withOpacity(0.2),
+                                color: PBMCTheme.motherPrimary.withOpacity(0.2),
                               ),
                               child: const Icon(
                                 Iconsax.message,
                                 size: 60,
-                                color: PBMCTheme.primaryColor,
+                                color: PBMCTheme.motherPrimary,
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -856,10 +856,10 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: PBMCTheme.cardColor,
+                  color: PBMCTheme.motherDark,
                   border: Border(
                     top: BorderSide(
-                      color: PBMCTheme.primaryColor.withOpacity(0.3),
+                      color: PBMCTheme.motherPrimary.withOpacity(0.3),
                       width: 1,
                     ),
                   ),
@@ -878,7 +878,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                       IconButton(
                         icon: const Icon(
                           Iconsax.document_upload,
-                          color: PBMCTheme.primaryColor,
+                          color: PBMCTheme.motherPrimary,
                         ),
                         onPressed: _isSending ? null : _pickAndSendDocument,
                       ),
@@ -890,7 +890,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             borderRadius: BorderRadius.circular(25),
                             border: Border.all(
                               color: _isTyping
-                                  ? PBMCTheme.primaryColor
+                                  ? PBMCTheme.motherPrimary
                                   : PBMCTheme.dividerColor,
                               width: 1.5,
                             ),
@@ -953,7 +953,7 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             boxShadow: _isTyping
                                 ? [
                                     BoxShadow(
-                                      color: PBMCTheme.primaryColor.withOpacity(
+                                      color: PBMCTheme.motherPrimary.withOpacity(
                                         0.4,
                                       ),
                                       blurRadius: 12,

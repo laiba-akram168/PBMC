@@ -192,6 +192,80 @@ class LocalNotificationService {
     }
   }
 
+  // ========== HEALTH CHECK-IN REMINDERS ==========
+
+  /// Notification ID for daily health check-in reminder
+  static const int healthCheckinReminderId = 9999;
+
+  /// Schedule daily health check-in reminder at a specific time
+  static Future<void> scheduleDailyHealthCheckinReminder({
+    required int hour,
+    required int minute,
+  }) async {
+    try {
+      if (!_initialized) await initialize();
+
+      // Cancel any existing health check-in reminder
+      await cancelNotification(healthCheckinReminderId);
+
+      const androidDetails = AndroidNotificationDetails(
+        'pbmc_health_checkin_channel',
+        'Health Check-in Reminders',
+        channelDescription: 'Daily reminders for health check-ins',
+        importance: Importance.high,
+        priority: Priority.high,
+        showWhen: true,
+        enableVibration: true,
+        playSound: true,
+      );
+
+      const iosDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
+
+      const details = NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      );
+
+      // Calculate next occurrence of the scheduled time
+      final now = DateTime.now();
+      var scheduledDate = DateTime(now.year, now.month, now.day, hour, minute);
+
+      // If the time has already passed today, schedule for tomorrow
+      if (scheduledDate.isBefore(now)) {
+        scheduledDate = scheduledDate.add(const Duration(days: 1));
+      }
+
+      await _notifications.zonedSchedule(
+        healthCheckinReminderId,
+        'Daily Health Check-in',
+        'Time to log your daily health! Track your vitals, mood, and wellness.',
+        tz.TZDateTime.from(scheduledDate, tz.local),
+        details,
+        payload: 'health_checkin_reminder',
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time, // Repeats daily at this time
+      );
+
+      log('✅ [LOCAL_NOTIF] Daily health check-in reminder scheduled for $hour:${minute.toString().padLeft(2, '0')}');
+    } catch (e) {
+      log('❌ [LOCAL_NOTIF] Error scheduling health check-in reminder: $e');
+    }
+  }
+
+  /// Cancel daily health check-in reminder
+  static Future<void> cancelDailyHealthCheckinReminder() async {
+    try {
+      await cancelNotification(healthCheckinReminderId);
+      log('✅ [LOCAL_NOTIF] Daily health check-in reminder cancelled');
+    } catch (e) {
+      log('❌ [LOCAL_NOTIF] Error cancelling health check-in reminder: $e');
+    }
+  }
+
   // ========== APPOINTMENT NOTIFICATIONS ==========
 
   /// Show appointment booking confirmation

@@ -34,13 +34,12 @@ class SessionHistoryScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Session History', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: false,
       ),
-      body: PBMCTheme.buildBackground(
-        child: StreamBuilder<QuerySnapshot>(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: StreamBuilder<QuerySnapshot>(
           stream: historyQ.snapshots(),
           builder: (_, histSnap) {
             if (histSnap.hasError) {
@@ -54,7 +53,7 @@ class SessionHistoryScreen extends StatelessWidget {
             if (histSnap.connectionState == ConnectionState.waiting) {
               return const Center(
                 child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation(PBMCTheme.primaryColor),
+                  valueColor: AlwaysStoppedAnimation(PBMCTheme.motherPrimary),
                 ),
               );
             }
@@ -78,7 +77,7 @@ class SessionHistoryScreen extends StatelessWidget {
                 if (fallSnap.connectionState == ConnectionState.waiting) {
                   return const Center(
                     child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation(PBMCTheme.primaryColor),
+                      valueColor: AlwaysStoppedAnimation(PBMCTheme.motherPrimary),
                     ),
                   );
                 }
@@ -161,9 +160,9 @@ class _HistoryList extends StatelessWidget {
                     // Leading avatar with doctor initials
                     CircleAvatar(
                       radius: 22,
-                      backgroundColor: PBMCTheme.primaryColor.withAlpha((255 * 0.12).toInt()),
+                      backgroundColor: PBMCTheme.motherPrimary.withAlpha((255 * 0.12).toInt()),
                       child: Text(_initials(doctor),
-                          style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: PBMCTheme.motherPrimary, fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(width: 12),
 

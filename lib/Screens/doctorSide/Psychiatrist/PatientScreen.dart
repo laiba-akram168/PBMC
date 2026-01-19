@@ -26,12 +26,11 @@ class PatientScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Patients', style: TextStyle(color: Colors.white)),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
       ),
-      body: PBMCTheme.buildBackground(
-        child: SafeArea(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: q.snapshots(),
             builder: (_, snap) {

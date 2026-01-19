@@ -208,7 +208,7 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -230,17 +230,16 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-          child: SingleChildScrollView(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Mother header card
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: PBMCTheme.cardColor,
+              color: PBMCTheme.motherDark,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.secondaryColor.withOpacity(0.25)),
+              border: Border.all(color: PBMCTheme.motherTextSecondary.withOpacity(0.25)),
             ),
             child: Row(children: [
               if (_motherImageUrl.isNotEmpty)
@@ -248,10 +247,10 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
               else
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.12),
+                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.12),
                   child: Text(
                     _motherName.isNotEmpty ? _motherName[0].toUpperCase() : 'M',
-                    style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: PBMCTheme.motherPrimary, fontWeight: FontWeight.bold),
                   ),
                 ),
               const SizedBox(width: 12),
@@ -259,7 +258,7 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
                 child: _loadingMother
                     ? Row(children: [
                   SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: PBMCTheme.primaryColor)),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: PBMCTheme.motherPrimary)),
                   const SizedBox(width: 8),
                   Text('Loading mother info...', style: TextStyle(color: PBMCTheme.textSecondary)),
                 ])
@@ -301,9 +300,9 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: PBMCTheme.cardColor,
+              color: PBMCTheme.motherDark,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.secondaryColor.withOpacity(0.25)),
+              border: Border.all(color: PBMCTheme.motherTextSecondary.withOpacity(0.25)),
             ),
             child: Row(children: [
               const Icon(Iconsax.document_upload),
@@ -314,7 +313,7 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
               OutlinedButton(
                 onPressed: _uploading ? null : _pickFile,
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: PBMCTheme.primaryColor),
+                  side: BorderSide(color: PBMCTheme.motherPrimary),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
                 child: const Text('Choose'),
@@ -343,7 +342,7 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
                   : const Icon(Iconsax.export_1),
               label: Text(_uploading ? 'Uploading…' : 'Submit Revised Plan'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: PBMCTheme.primaryColor,
+                backgroundColor: PBMCTheme.motherPrimary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

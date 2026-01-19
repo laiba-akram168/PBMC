@@ -16,6 +16,8 @@ import 'firebase_options.dart';
 import 'services/notification_listener.dart' as pbmc;
 import 'package:pbmc/services/cart_service.dart';
 import 'package:timezone/timezone.dart' as tz;
+import 'services/health_checkin_reminder_service.dart';
+import 'services/local_notification_service.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -35,10 +37,14 @@ void main() async {
   await LocalNotify.init();
   await LocalNotify.requestPermission();
 
-  FirebaseAuth.instance.authStateChanges().listen((user) {
+  FirebaseAuth.instance.authStateChanges().listen((user) async {
     if (user != null) {
       print('✅ User logged in, starting notification listener');
       pbmc.NotificationListener.startListening();
+
+      // Initialize health check-in reminders (re-schedule if previously enabled)
+      await LocalNotificationService.initialize();
+      await HealthCheckinReminderService.initializeOnStartup();
     } else {
       print('🛑 User logged out, stopping notification listener');
       pbmc.NotificationListener.stopListening();

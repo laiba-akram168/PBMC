@@ -157,7 +157,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
         icon = Icons.access_time;
         break;
       case 'in-progress':
-        chipColor = PBMCTheme.primaryColor;
+        chipColor = PBMCTheme.motherPrimary;
         icon = Icons.autorenew;
         break;
       case 'rejected':
@@ -165,7 +165,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
         icon = Icons.cancel;
         break;
       default:
-        chipColor = PBMCTheme.secondaryColor;
+        chipColor = PBMCTheme.motherTextSecondary;
         icon = Icons.help_outline;
     }
 
@@ -200,7 +200,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       itemBuilder: (context, index) {
         return Card(
           margin: const EdgeInsets.only(bottom: 16),
-          color: PBMCTheme.cardColor,
+          color: PBMCTheme.motherDark,
           child: const SizedBox(height: 120),
         ).animate().shimmer(duration: 1000.ms);
       },
@@ -242,7 +242,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -257,8 +257,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: AnimatedBuilder(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: AnimatedBuilder(
           animation: _animationController,
           builder: (context, child) {
             return Opacity(
@@ -271,8 +270,8 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                     ? _buildEmptyState()
                     : RefreshIndicator(
                         onRefresh: _loadRevisions,
-                        backgroundColor: PBMCTheme.cardColor,
-                        color: PBMCTheme.primaryColor,
+                        backgroundColor: PBMCTheme.motherDark,
+                        color: PBMCTheme.motherPrimary,
                         child: ListView.builder(
                           padding: const EdgeInsets.all(16),
                           itemCount: _revisions.length,
@@ -322,7 +321,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
       elevation: 4,
       margin: EdgeInsets.only(bottom: 16, top: index == 0 ? 0 : 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: PBMCTheme.primaryColor,
+      color: PBMCTheme.motherPrimary,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -331,11 +330,11 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.2),
+                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.2),
                   child: Text(
                     revision['motherName']?.toString().substring(0, 1) ?? 'M',
                     style: TextStyle(
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -424,7 +423,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                 child: ElevatedButton(
                   onPressed: () => _onApprove(revision), // continue upload
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
+                    backgroundColor: PBMCTheme.motherPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

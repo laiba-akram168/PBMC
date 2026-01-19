@@ -106,11 +106,11 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          backgroundColor: PBMCTheme.cardColor,
+          backgroundColor: PBMCTheme.motherDark,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: PBMCTheme.primaryColor),
+              CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               const SizedBox(height: 20),
               Text('Uploading file...', style: TextStyle(color: Colors.white)),
             ],
@@ -291,7 +291,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: PBMCTheme.cardColor.withOpacity(0.8),
+            color: PBMCTheme.motherDark.withOpacity(0.8),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.white, width: 1),
           ),
@@ -382,7 +382,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -397,8 +397,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: SingleChildScrollView(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
@@ -445,7 +444,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                       ),
                     ),
                     filled: true,
-                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    fillColor: PBMCTheme.motherDark.withOpacity(0.8),
                     hintText: 'Enter plan title',
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                   ),
@@ -483,7 +482,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                       ),
                     ),
                     filled: true,
-                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    fillColor: PBMCTheme.motherDark.withOpacity(0.8),
                     hintText: 'Describe what this recovery plan includes...',
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                     alignLabelWithHint: true,
@@ -516,7 +515,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                       ),
                     ),
                     filled: true,
-                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    fillColor: PBMCTheme.motherDark.withOpacity(0.8),
                     hintText: '0.00',
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                   ),
@@ -558,7 +557,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                       ),
                     ),
                     filled: true,
-                    fillColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    fillColor: PBMCTheme.motherDark.withOpacity(0.8),
                     hintText: '0',
                     hintStyle: TextStyle(color: Colors.white.withOpacity(0.5)),
                   ),
@@ -582,7 +581,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    backgroundColor: PBMCTheme.cardColor.withOpacity(0.8),
+                    backgroundColor: PBMCTheme.motherDark.withOpacity(0.8),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -609,7 +608,7 @@ class _UploadRecoveryPlanScreenState extends State<UploadRecoveryPlanScreen> {
                   child: ElevatedButton(
                     onPressed: _isUploading ? null : _uploadPlan,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: PBMCTheme.primaryColor,
+                      backgroundColor: PBMCTheme.motherPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

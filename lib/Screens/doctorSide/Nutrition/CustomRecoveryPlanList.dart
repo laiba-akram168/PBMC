@@ -112,7 +112,7 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -127,9 +127,8 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-        body: PBMCTheme.buildBackground(
-            child: _loading
-                ? Center(child: CircularProgressIndicator(color: PBMCTheme.primaryColor))
+        body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _loading
+                ? Center(child: CircularProgressIndicator(color: PBMCTheme.motherPrimary))
                 : _error
                 ? _errorView()
                 : _plans.isEmpty
@@ -156,10 +155,10 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
     final notes = (p['notes'] ?? '').toString();
     final date = _fmt(p['createdAt']);
     final status = (p['status'] ?? 'completed').toString();
-    Color statusColor = status == 'delivered' ? PBMCTheme.successColor : PBMCTheme.primaryColor;
+    Color statusColor = status == 'delivered' ? PBMCTheme.successColor : PBMCTheme.motherPrimary;
 
     return Card(
-      color: PBMCTheme.primaryColor,
+      color: PBMCTheme.motherPrimary,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
@@ -171,10 +170,10 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
             else
               CircleAvatar(
                 radius: 22,
-                backgroundColor: PBMCTheme.primaryColor.withOpacity(0.12),
+                backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.12),
                 child: Text(
                   name.isNotEmpty ? name[0].toUpperCase() : 'M',
-                  style: TextStyle(color: PBMCTheme.primaryColor, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: PBMCTheme.motherPrimary, fontWeight: FontWeight.bold),
                 ),
               ),
             const SizedBox(width: 12),
@@ -216,7 +215,7 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                side: BorderSide(color: PBMCTheme.primaryColor),
+                side: BorderSide(color: PBMCTheme.motherPrimary),
               ),
             ),
             const SizedBox(width: 12),
@@ -242,7 +241,7 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(Iconsax.document_favorite, size: 52, color: PBMCTheme.secondaryColor),
+        Icon(Iconsax.document_favorite, size: 52, color: PBMCTheme.motherTextSecondary),
         const SizedBox(height: 10),
         Text('No custom plans yet', style: TextStyle(fontSize: 18, color: PBMCTheme.textPrimary)),
         const SizedBox(height: 6),
@@ -261,7 +260,7 @@ class _CustomPlansListScreenState extends State<CustomPlansListScreen> {
       ElevatedButton(
         onPressed: _load,
         style: ElevatedButton.styleFrom(
-          backgroundColor: PBMCTheme.primaryColor,
+          backgroundColor: PBMCTheme.motherPrimary,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: const Text('Retry'),

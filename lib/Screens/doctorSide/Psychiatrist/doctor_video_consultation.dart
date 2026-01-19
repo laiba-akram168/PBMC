@@ -219,19 +219,18 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
     return Scaffold(
       appBar: AppBar(
         title: const Text('Video Consultation'),
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         centerTitle: true,
-        iconTheme: IconThemeData(color: PBMCTheme.primaryColor),
+        iconTheme: IconThemeData(color: PBMCTheme.motherPrimary),
       ),
-      body: PBMCTheme.buildBackground(
-        child: _loading
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: _loading
             ? const Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(PBMCTheme.primaryColor),
+                valueColor: AlwaysStoppedAnimation<Color>(PBMCTheme.motherPrimary),
               ),
               SizedBox(height: 16),
               Text(
@@ -260,7 +259,7 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
                     children: [
                       CircleAvatar(
                         radius: 40,
-                        backgroundColor: PBMCTheme.primaryColor.withOpacity(0.1),
+                        backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.1),
                         backgroundImage: _motherProfileImage?.isNotEmpty == true
                             ? NetworkImage(_motherProfileImage!) as ImageProvider
                             : const AssetImage('assets/images/default_profile.png'),
@@ -268,7 +267,7 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
                             ? Icon(
                           Icons.person,
                           size: 40,
-                          color: PBMCTheme.primaryColor,
+                          color: PBMCTheme.motherPrimary,
                         )
                             : null,
                       ),
@@ -311,7 +310,7 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
                         children: [
                           Icon(
                             Icons.calendar_today,
-                            color: PBMCTheme.primaryColor,
+                            color: PBMCTheme.motherPrimary,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -343,7 +342,7 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
                         children: [
                           Icon(
                             Icons.video_call,
-                            color: PBMCTheme.primaryColor,
+                            color: PBMCTheme.motherPrimary,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -384,14 +383,14 @@ class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationS
                 child: ElevatedButton(
                   onPressed: _join,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.primaryColor,
+                    backgroundColor: PBMCTheme.motherPrimary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     elevation: 2,
-                    shadowColor: PBMCTheme.primaryColor.withOpacity(0.4),
+                    shadowColor: PBMCTheme.motherPrimary.withOpacity(0.4),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

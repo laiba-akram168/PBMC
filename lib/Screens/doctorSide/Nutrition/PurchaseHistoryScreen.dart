@@ -81,7 +81,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
       return Scaffold(
         backgroundColor: PBMCTheme.scaffoldBackground,
         appBar: AppBar(
-          backgroundColor: PBMCTheme.cardColor,
+          backgroundColor: PBMCTheme.motherDark,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -96,7 +96,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
           ),
         ),
         body: Center(
-          child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+          child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
         ),
       );
     }
@@ -105,7 +105,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
       return Scaffold(
         backgroundColor: PBMCTheme.scaffoldBackground,
         appBar: AppBar(
-          backgroundColor: PBMCTheme.cardColor,
+          backgroundColor: PBMCTheme.motherDark,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -131,7 +131,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -145,8 +145,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: StreamBuilder<QuerySnapshot>(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
               .collection('purchased_plans')
               .where('nutritionistId', isEqualTo: _doctorId)
@@ -155,7 +154,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return Center(
-                child: CircularProgressIndicator(color: PBMCTheme.primaryColor),
+                child: CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               );
             }
 
@@ -338,7 +337,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
       elevation: 3,
       margin: const EdgeInsets.only(bottom: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: PBMCTheme.cardColor,
+      color: PBMCTheme.motherDark,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -349,11 +348,11 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: PBMCTheme.primaryColor.withOpacity(0.15),
+                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.15),
                   child: Text(
                     motherName.isNotEmpty ? motherName[0].toUpperCase() : 'P',
                     style: TextStyle(
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 20,
                     ),
@@ -400,13 +399,13 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: PBMCTheme.primaryColor.withOpacity(0.1),
+                    color: PBMCTheme.motherPrimary.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     _formatCurrency(price),
                     style: TextStyle(
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
                     ),
@@ -425,7 +424,7 @@ class _PurchaseHistoryScreenState extends State<PurchaseHistoryScreen> {
                 Icon(
                   Iconsax.document_text,
                   size: 18,
-                  color: PBMCTheme.primaryColor,
+                  color: PBMCTheme.motherPrimary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(

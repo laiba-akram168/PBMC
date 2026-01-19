@@ -171,8 +171,8 @@ class _DashboardState extends State<Dashboard>
       if (uid != null) {
         try {
           final checkinDocs = await FirebaseFirestore.instance
-              .collection('health-checkins')
-              .where('motherId', isEqualTo: uid)
+              .collection('healthCheckins')
+              .where('userId', isEqualTo: uid)
               .get();
           completedCheckins = checkinDocs.size;
           // Progress: completed checkins out of expected (1 per day for 42 days)

@@ -1,9 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:http/http.dart' as http;
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/constants/api_constants.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 
 class PpdChatScreen extends StatefulWidget {
   const PpdChatScreen({super.key});
@@ -18,9 +19,18 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  // Gemini API setup
-  late final GenerativeModel _model;
-  late final ChatSession _chat;
+  // Chat history for context
+  final List<Map<String, String>> _chatHistory = [];
+
+  // System prompt for PPD support
+  static const String _systemPrompt = '''You are a compassionate mental health support assistant specializing in Postpartum Depression (PPD).
+Your role is to provide empathetic, supportive, and evidence-based guidance to new mothers.
+Always be kind, understanding, and non-judgmental. Offer coping strategies, emotional support, and helpful resources.
+If someone expresses thoughts of self-harm or severe crisis, immediately encourage them to contact emergency services or crisis hotlines like:
+- National Suicide Prevention Lifeline: 988
+- Crisis Text Line: Text HOME to 741741
+- Postpartum Support International: 1-800-944-4773
+Keep responses concise (2-3 paragraphs max), warm, and supportive. Use emojis occasionally to convey warmth.''';
 
   List<Map<String, dynamic>> _messages = [
     {
@@ -39,28 +49,6 @@ class _PpdChatScreenState extends State<PpdChatScreen>
   @override
   void initState() {
     super.initState();
-
-    // Initialize Gemini
-    _model = GenerativeModel(
-      model: 'gemini-pro',
-      apiKey: ApiConstants.geminiApiKey,
-      safetySettings: [
-        SafetySetting(HarmCategory.harassment, HarmBlockThreshold.medium),
-        SafetySetting(HarmCategory.hateSpeech, HarmBlockThreshold.medium),
-        SafetySetting(HarmCategory.sexuallyExplicit, HarmBlockThreshold.medium),
-        SafetySetting(HarmCategory.dangerousContent, HarmBlockThreshold.medium),
-      ],
-      systemInstruction: Content.system(
-        'You are a compassionate mental health support assistant specializing in Postpartum Depression (PPD). '
-        'Your role is to provide empathetic, supportive, and evidence-based guidance to new mothers. '
-        'Always be kind, understanding, and non-judgmental. Offer coping strategies, emotional support, '
-        'and helpful resources. If someone expresses thoughts of self-harm or severe crisis, '
-        'immediately encourage them to contact emergency services or crisis hotlines. '
-        'Keep responses concise, warm, and supportive. Use emojis occasionally to convey warmth.',
-      ),
-    );
-
-    _chat = _model.startChat();
 
     _animationController = AnimationController(
       vsync: this,
@@ -90,6 +78,54 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     super.dispose();
   }
 
+  Future<String> _sendToGroq(String userMessage) async {
+    // Add user message to history
+    _chatHistory.add({'role': 'user', 'content': userMessage});
+
+    // Build messages array with system prompt and chat history
+    final messages = [
+      {'role': 'system', 'content': _systemPrompt},
+      ..._chatHistory,
+    ];
+
+    try {
+      final response = await http.post(
+        Uri.parse('https://api.groq.com/openai/v1/chat/completions'),
+        headers: {
+          'Authorization': 'Bearer ${ApiConstants.groqApiKey}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'model': 'llama-3.1-8b-instant', // Fast and free model
+          'messages': messages,
+          'temperature': 0.7,
+          'max_tokens': 1024,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final assistantMessage = data['choices'][0]['message']['content'] as String;
+
+        // Add assistant response to history
+        _chatHistory.add({'role': 'assistant', 'content': assistantMessage});
+
+        // Keep history manageable (last 20 messages)
+        if (_chatHistory.length > 20) {
+          _chatHistory.removeRange(0, _chatHistory.length - 20);
+        }
+
+        return assistantMessage;
+      } else {
+        debugPrint('Groq API Error: ${response.statusCode} - ${response.body}');
+        throw Exception('API Error: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Error calling Groq API: $e');
+      rethrow;
+    }
+  }
+
   void _sendMessage(String text) async {
     if (text.trim().isEmpty) return;
 
@@ -106,12 +142,9 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     _scrollToBottom();
 
     try {
-      // Send message to Gemini API
-      debugPrint('📤 Sending to Gemini: $text');
-      final response = await _chat.sendMessage(Content.text(text));
-      debugPrint('📥 Gemini response received');
-      final botResponse =
-          response.text ?? "I'm here to help. Could you please rephrase that?";
+      debugPrint('📤 Sending to Groq: $text');
+      final botResponse = await _sendToGroq(text);
+      debugPrint('📥 Groq response received');
 
       if (mounted) {
         setState(() {
@@ -125,8 +158,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
         _scrollToBottom();
       }
     } catch (e, stackTrace) {
-      // Handle errors gracefully with detailed logging
-      debugPrint('❌ Gemini API Error: $e');
+      debugPrint('❌ Groq API Error: $e');
       debugPrint('Stack trace: $stackTrace');
 
       // Provide helpful fallback response based on user message
@@ -439,7 +471,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       extendBodyBehindAppBar: true,
-      resizeToAvoidBottomInset: true, // <-- ensures space for keyboard
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
           // Mother Side Gradient Background
@@ -634,7 +666,7 @@ class _PpdChatScreenState extends State<PpdChatScreen>
                             16.w,
                             16.h,
                             16.w,
-                            16.h + 72.h, // <-- reserve space for input bar
+                            16.h + 72.h,
                           ),
                           itemCount: _messages.length,
                           itemBuilder: (context, index) {

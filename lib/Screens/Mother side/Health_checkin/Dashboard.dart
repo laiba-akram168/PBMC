@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pbmc/Screens/Mother side/Health_checkin/pain_tracker_screen.dart';
 import 'package:pbmc/Screens/Mother side/Health_checkin/vitals_input_screen.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:pbmc/services/health_checkin_reminder_service.dart';
 
 import 'Nutrition_screen.dart';
 import 'medication.dart';
@@ -43,6 +44,10 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
 
   bool _loading = true;
   bool _saving = false;
+
+  // Reminder settings
+  bool _reminderEnabled = false;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 9, minute: 0);
 
   @override
   void initState() {
@@ -90,6 +95,7 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       }
       _uid = user.uid;
       await _loadToday();
+      await _loadReminderSettings();
     } catch (e) {
       _snack('Failed to load dashboard: $e', error: true);
     } finally {
@@ -97,6 +103,19 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
         setState(() => _loading = false);
         _controller.forward();
       }
+    }
+  }
+
+  Future<void> _loadReminderSettings() async {
+    final settings = await HealthCheckinReminderService.getReminderSettings();
+    if (mounted) {
+      setState(() {
+        _reminderEnabled = settings['enabled'] as bool;
+        _reminderTime = TimeOfDay(
+          hour: settings['hour'] as int,
+          minute: settings['minute'] as int,
+        );
+      });
     }
   }
 
@@ -214,6 +233,38 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
     );
   }
 
+  void _showReminderSettings() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _ReminderSettingsSheet(
+        enabled: _reminderEnabled,
+        time: _reminderTime,
+        onSave: (enabled, time) async {
+          try {
+            if (enabled) {
+              await HealthCheckinReminderService.enableReminder(
+                hour: time.hour,
+                minute: time.minute,
+              );
+              _snack('Daily reminder set for ${time.format(context)}');
+            } else {
+              await HealthCheckinReminderService.disableReminder();
+              _snack('Daily reminder disabled');
+            }
+            setState(() {
+              _reminderEnabled = enabled;
+              _reminderTime = time;
+            });
+          } catch (e) {
+            _snack('Failed to update reminder: $e', error: true);
+          }
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final Color primaryColor = PBMCTheme.motherPrimary;
@@ -247,6 +298,18 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
                 ),
               ),
             ),
+          IconButton(
+            icon: Icon(
+              _reminderEnabled
+                  ? Icons.notifications_active
+                  : Icons.notifications_outlined,
+              color: _reminderEnabled
+                  ? PBMCTheme.motherSecondary
+                  : PBMCTheme.motherTextSecondary,
+            ),
+            tooltip: 'Reminder Settings',
+            onPressed: _showReminderSettings,
+          ),
         ],
       ),
       body: _loading
@@ -1026,5 +1089,281 @@ class _DailyHealthDashboardState extends State<DailyHealthDashboard>
       default:
         return Icon(Icons.check_circle_outline, color: color);
     }
+  }
+}
+
+/// Bottom sheet for configuring daily health check-in reminders
+class _ReminderSettingsSheet extends StatefulWidget {
+  final bool enabled;
+  final TimeOfDay time;
+  final Future<void> Function(bool enabled, TimeOfDay time) onSave;
+
+  const _ReminderSettingsSheet({
+    required this.enabled,
+    required this.time,
+    required this.onSave,
+  });
+
+  @override
+  State<_ReminderSettingsSheet> createState() => _ReminderSettingsSheetState();
+}
+
+class _ReminderSettingsSheetState extends State<_ReminderSettingsSheet> {
+  late bool _enabled;
+  late TimeOfDay _time;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _enabled = widget.enabled;
+    _time = widget.time;
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _time,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: ColorScheme.dark(
+              primary: PBMCTheme.motherPrimary,
+              onPrimary: Colors.white,
+              surface: PBMCTheme.motherDark,
+              onSurface: PBMCTheme.motherTextPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _time = picked);
+    }
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(_enabled, _time);
+      if (mounted) Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      decoration: const BoxDecoration(
+        gradient: PBMCTheme.motherSideGradient,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Handle bar
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Title
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          PBMCTheme.motherPrimary,
+                          PBMCTheme.motherSecondary,
+                        ],
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.notifications_active,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Daily Reminder',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: PBMCTheme.motherTextPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Get reminded to log your daily health',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: PBMCTheme.motherTextSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Enable toggle
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.motherDark.withOpacity(0.5),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: PBMCTheme.motherPrimary.withOpacity(0.3),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.alarm, color: PBMCTheme.motherTextPrimary),
+                        SizedBox(width: 12),
+                        Text(
+                          'Enable Daily Reminder',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: PBMCTheme.motherTextPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Switch(
+                      value: _enabled,
+                      onChanged: (value) => setState(() => _enabled = value),
+                      activeColor: PBMCTheme.motherPrimary,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Time picker
+              AnimatedOpacity(
+                opacity: _enabled ? 1.0 : 0.5,
+                duration: const Duration(milliseconds: 200),
+                child: GestureDetector(
+                  onTap: _enabled ? _pickTime : null,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: PBMCTheme.motherDark.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: PBMCTheme.motherPrimary.withOpacity(0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.access_time,
+                              color: PBMCTheme.motherTextPrimary,
+                            ),
+                            SizedBox(width: 12),
+                            Text(
+                              'Reminder Time',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: PBMCTheme.motherTextPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: PBMCTheme.motherPrimary.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            _time.format(context),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: PBMCTheme.motherPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Save button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PBMCTheme.motherPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 4,
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Save Settings',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

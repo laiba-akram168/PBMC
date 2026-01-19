@@ -258,8 +258,7 @@ class _NutritionistDashboardScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
-      body: PBMCTheme.buildBackground(
-        child: SingleChildScrollView(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: AnimatedBuilder(
             animation: _animationController,
@@ -382,7 +381,7 @@ class _NutritionistDashboardScreenState
           'Total Plans',
           '$totalPlans',
           Icons.assignment,
-          PBMCTheme.accentColor,
+          PBMCTheme.motherTextPrimary,
         ),
         _kpi(
           'Pending Requests',
@@ -400,7 +399,7 @@ class _NutritionistDashboardScreenState
           'Avg. Rating',
           avgRating.toStringAsFixed(1),
           Icons.star,
-          PBMCTheme.accentColor,
+          PBMCTheme.motherTextPrimary,
         ),
       ],
     );
@@ -410,7 +409,7 @@ class _NutritionistDashboardScreenState
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: PBMCTheme.primaryColor,
+      color: PBMCTheme.motherPrimary,
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: Column(
@@ -420,7 +419,7 @@ class _NutritionistDashboardScreenState
             const SizedBox(height: 8),
             Text(
               title,
-              style: TextStyle(fontSize: 12, color: PBMCTheme.accentColor),
+              style: TextStyle(fontSize: 12, color: PBMCTheme.motherTextPrimary),
             ),
             const SizedBox(height: 4),
             Text(
@@ -428,7 +427,7 @@ class _NutritionistDashboardScreenState
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: PBMCTheme.accentColor,
+                color: PBMCTheme.motherTextPrimary,
               ),
             ),
           ],
@@ -480,7 +479,7 @@ class _NutritionistDashboardScreenState
       width: 260,
       child: Card(
         elevation: 3,
-        color: PBMCTheme.cardColor.withOpacity(0.75),
+        color: PBMCTheme.motherDark.withOpacity(0.75),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -491,11 +490,11 @@ class _NutritionistDashboardScreenState
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: PBMCTheme.primaryColor.withOpacity(.15),
+                    backgroundColor: PBMCTheme.motherPrimary.withOpacity(.15),
                     child: Text(
                       name.isNotEmpty ? name[0] : 'M',
                       style: TextStyle(
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -602,12 +601,12 @@ class _NutritionistDashboardScreenState
       label: Text(label),
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: PBMCTheme.primaryColor,
-        foregroundColor: PBMCTheme.accentColor,
+        backgroundColor: PBMCTheme.motherPrimary,
+        foregroundColor: PBMCTheme.motherTextPrimary,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
+        shadowColor: PBMCTheme.motherPrimary.withOpacity(0.3),
       ),
     );
   }

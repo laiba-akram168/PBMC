@@ -5,7 +5,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart' show SharedPreferences;
+import 'package:shared_preferences/shared_preferences.dart'
+    show SharedPreferences;
 
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/Screens/Navigation/doctorNavBar.dart';
@@ -50,69 +51,6 @@ class _DSignInScreenState extends State<DSignInScreen> {
     );
   }
 
-  Widget _emailField() {
-    return TextFormField(
-      controller: _email,
-      keyboardType: TextInputType.emailAddress,
-      style: TextStyle(color: Colors.black, fontSize: 14.sp),
-      decoration: _inputDecoration(hint: "Email address"),
-      validator: (v) {
-        final value = v?.trim() ?? '';
-        if (value.isEmpty) return 'Please enter your email';
-        // FIX: removed stray space; allow TLDs >4 chars
-        final ok = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$').hasMatch(value);
-        return ok ? null : 'Please enter a valid email';
-      },
-    );
-  }
-
-  Widget _passwordField() {
-    return TextFormField(
-      controller: _password,
-      obscureText: _obscure,
-      style: TextStyle(color: Colors.black, fontSize: 14.sp),
-      decoration: _inputDecoration(
-        hint: "Password",
-        suffix: IconButton(
-          icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility,
-              color: Colors.grey, size: 20.sp),
-          onPressed: () => setState(() => _obscure = !_obscure),
-        ),
-      ),
-      validator: (v) {
-        if (v == null || v.isEmpty) return 'Please enter your password';
-        if (v.length < 6) return 'Password must be at least 6 characters';
-        return null;
-      },
-    );
-  }
-
-  InputDecoration _inputDecoration({required String hint, Widget? suffix}) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: GoogleFonts.poppins(color: Colors.grey.shade600, fontSize: 14.sp),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-      suffixIcon: suffix,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: Color(0xFF8B6BB1), width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: Colors.redAccent),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12.r),
-        borderSide: const BorderSide(color: Colors.redAccent, width: 2),
-      ),
-    );
-  }
 
   // ---------- Auth + FCM ----------
   Future<void> _saveDoctorFcmToken(User user) async {
@@ -165,7 +103,9 @@ class _DSignInScreenState extends State<DSignInScreen> {
       final uid = user.uid;
 
       final psychSnap = await FirebaseFirestore.instance
-          .collection('psychiatrist') // ensure exact collection name in Firestore
+          .collection(
+            'psychiatrist',
+          ) // ensure exact collection name in Firestore
           .doc(uid)
           .get();
 
@@ -177,23 +117,33 @@ class _DSignInScreenState extends State<DSignInScreen> {
           await prefs.setString('doctorId', psychSnap.id);
           await prefs.setString('doctorName', (d['name'] ?? '').toString());
           if (!mounted) return;
-          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => pDoctorNavBar()));
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => pDoctorNavBar()),
+          );
           return;
         }
       }
 
-      final docSnap =
-      await FirebaseFirestore.instance.collection('Doctors').doc(uid).get();
+      final docSnap = await FirebaseFirestore.instance
+          .collection('Doctors')
+          .doc(uid)
+          .get();
 
       final userData = docSnap.data();
       if (userData != null &&
           (userData['role'] ?? '').toString().toLowerCase() == 'doctor') {
         await prefs.setString('role', 'doctor');
         await prefs.setString('doctorId', docSnap.id);
-        await prefs.setString('doctorName', (userData['name'] ?? '').toString());
+        await prefs.setString(
+          'doctorName',
+          (userData['name'] ?? '').toString(),
+        );
         if (!mounted) return;
         Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (_) => const DoctorNavBar()));
+          context,
+          MaterialPageRoute(builder: (_) => const DoctorNavBar()),
+        );
         return;
       }
 
@@ -232,39 +182,23 @@ class _DSignInScreenState extends State<DSignInScreen> {
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const DSignInScreen()),
-          (route) => false,
-    );
-  }
-
-  // ---------- UI ----------
-  Widget _socialBtn(IconData icon, Color color) {
-    return InkWell(
-      onTap: () {}, // TODO: wire social login if needed
-      borderRadius: BorderRadius.circular(24.r),
-      child: Container(
-        width: 48.w,
-        height: 48.h,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24.r),
-          boxShadow: const [
-            BoxShadow(color: Color.fromRGBO(0, 0, 0, 0.1), blurRadius: 8, offset: Offset(0, 2)),
-          ],
-        ),
-        child: Icon(icon, color: color, size: 24.sp),
-      ),
+      (route) => false,
     );
   }
 
   void _toForgot() {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen()));
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ForgotPasswordScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: PBMCTheme.buildBackground(
+      backgroundColor: PBMCTheme.motherCardLight,
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 40.h),
@@ -273,112 +207,392 @@ class _DSignInScreenState extends State<DSignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Title
-                Text('PBMC',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.greatVibes(
-                      textStyle: TextStyle(fontSize: 64.sp, color: Colors.white),
-                    )),
+                // Header Section
+                SizedBox(height: 40.h),
+                Text(
+                  'PBMC',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.greatVibes(
+                    fontSize: 56.sp,
+                    color: PBMCTheme.motherTextPrimary,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Text(
+                  'Welcome Back',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: PBMCTheme.motherTextPrimary,
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 SizedBox(height: 8.h),
-                Text('Welcome Back',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                        color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.w500)),
+                Text(
+                  'Sign in to continue',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    color: PBMCTheme.motherTextSecondary,
+                    fontSize: 14.sp,
+                  ),
+                ),
                 SizedBox(height: 40.h),
 
-                _emailField(),
+                _buildCleanEmailField(),
                 SizedBox(height: 16.h),
-                _passwordField(),
-                SizedBox(height: 8.h),
+                _buildCleanPasswordField(),
+                SizedBox(height: 16.h),
 
                 Row(
                   children: [
-                    Checkbox(
-                      value: _rememberMe,
-                      onChanged: (v) => setState(() => _rememberMe = v ?? false),
-                      activeColor: const Color(0xFF8B6BB1),
-                      checkColor: Colors.white,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    SizedBox(
+                      width: 20.w,
+                      height: 20.h,
+                      child: Checkbox(
+                        value: _rememberMe,
+                        onChanged: (v) =>
+                            setState(() => _rememberMe = v ?? false),
+                        activeColor: PBMCTheme.motherPrimary,
+                        checkColor: Colors.white,
+                        side: BorderSide(
+                          color: PBMCTheme.motherTextSecondary.withOpacity(0.6),
+                        ),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                      ),
                     ),
-                    Text("Remember me",
-                        style: GoogleFonts.poppins(color: Colors.white, fontSize: 14.sp)),
+                    SizedBox(width: 8.w),
+                    Text(
+                      "Remember me",
+                      style: GoogleFonts.poppins(
+                        color: PBMCTheme.motherTextSecondary,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                     const Spacer(),
                     GestureDetector(
-                        onTap: _toForgot,
-                        child: Text("Forgot password?",
-                            style: GoogleFonts.poppins(
-                                color: const Color(0xFF8B6BB1),
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w500))),
+                      onTap: _toForgot,
+                      child: Text(
+                        "Forgot password?",
+                        style: GoogleFonts.poppins(
+                          color: PBMCTheme.motherPrimary,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 SizedBox(height: 24.h),
 
-                ElevatedButton(
-                  onPressed: _loading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B6BB1),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-                    padding: EdgeInsets.symmetric(vertical: 16.h),
-                    elevation: 2,
+                // Sign In Button
+                SizedBox(
+                  height: 48.h,
+                  child: ElevatedButton(
+                    onPressed: _loading ? null : _login,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: PBMCTheme.motherPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                    ),
+                    child: _loading
+                        ? SizedBox(
+                            width: 20.w,
+                            height: 20.h,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: PBMCTheme.motherTextPrimary,
+                            ),
+                          )
+                        : Text(
+                            "Sign In",
+                            style: GoogleFonts.poppins(
+                              color: PBMCTheme.motherTextPrimary,
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
-                  child: _loading
-                      ? SizedBox(
-                    width: 24.w,
-                    height: 24.h,
-                    child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
-                  )
-                      : Text("SIGN IN",
-                      style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5)),
+                ),
+                SizedBox(height: 32.h),
+
+                // Divider
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
+                        thickness: 1,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w),
+                      child: Text(
+                        "or continue with",
+                        style: GoogleFonts.poppins(
+                          color: PBMCTheme.motherTextSecondary,
+                          fontSize: 13.sp,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: PBMCTheme.motherSecondary.withOpacity(0.3),
+                        thickness: 1,
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(height: 24.h),
 
-                Row(children: [
-                  const Expanded(child: Divider(color: Color.fromRGBO(255, 255, 255, 0.3), thickness: 1)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12.w),
-                    child: Text("Or continue with",
-                        style: GoogleFonts.poppins(color: Colors.white70, fontSize: 14.sp)),
-                  ),
-                  const Expanded(child: Divider(color: Color.fromRGBO(255, 255, 255, 0.3), thickness: 1)),
-                ]),
-                SizedBox(height: 24.h),
+                // Social Buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildSocialButton(Icons.facebook, Colors.blue),
+                    SizedBox(width: 20.w),
+                    _buildSocialButton(Icons.email, Colors.red),
+                  ],
+                ),
+                SizedBox(height: 32.h),
 
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  _socialBtn(Icons.facebook, Colors.blue),
-                  SizedBox(width: 20.w),
-                  _socialBtn(Icons.email, Colors.red),
-                ]),
-                SizedBox(height: 40.h),
-
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text("Don't have an account?",
-                      style: GoogleFonts.poppins(color: Colors.white, fontSize: 14.sp)),
-                  SizedBox(width: 4.w),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SpecialistRegistrationScreen()),
-                      );
-                    },
-                    child: Text("Sign up",
+                // Sign Up Link
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      "Don't have an account?",
+                      style: GoogleFonts.poppins(
+                        color: PBMCTheme.motherTextSecondary,
+                        fontSize: 14.sp,
+                      ),
+                    ),
+                    SizedBox(width: 4.w),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const SpecialistRegistrationScreen(),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        "Sign up",
                         style: GoogleFonts.poppins(
-                          color: const Color(0xFF8B6BB1),
+                          color: PBMCTheme.motherPrimary,
+                          fontWeight: FontWeight.w600,
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                          decoration: TextDecoration.underline,
-                        )),
-                  ),
-                ]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 20.h),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCleanEmailField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Email",
+          style: GoogleFonts.poppins(
+            color: PBMCTheme.motherTextPrimary,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Container(
+          decoration: BoxDecoration(
+            color: PBMCTheme.motherCardLight,
+            borderRadius: BorderRadius.circular(8.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            style: GoogleFonts.poppins(
+              color: PBMCTheme.motherTextPrimary,
+              fontSize: 15.sp,
+            ),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: PBMCTheme.motherCardLight,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16.w,
+                vertical: 14.h,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: const BorderSide(color: Colors.redAccent),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+              ),
+              hintText: "Enter your email",
+              hintStyle: GoogleFonts.poppins(
+                color: PBMCTheme.motherTextSecondary,
+                fontSize: 15.sp,
+              ),
+            ),
+            validator: (v) {
+              final value = v?.trim() ?? '';
+              if (value.isEmpty) return 'Please enter your email';
+              final ok = RegExp(
+                r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$',
+              ).hasMatch(value);
+              return ok ? null : 'Please enter a valid email';
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCleanPasswordField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          "Password",
+          style: GoogleFonts.poppins(
+            color: PBMCTheme.motherTextPrimary,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Container(
+          decoration: BoxDecoration(
+            color: PBMCTheme.motherCardLight,
+            borderRadius: BorderRadius.circular(8.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: TextFormField(
+            controller: _password,
+            obscureText: _obscure,
+            style: GoogleFonts.poppins(
+              color: PBMCTheme.motherTextPrimary,
+              fontSize: 15.sp,
+            ),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: PBMCTheme.motherCardLight,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 16.w,
+                vertical: 14.h,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: BorderSide(
+                  color: PBMCTheme.motherPrimary,
+                  width: 2,
+                ),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: const BorderSide(color: Colors.redAccent),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.r),
+                borderSide: const BorderSide(color: Colors.redAccent, width: 2),
+              ),
+              hintText: "Enter your password",
+              hintStyle: GoogleFonts.poppins(
+                color: PBMCTheme.motherTextSecondary,
+                fontSize: 15.sp,
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscure ? Icons.visibility_off : Icons.visibility,
+                  color: PBMCTheme.motherTextSecondary,
+                  size: 20.sp,
+                ),
+                onPressed: () => setState(() => _obscure = !_obscure),
+                padding: EdgeInsets.only(right: 8.w),
+              ),
+            ),
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Please enter your password';
+              if (v.length < 6) return 'Password must be at least 6 characters';
+              return null;
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSocialButton(IconData icon, Color color) {
+    return InkWell(
+      onTap: () {},
+      borderRadius: BorderRadius.circular(24.r),
+      child: Container(
+        width: 48.w,
+        height: 48.h,
+        decoration: BoxDecoration(
+          color: PBMCTheme.motherCardLight,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(
+            color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Icon(icon, color: color, size: 24.sp),
       ),
     );
   }

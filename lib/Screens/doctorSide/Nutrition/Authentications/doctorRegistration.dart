@@ -132,11 +132,11 @@ class _SpecialistRegistrationScreenState
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          backgroundColor: PBMCTheme.cardColor,
+          backgroundColor: PBMCTheme.motherDark,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: PBMCTheme.primaryColor),
+              CircularProgressIndicator(color: PBMCTheme.motherPrimary),
               const SizedBox(height: 20),
               const Text(
                 'Uploading file...',
@@ -207,8 +207,8 @@ class _SpecialistRegistrationScreenState
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                PBMCTheme.primaryColor.withOpacity(0.95),
-                PBMCTheme.primaryLight.withOpacity(0.85),
+                PBMCTheme.motherPrimary.withOpacity(0.95),
+                PBMCTheme.motherSecondary.withOpacity(0.85),
               ],
             ),
             borderRadius: BorderRadius.circular(16),
@@ -316,7 +316,7 @@ class _SpecialistRegistrationScreenState
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
@@ -325,15 +325,15 @@ class _SpecialistRegistrationScreenState
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    PBMCTheme.primaryColor.withOpacity(0.2),
-                    PBMCTheme.primaryLight.withOpacity(0.1),
+                    PBMCTheme.motherPrimary.withOpacity(0.2),
+                    PBMCTheme.motherSecondary.withOpacity(0.1),
                   ],
                 ),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.hourglass_empty_rounded,
-                color: PBMCTheme.primaryColor,
+                color: PBMCTheme.motherPrimary,
                 size: 30,
               ),
             ),
@@ -375,10 +375,10 @@ class _SpecialistRegistrationScreenState
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: PBMCTheme.primaryColor.withOpacity(0.1),
+                color: PBMCTheme.motherPrimary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: PBMCTheme.primaryColor.withOpacity(0.3),
+                  color: PBMCTheme.motherPrimary.withOpacity(0.3),
                 ),
               ),
               child: Column(
@@ -387,7 +387,7 @@ class _SpecialistRegistrationScreenState
                     children: [
                       Icon(
                         Icons.check_circle_outline,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                         size: 20,
                       ),
                       const SizedBox(width: 8),
@@ -458,7 +458,7 @@ class _SpecialistRegistrationScreenState
             height: 50,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+                colors: [PBMCTheme.motherPrimary, PBMCTheme.motherSecondary],
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -515,8 +515,9 @@ class _SpecialistRegistrationScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: PBMCTheme.cardColor,
-      body: PBMCTheme.buildBackground(
+      backgroundColor: PBMCTheme.motherCardLight,
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Padding(
@@ -598,8 +599,8 @@ class _SpecialistRegistrationScreenState
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      PBMCTheme.primaryColor.withOpacity(0.1),
-                      PBMCTheme.primaryLight.withOpacity(0.05),
+                      PBMCTheme.motherPrimary.withOpacity(0.1),
+                      PBMCTheme.motherSecondary.withOpacity(0.05),
                     ],
                   ),
                   shape: BoxShape.circle,
@@ -607,13 +608,13 @@ class _SpecialistRegistrationScreenState
                 child: Icon(
                   Icons.medical_services_rounded,
                   size: 64,
-                  color: PBMCTheme.primaryColor,
+                  color: PBMCTheme.motherPrimary,
                 ),
               ),
               const SizedBox(height: 20),
               ShaderMask(
                 shaderCallback: (bounds) => LinearGradient(
-                  colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+                  colors: [PBMCTheme.motherPrimary, PBMCTheme.motherSecondary],
                 ).createShader(bounds),
                 child: Text(
                   'Join as a Specialist',
@@ -631,7 +632,7 @@ class _SpecialistRegistrationScreenState
                 '🩺 Create your professional account to start helping patients',
                 style: TextStyle(
                   fontSize: 16,
-                  color: PBMCTheme.accentColor.withOpacity(0.7),
+                  color: PBMCTheme.motherTextPrimary.withOpacity(0.7),
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
@@ -650,7 +651,7 @@ class _SpecialistRegistrationScreenState
         Text(
           'I am a *',
           style: TextStyle(
-            color: PBMCTheme.accentColor,
+            color: PBMCTheme.motherTextPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -702,18 +703,18 @@ class _SpecialistRegistrationScreenState
         duration: const Duration(milliseconds: 300),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: isSelected ? PBMCTheme.primaryColor : Colors.transparent,
+          color: isSelected ? PBMCTheme.motherPrimary : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected
-                ? PBMCTheme.primaryColor
-                : PBMCTheme.secondaryColor.withOpacity(0.5),
+                ? PBMCTheme.motherPrimary
+                : PBMCTheme.motherTextSecondary.withOpacity(0.5),
             width: isSelected ? 2 : 1.5,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: PBMCTheme.primaryColor.withOpacity(0.3),
+                    color: PBMCTheme.motherPrimary.withOpacity(0.3),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -727,16 +728,16 @@ class _SpecialistRegistrationScreenState
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? PBMCTheme.accentColor
-                    : PBMCTheme.secondaryColor.withOpacity(0.1),
+                    ? PBMCTheme.motherTextPrimary
+                    : PBMCTheme.motherTextSecondary.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 28,
                 color: isSelected
-                    ? PBMCTheme.primaryColor
-                    : PBMCTheme.secondaryColor,
+                    ? PBMCTheme.motherPrimary
+                    : PBMCTheme.motherTextSecondary,
               ),
             ),
             const SizedBox(height: 12),
@@ -744,8 +745,8 @@ class _SpecialistRegistrationScreenState
               title,
               style: TextStyle(
                 color: isSelected
-                    ? PBMCTheme.accentColor
-                    : PBMCTheme.secondaryColor,
+                    ? PBMCTheme.motherTextPrimary
+                    : PBMCTheme.motherTextSecondary,
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),
@@ -771,7 +772,7 @@ class _SpecialistRegistrationScreenState
           Text(
             '$label *',
             style: TextStyle(
-              color: PBMCTheme.accentColor,
+              color: PBMCTheme.motherTextPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -802,7 +803,7 @@ class _SpecialistRegistrationScreenState
                 prefixIcon: icon != null
                     ? Icon(
                         icon,
-                        color: PBMCTheme.primaryColor.withOpacity(0.7),
+                        color: PBMCTheme.motherPrimary.withOpacity(0.7),
                         size: 22,
                       )
                     : null,
@@ -817,14 +818,14 @@ class _SpecialistRegistrationScreenState
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.2),
                     width: 1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: PBMCTheme.primaryColor,
+                    color: PBMCTheme.motherPrimary,
                     width: 2,
                   ),
                 ),
@@ -875,7 +876,7 @@ class _SpecialistRegistrationScreenState
           Text(
             'Phone Number *',
             style: TextStyle(
-              color: PBMCTheme.accentColor,
+              color: PBMCTheme.motherTextPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -905,7 +906,7 @@ class _SpecialistRegistrationScreenState
                       bottomLeft: Radius.circular(12),
                     ),
                     border: Border.all(
-                      color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                      color: PBMCTheme.motherTextSecondary.withOpacity(0.2),
                     ),
                   ),
                   child: DropdownButtonHideUnderline(
@@ -913,7 +914,7 @@ class _SpecialistRegistrationScreenState
                       value: _selectedCountryCode,
                       icon: Icon(
                         Icons.arrow_drop_down,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                       style: TextStyle(
                         color: Colors.black,
@@ -981,7 +982,7 @@ class _SpecialistRegistrationScreenState
                           bottomRight: Radius.circular(12),
                         ),
                         borderSide: BorderSide(
-                          color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                          color: PBMCTheme.motherTextSecondary.withOpacity(0.2),
                           width: 1,
                         ),
                       ),
@@ -991,7 +992,7 @@ class _SpecialistRegistrationScreenState
                           bottomRight: Radius.circular(12),
                         ),
                         borderSide: BorderSide(
-                          color: PBMCTheme.primaryColor,
+                          color: PBMCTheme.motherPrimary,
                           width: 2,
                         ),
                       ),
@@ -1055,7 +1056,7 @@ class _SpecialistRegistrationScreenState
           Text(
             '$label *',
             style: TextStyle(
-              color: PBMCTheme.accentColor,
+              color: PBMCTheme.motherTextPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 14,
             ),
@@ -1094,14 +1095,14 @@ class _SpecialistRegistrationScreenState
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: PBMCTheme.secondaryColor.withOpacity(0.2),
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.2),
                     width: 1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(
-                    color: PBMCTheme.primaryColor,
+                    color: PBMCTheme.motherPrimary,
                     width: 2,
                   ),
                 ),
@@ -1118,7 +1119,7 @@ class _SpecialistRegistrationScreenState
                     isVisible
                         ? Icons.visibility_rounded
                         : Icons.visibility_off_rounded,
-                    color: PBMCTheme.primaryColor.withOpacity(0.7),
+                    color: PBMCTheme.motherPrimary.withOpacity(0.7),
                     size: 22,
                   ),
                   onPressed: onToggle,
@@ -1149,7 +1150,7 @@ class _SpecialistRegistrationScreenState
         Text(
           'Professional Certification *',
           style: TextStyle(
-            color: PBMCTheme.accentColor,
+            color: PBMCTheme.motherTextPrimary,
             fontWeight: FontWeight.w600,
             fontSize: 14,
           ),
@@ -1165,7 +1166,7 @@ class _SpecialistRegistrationScreenState
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: PBMCTheme.secondaryColor.withOpacity(0.3),
+                color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
                 width: 1.5,
               ),
               boxShadow: [
@@ -1181,12 +1182,12 @@ class _SpecialistRegistrationScreenState
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: PBMCTheme.primaryColor.withOpacity(0.1),
+                    color: PBMCTheme.motherPrimary.withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.upload_rounded,
-                    color: PBMCTheme.primaryColor,
+                    color: PBMCTheme.motherPrimary,
                     size: 24,
                   ),
                 ),
@@ -1200,7 +1201,7 @@ class _SpecialistRegistrationScreenState
                         style: TextStyle(
                           color: _fileName != null
                               ? Colors.black
-                              : PBMCTheme.cardColor,
+                              : PBMCTheme.motherDark,
                           fontWeight: FontWeight.w600,
                           fontSize: 16,
                         ),
@@ -1210,7 +1211,7 @@ class _SpecialistRegistrationScreenState
                       Text(
                         'PDF, JPG, PNG (Max 10MB)',
                         style: TextStyle(
-                          color: PBMCTheme.secondaryColor.withOpacity(0.7),
+                          color: PBMCTheme.motherTextSecondary.withOpacity(0.7),
                           fontSize: 12,
                         ),
                       ),
@@ -1219,7 +1220,7 @@ class _SpecialistRegistrationScreenState
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: PBMCTheme.primaryColor,
+                  color: PBMCTheme.motherPrimary,
                   size: 24,
                 ),
               ],
@@ -1279,22 +1280,22 @@ class _SpecialistRegistrationScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: PBMCTheme.primaryColor.withOpacity(0.05),
+        color: PBMCTheme.motherPrimary.withOpacity(0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: PBMCTheme.primaryColor.withOpacity(0.1)),
+        border: Border.all(color: PBMCTheme.motherPrimary.withOpacity(0.1)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Theme(
             data: Theme.of(context).copyWith(
-              unselectedWidgetColor: PBMCTheme.secondaryColor.withOpacity(0.5),
+              unselectedWidgetColor: PBMCTheme.motherTextSecondary.withOpacity(0.5),
             ),
             child: Checkbox(
               value: agreedToTerms,
               onChanged: (val) => setState(() => agreedToTerms = val ?? false),
-              activeColor: PBMCTheme.primaryColor,
-              checkColor: PBMCTheme.accentColor,
+              activeColor: PBMCTheme.motherPrimary,
+              checkColor: PBMCTheme.motherTextPrimary,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -1305,7 +1306,7 @@ class _SpecialistRegistrationScreenState
             child: RichText(
               text: TextSpan(
                 style: TextStyle(
-                  color: PBMCTheme.accentColor.withOpacity(0.8),
+                  color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
                   fontSize: 14,
                   height: 1.4,
                 ),
@@ -1314,7 +1315,7 @@ class _SpecialistRegistrationScreenState
                   TextSpan(
                     text: 'Terms & Conditions',
                     style: TextStyle(
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       fontWeight: FontWeight.bold,
                       decoration: TextDecoration.underline,
                     ),
@@ -1324,7 +1325,7 @@ class _SpecialistRegistrationScreenState
                   TextSpan(
                     text: 'Privacy Policy',
                     style: TextStyle(
-                      color: PBMCTheme.primaryColor,
+                      color: PBMCTheme.motherPrimary,
                       fontWeight: FontWeight.bold,
                       decoration: TextDecoration.underline,
                     ),
@@ -1346,14 +1347,14 @@ class _SpecialistRegistrationScreenState
       height: 56,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [PBMCTheme.primaryColor, PBMCTheme.primaryLight],
+          colors: [PBMCTheme.motherPrimary, PBMCTheme.motherSecondary],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: PBMCTheme.primaryColor.withOpacity(0.4),
+            color: PBMCTheme.motherPrimary.withOpacity(0.4),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -1402,7 +1403,7 @@ class _SpecialistRegistrationScreenState
       children: [
         Expanded(
           child: Divider(
-            color: PBMCTheme.secondaryColor.withOpacity(0.3),
+            color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
             thickness: 1,
           ),
         ),
@@ -1411,14 +1412,14 @@ class _SpecialistRegistrationScreenState
           child: Text(
             'Or continue with',
             style: TextStyle(
-              color: PBMCTheme.accentColor.withOpacity(0.6),
+              color: PBMCTheme.motherTextPrimary.withOpacity(0.6),
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
         Expanded(
           child: Divider(
-            color: PBMCTheme.secondaryColor.withOpacity(0.3),
+            color: PBMCTheme.motherTextSecondary.withOpacity(0.3),
             thickness: 1,
           ),
         ),
@@ -1512,14 +1513,14 @@ class _SpecialistRegistrationScreenState
         text: TextSpan(
           text: 'Already have an account? ',
           style: TextStyle(
-            color: PBMCTheme.accentColor.withOpacity(0.7),
+            color: PBMCTheme.motherTextPrimary.withOpacity(0.7),
             fontSize: 15,
           ),
           children: [
             TextSpan(
               text: 'Login here',
               style: TextStyle(
-                color: PBMCTheme.primaryColor,
+                color: PBMCTheme.motherPrimary,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
                 decoration: TextDecoration.underline,

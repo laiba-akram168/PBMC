@@ -339,7 +339,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
           ),
           boxShadow: [
             BoxShadow(
-              color: (isMine ? PBMCTheme.primaryColor : Colors.black)
+              color: (isMine ? PBMCTheme.motherPrimary : Colors.black)
                   .withOpacity(0.2),
               blurRadius: 8,
               offset: const Offset(0, 2),
@@ -424,7 +424,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
       appBar: AppBar(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherDark,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -434,7 +434,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: PBMCTheme.primaryColor,
+              backgroundColor: PBMCTheme.motherPrimary,
               backgroundImage: widget.motherAvatarUrl != null
                   ? NetworkImage(widget.motherAvatarUrl!)
                   : null,
@@ -469,8 +469,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
           ],
         ),
       ),
-      body: PBMCTheme.buildBackground(
-        child: Column(
+      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: Column(
           children: [
             Expanded(
               child: StreamBuilder<QuerySnapshot>(
@@ -484,7 +483,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                     );
                   }
@@ -556,7 +555,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
             ),
             Container(
               decoration: BoxDecoration(
-                color: PBMCTheme.cardColor,
+                color: PBMCTheme.motherDark,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.2),
@@ -572,14 +571,14 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
                     IconButton(
                       icon: const Icon(
                         Iconsax.gallery_copy,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                       onPressed: _isSending ? null : _pickAndSendImage,
                     ),
                     IconButton(
                       icon: const Icon(
                         Iconsax.document_copy,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherPrimary,
                       ),
                       onPressed: _isSending ? null : _pickAndSendDocument,
                     ),
@@ -629,7 +628,7 @@ class _DoctorTherapyChatScreenState extends State<DoctorTherapyChatScreen>
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: PBMCTheme.primaryColor.withOpacity(0.3),
+                            color: PBMCTheme.motherPrimary.withOpacity(0.3),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
