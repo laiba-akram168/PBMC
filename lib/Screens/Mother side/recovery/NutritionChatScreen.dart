@@ -248,8 +248,11 @@ class _NutritionChatScreenState extends State<NutritionChatScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 gradient: isMine
-                    ? const LinearGradient(
-                        colors: [Color(0xFF9B7AAB), Color(0xFF7A5F8A)],
+                    ? LinearGradient(
+                        colors: [
+                          PBMCTheme.motherPrimary,
+                          PBMCTheme.motherSecondary,
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       )

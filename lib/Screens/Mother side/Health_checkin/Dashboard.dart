@@ -1288,17 +1288,14 @@ class _ReminderSettingsSheetState extends State<_ReminderSettingsSheet> {
                       children: [
                         const Row(
                           children: [
-                            Icon(
-                              Icons.access_time,
-                              color: PBMCTheme.motherTextPrimary,
-                            ),
+                            Icon(Icons.access_time, color: Colors.white),
                             SizedBox(width: 12),
                             Text(
                               'Reminder Time',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w500,
-                                color: PBMCTheme.motherTextPrimary,
+                                color: Colors.white,
                               ),
                             ),
                           ],

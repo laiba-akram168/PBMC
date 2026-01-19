@@ -1160,7 +1160,7 @@ class _DoctorCardState extends State<_DoctorCard>
                               labelStyle: TextStyle(
                                 color: selectedDay == day
                                     ? Colors.white
-                                    : Colors.purple,
+                                    : Colors.white,
                               ),
                             );
                           }).toList(),

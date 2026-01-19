@@ -393,7 +393,7 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: PBMCTheme.motherTextPrimary,
+              color: Colors.white,
               letterSpacing: 0.5,
             ),
           ),
@@ -431,13 +431,16 @@ class _MedicationsRemindersScreenState extends State<MedicationsRemindersScreen>
           const SizedBox(height: 16),
           Text(
             'No medications added yet',
-            style: TextStyle(color: PBMCTheme.motherTextPrimary, fontSize: 16),
+            style: TextStyle(
+              color: const Color.fromARGB(255, 246, 255, 251),
+              fontSize: 16,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Add your first medication above',
             style: TextStyle(
-              color: PBMCTheme.motherTextSecondary,
+              color: const Color.fromARGB(255, 246, 246, 246),
               fontSize: 14,
             ),
           ),

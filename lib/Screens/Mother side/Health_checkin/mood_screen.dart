@@ -287,11 +287,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
             : Colors.white,
         title: Text(
           'Mood & Mental Health',
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
-          ),
+          style: const TextStyle(color: Colors.white),
         ),
         elevation: 0,
         iconTheme: IconThemeData(
@@ -447,14 +443,12 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
       children: [
         Text(
           'Weekly Mental Health Check',
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: PBMCTheme.motherTextPrimary,
-          ),
+          style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
         ),
         SizedBox(height: 8),
         Text(
           'Rate how you felt this week (1 = Strongly Disagree, 5 = Strongly Agree)',
-          style: TextStyle(color: PBMCTheme.motherTextPrimary),
+          style: TextStyle(color: Colors.white),
         ),
         SizedBox(height: 16),
         ...List.generate(
@@ -477,7 +471,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               Expanded(
                 child: Text(
                   questions[index],
-                  style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                  style: TextStyle(color: Colors.white),
                 ),
               ),
               SizedBox(width: 8),
@@ -548,7 +542,7 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
         Text(
           'Additional Notes (Optional)',
           style: theme.textTheme.titleLarge?.copyWith(
-            color: PBMCTheme.motherTextPrimary,
+            color: const Color.fromARGB(255, 249, 249, 249),
           ),
         ),
         SizedBox(height: 12),
@@ -562,9 +556,11 @@ class _MoodMentalHealthScreenState extends State<MoodMentalHealthScreen>
               hintText: 'Write any additional thoughts...',
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
-              hintStyle: TextStyle(color: PBMCTheme.motherTextSecondary),
+              hintStyle: TextStyle(
+                color: const Color.fromARGB(255, 255, 255, 255),
+              ),
             ),
-            style: TextStyle(color: PBMCTheme.motherTextPrimary),
+            style: TextStyle(color: const Color.fromARGB(255, 247, 248, 248)),
           ),
         ),
       ],

@@ -747,22 +747,22 @@ class _DashboardState extends State<Dashboard>
             );
           },
         ),
-        _actionCard(
-          Icons.history,
-          "Caretaker History",
-          const Color.fromARGB(255, 255, 255, 255),
-          () {
-            Navigator.push(
-              context,
-              PageRouteBuilder(
-                pageBuilder: (_, __, ___) => const MotherHistoryScreen(),
-                transitionsBuilder: (_, animation, __, child) {
-                  return FadeTransition(opacity: animation, child: child);
-                },
-              ),
-            );
-          },
-        ),
+        // _actionCard(
+        //   Icons.history,
+        //   "Caretaker History",
+        //   const Color.fromARGB(255, 255, 255, 255),
+        //   () {
+        //     Navigator.push(
+        //       context,
+        //       PageRouteBuilder(
+        //         pageBuilder: (_, __, ___) => const MotherHistoryScreen(),
+        //         transitionsBuilder: (_, animation, __, child) {
+        //           return FadeTransition(opacity: animation, child: child);
+        //         },
+        //       ),
+        //     );
+        //   },
+        // ),
         _actionCard(
           Icons.note_add,
           "Blogs",

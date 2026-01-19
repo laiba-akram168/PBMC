@@ -200,6 +200,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -212,13 +213,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
                         ),
                         Text(
                           ' (${widget.product.reviewCount} reviews)',
                           style: TextStyle(
                             fontSize: 16,
-                            color: Colors.grey[600],
+                            color: Colors.white.withOpacity(0.7),
                           ),
                         ),
                       ],
@@ -262,6 +264,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
 
@@ -302,11 +305,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     // Vendor
                     Row(
                       children: [
-                        const Icon(Icons.store, size: 20),
+                        const Icon(
+                          Icons.store,
+                          size: 20,
+                          color: Color.fromARGB(255, 0, 58, 35),
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Sold by: ${widget.product.vendor}',
-                          style: const TextStyle(fontSize: 16),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Color.fromARGB(255, 0, 58, 35),
+                          ),
                         ),
                       ],
                     ),
@@ -316,11 +326,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     // Category
                     Row(
                       children: [
-                        const Icon(Icons.category, size: 20),
+                        const Icon(
+                          Icons.category,
+                          size: 20,
+                          color: Color.fromARGB(255, 0, 58, 35),
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Category: ${widget.product.category}',
-                          style: const TextStyle(fontSize: 16),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Color.fromARGB(255, 0, 58, 35),
+                          ),
                         ),
                       ],
                     ),
@@ -335,12 +352,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
+                        color: Color.fromARGB(255, 0, 58, 35),
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       widget.product.description,
-                      style: const TextStyle(fontSize: 16, height: 1.5),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.5,
+                        color: Color.fromARGB(255, 0, 58, 35),
+                      ),
                     ),
 
                     const SizedBox(height: 24),

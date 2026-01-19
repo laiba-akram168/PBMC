@@ -314,7 +314,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
         children: [
           _buildSectionTitle('Sleep Tracker', theme, Icons.bedtime_outlined),
           Card(
-            color: PBMCTheme.motherCardLight,
+            color: Colors.black.withOpacity(0.3),
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -334,7 +334,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                       Text(
                         '${_sleepHours.toStringAsFixed(1)} hours',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: PBMCTheme.motherTextPrimary,
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -387,7 +387,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          color: PBMCTheme.cardColor,
+          color: Colors.black.withOpacity(0.3),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: Column(
@@ -444,7 +444,7 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
                               key,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w500,
-                                color: PBMCTheme.motherTextPrimary,
+                                color: Colors.white,
                               ),
                             ),
                             const Spacer(),
@@ -523,21 +523,13 @@ class _SleepMealsFluidsScreenState extends State<SleepMealsFluidsScreen>
       padding: const EdgeInsets.only(bottom: 12, left: 8),
       child: Row(
         children: [
-          Icon(
-            icon,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : Colors.black87,
-            size: 24,
-          ),
+          Icon(icon, color: const Color.fromARGB(255, 0, 59, 31), size: 24),
           const SizedBox(width: 12),
           Text(
             title,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w600,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white
-                  : Colors.black87,
+              color: const Color.fromARGB(255, 0, 59, 31),
             ),
           ),
         ],

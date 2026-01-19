@@ -204,7 +204,9 @@ class OrderDetailsScreen extends StatelessWidget {
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   const Text('Subtotal'),
-                                  Text(order.formattedSubtotal),
+                                  Text(
+                                    'PKR ${(order.subtotal / 100).toStringAsFixed(2)}',
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 8),
@@ -214,7 +216,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                 children: [
                                   const Text('Tax'),
                                   Text(
-                                    '\$${(order.tax / 100).toStringAsFixed(2)}',
+                                    'PKR ${(order.tax / 100).toStringAsFixed(2)}',
                                   ),
                                 ],
                               ),
@@ -227,7 +229,7 @@ class OrderDetailsScreen extends StatelessWidget {
                                   Text(
                                     order.shippingCost == 0
                                         ? 'FREE'
-                                        : '\$${(order.shippingCost / 100).toStringAsFixed(2)}',
+                                        : 'PKR ${(order.shippingCost / 100).toStringAsFixed(2)}',
                                   ),
                                 ],
                               ),

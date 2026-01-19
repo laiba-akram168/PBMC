@@ -544,7 +544,7 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                                     label: Text(
                                       area,
                                       style: const TextStyle(
-                                        color: Colors.black,
+                                        color: Colors.white,
                                       ),
                                     ),
                                     selected: isSelected,
@@ -617,7 +617,7 @@ class _PainBleedingScreenState extends State<PainBleedingScreen>
                                       label: Text(
                                         type,
                                         style: const TextStyle(
-                                          color: Colors.black,
+                                          color: Colors.white,
                                         ),
                                       ),
                                       selected: isSelected,
