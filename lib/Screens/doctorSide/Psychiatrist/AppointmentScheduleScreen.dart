@@ -221,7 +221,11 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
     if (uid == null) {
       return Scaffold(
         backgroundColor: PBMCTheme.motherDark,
-        body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: Center(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: PBMCTheme.motherSideGradient,
+          ),
+          child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -276,7 +280,9 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
           ),
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SafeArea(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: q.snapshots(),
             builder: (ctx, snap) {
@@ -558,7 +564,15 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
-                            color: Colors.white.withOpacity(0.10),
+                            color: PBMCTheme.motherPrimary,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.06),
+                                blurRadius: 10,
+                                spreadRadius: 2,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
                           child: Material(
                             color: Colors.transparent,
@@ -1055,7 +1069,12 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                         icon: const Icon(
                                           Icons.upload_file,
                                           size: 18,
-                                          color: Colors.white,
+                                          color: Color.fromARGB(
+                                            255,
+                                            247,
+                                            247,
+                                            247,
+                                          ),
                                         ),
                                         label: const Text(
                                           'Upload Prescription',
@@ -1110,8 +1129,12 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
                                           }
                                         },
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor:
-                                              PBMCTheme.motherPrimary,
+                                          foregroundColor: const Color.fromARGB(
+                                            255,
+                                            242,
+                                            245,
+                                            244,
+                                          ),
                                           side: BorderSide(
                                             color: PBMCTheme.motherPrimary,
                                           ),

@@ -585,7 +585,9 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
 
           if (_isLoading)
             const Center(
-              child: CircularProgressIndicator(color: PBMCTheme.motherTextPrimary),
+              child: CircularProgressIndicator(
+                color: PBMCTheme.motherTextPrimary,
+              ),
             )
           else
             SafeArea(
@@ -676,7 +678,7 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
                                   _fee.toStringAsFixed(0),
                                   (v) => _fee = double.tryParse(v ?? '0') ?? 0,
                                   keyboardType: TextInputType.number,
-                                  prefixIcon: Icons.attach_money,
+                                  prefixIcon: Icons.payments_outlined,
                                 ),
                                 const SizedBox(height: 16),
 
@@ -1292,7 +1294,11 @@ class _PsychiatristProfileScreenState extends State<PsychiatristProfileScreen>
           color: (iconColor ?? PBMCTheme.motherPrimary).withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, size: 20, color: iconColor ?? PBMCTheme.motherPrimary),
+        child: Icon(
+          icon,
+          size: 20,
+          color: iconColor ?? PBMCTheme.motherPrimary,
+        ),
       ),
       title: Text(
         title,

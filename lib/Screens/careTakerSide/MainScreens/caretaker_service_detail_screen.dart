@@ -325,7 +325,9 @@ class _CaretakerServiceDetailScreenState
       ),
       body: _isLoading
           ? Center(
-              child: CircularProgressIndicator(color: PBMCTheme.caretakerAccent),
+              child: CircularProgressIndicator(
+                color: PBMCTheme.caretakerAccent,
+              ),
             )
           : SingleChildScrollView(
               padding: EdgeInsets.all(16.w),
@@ -588,7 +590,10 @@ class _CaretakerServiceDetailScreenState
         style: TextStyle(color: Colors.black87, fontSize: 15.sp),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: Colors.grey[500], fontSize: 15.sp),
+          hintStyle: TextStyle(
+            color: const Color.fromARGB(255, 97, 97, 97),
+            fontSize: 15.sp,
+          ),
           prefixIcon: Icon(icon, color: primaryColor),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.r),

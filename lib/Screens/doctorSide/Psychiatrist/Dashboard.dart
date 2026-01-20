@@ -4,7 +4,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart' show LiquidCircularProgressIndicator;
+import 'package:liquid_progress_indicator_v2/liquid_progress_indicator.dart'
+    show LiquidCircularProgressIndicator;
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:shimmer/shimmer.dart';
@@ -53,15 +54,27 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     super.initState();
 
     // Animations
-    _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
-    _fadeAnimation = CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut);
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeInOut,
+    );
 
-    _scaleController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+    _scaleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
     _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(
       CurvedAnimation(parent: _scaleController, curve: Curves.easeOutBack),
     );
 
-    _waveController = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
 
     Future.delayed(const Duration(milliseconds: 300), () {
       _fadeController.forward();
@@ -84,10 +97,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         .snapshots()
         .map((d) => (d.data()?['name'] as String?)?.trim())
         .asyncMap((name) async {
-      if (name != null && name.isNotEmpty) return name;
-      final fallback = await _db.collection('Doctors').doc(uid).get();
-      return (fallback.data()?['name'] as String?) ?? 'Doctor';
-    })
+          if (name != null && name.isNotEmpty) return name;
+          final fallback = await _db.collection('Doctors').doc(uid).get();
+          return (fallback.data()?['name'] as String?) ?? 'Doctor';
+        })
         .asBroadcastStream();
 
     final now = DateTime.now();
@@ -97,13 +110,18 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     _todayApptsCount$ = _db
         .collection('appointments')
         .where('doctorId', isEqualTo: uid)
-        .where('scheduledAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday))
+        .where(
+          'scheduledAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfToday),
+        )
         .where('scheduledAt', isLessThan: Timestamp.fromDate(endOfToday))
         .snapshots()
-        .map((snap) => snap.docs.where((d) {
-      final status = (d.data()['status'] ?? '').toString().toLowerCase();
-      return status != 'cancelled';
-    }).length)
+        .map(
+          (snap) => snap.docs.where((d) {
+            final status = (d.data()['status'] ?? '').toString().toLowerCase();
+            return status != 'cancelled';
+          }).length,
+        )
         .asBroadcastStream();
 
     _pendingRequestsCount$ = _db
@@ -119,36 +137,45 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         .where('doctorId', isEqualTo: uid)
         .snapshots()
         .map((s) {
-      final set = <String>{};
-      for (final d in s.docs) {
-        final mid = (d.data()['motherId'] ?? '').toString();
-        if (mid.isNotEmpty) set.add(mid);
-      }
-      return set.length;
-    })
+          final set = <String>{};
+          for (final d in s.docs) {
+            final mid = (d.data()['motherId'] ?? '').toString();
+            if (mid.isNotEmpty) set.add(mid);
+          }
+          return set.length;
+        })
         .asBroadcastStream();
 
     final startOfMonth = DateTime(now.year, now.month, 1);
-    final startOfNextMonth =
-    (now.month == 12) ? DateTime(now.year + 1, 1, 1) : DateTime(now.year, now.month + 1, 1);
+    final startOfNextMonth = (now.month == 12)
+        ? DateTime(now.year + 1, 1, 1)
+        : DateTime(now.year, now.month + 1, 1);
 
     _sessionsThisMonthCount$ = _db
         .collection('appointments')
         .where('doctorId', isEqualTo: uid)
-        .where('scheduledAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+        .where(
+          'scheduledAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth),
+        )
         .where('scheduledAt', isLessThan: Timestamp.fromDate(startOfNextMonth))
         .snapshots()
-        .map((s) => s.docs.where((d) {
-      final status = (d.data()['status'] ?? '').toString().toLowerCase();
-      return status == 'completed';
-    }).length)
+        .map(
+          (s) => s.docs.where((d) {
+            final status = (d.data()['status'] ?? '').toString().toLowerCase();
+            return status == 'completed';
+          }).length,
+        )
         .asBroadcastStream();
 
     final paymentsQuery = _db
         .collection('payments-psychiatrist')
         .where('doctorId', isEqualTo: uid)
         .where('status', isEqualTo: 'settled')
-        .where('paidAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
+        .where(
+          'paidAt',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth),
+        )
         .where('paidAt', isLessThan: Timestamp.fromDate(startOfNextMonth));
 
     _earningsThisMonth$ = paymentsQuery.snapshots().asyncMap((s) async {
@@ -164,8 +191,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
       final appts = await _db
           .collection('appointments')
           .where('doctorId', isEqualTo: uid)
-          .where('scheduledAt', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth))
-          .where('scheduledAt', isLessThan: Timestamp.fromDate(startOfNextMonth))
+          .where(
+            'scheduledAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth),
+          )
+          .where(
+            'scheduledAt',
+            isLessThan: Timestamp.fromDate(startOfNextMonth),
+          )
           .get();
 
       num total = 0;
@@ -185,9 +218,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         .orderBy('createdAt', descending: true)
         .limit(10)
         .withConverter<Map<String, dynamic>>(
-      fromFirestore: (snap, _) => snap.data() ?? <String, dynamic>{},
-      toFirestore: (data, _) => data,
-    )
+          fromFirestore: (snap, _) => snap.data() ?? <String, dynamic>{},
+          toFirestore: (data, _) => data,
+        )
         .snapshots();
   }
 
@@ -206,7 +239,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: CustomScrollView(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: CustomScrollView(
           slivers: [
             SliverAppBar(
               expandedHeight: size.height * 0.05,
@@ -221,7 +256,11 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                     final name = snap.data;
                     return Text(
                       name == null ? 'Dashboard' : 'Hi, ${_firstName(name)}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
                     );
                   },
                 ),
@@ -230,7 +269,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [PBMCTheme.motherPrimary, PBMCTheme.motherPrimary.withOpacity(0.8)],
+                      colors: [
+                        PBMCTheme.motherPrimary,
+                        PBMCTheme.motherPrimary.withOpacity(0.8),
+                      ],
                     ),
                   ),
                   child: AnimatedBuilder(
@@ -249,7 +291,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                                   value: _waveController.value,
                                   direction: Axis.vertical,
                                   backgroundColor: Colors.transparent,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white.withOpacity(0.5)),
+                                  valueColor: AlwaysStoppedAnimation(
+                                    Colors.white.withOpacity(0.5),
+                                  ),
                                   center: const SizedBox(),
                                 ),
                               ),
@@ -266,7 +310,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                                   value: 1 - _waveController.value,
                                   direction: Axis.vertical,
                                   backgroundColor: Colors.transparent,
-                                  valueColor: AlwaysStoppedAnimation(Colors.white.withOpacity(0.5)),
+                                  valueColor: AlwaysStoppedAnimation(
+                                    Colors.white.withOpacity(0.5),
+                                  ),
                                   center: const SizedBox(),
                                 ),
                               ),
@@ -294,7 +340,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                 child: ScaleTransition(
                   scale: _scaleAnimation,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -328,21 +377,24 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                               icon: Iconsax.task,
                               color: Colors.orangeAccent,
                               trailingCountStream: _pendingRequestsCount$,
-                              onTap: () => _push(context, const TherapyScreen()),
+                              onTap: () =>
+                                  _push(context, const TherapyScreen()),
                             ),
                             _buildAnimatedGridTile(
                               context,
                               title: 'Patients',
                               icon: Iconsax.profile_2user,
                               color: Colors.greenAccent,
-                              onTap: () => _push(context, const PatientScreen()),
+                              onTap: () =>
+                                  _push(context, const PatientScreen()),
                             ),
                             _buildAnimatedGridTile(
                               context,
                               title: 'Earnings',
                               icon: Iconsax.wallet,
                               color: Colors.tealAccent,
-                              onTap: () => _push(context, const EarningScreen()),
+                              onTap: () =>
+                                  _push(context, const EarningScreen()),
                             ),
                           ],
                         ),
@@ -367,7 +419,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     );
   }
 
-
   Widget _buildRecentFeedbackStrip() {
     if (_recentRatings$ == null) {
       return _feedbackSkeleton();
@@ -383,12 +434,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           final docs = snap.data?.docs ?? const [];
           if (docs.isEmpty) {
             return Container(
-              color: Colors.white.withOpacity(0.1),
+              color: Colors.transparent,
               height: 120,
               alignment: Alignment.centerLeft,
               child: Text(
                 'No feedback yet',
-                style: TextStyle(color: Colors.white.withOpacity(0.1)),
+                style: TextStyle(color: PBMCTheme.motherTextPrimary),
               ),
             );
           }
@@ -455,8 +506,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Welcome back,',
-            style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.w500)),
+        const Text(
+          'Welcome back,',
+          style: TextStyle(
+            fontSize: 16,
+            color: Color.fromARGB(255, 44, 74, 62),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: 8),
         StreamBuilder<String>(
           stream: _doctorName$,
@@ -473,7 +530,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
         const SizedBox(height: 8),
         Text(
           DateFormat('EEEE, MMMM d').format(DateTime.now()),
-          style: const TextStyle(fontSize: 14, color: Colors.white),
+          style: const TextStyle(
+            fontSize: 14,
+            color: PBMCTheme.motherTextPrimary,
+          ),
         ),
       ],
     );
@@ -515,19 +575,25 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.only(left: 8.0),
-      child: Text(title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: PBMCTheme.motherTextPrimary,
+        ),
+      ),
     );
   }
 
   Widget _buildAnimatedGridTile(
-      BuildContext context, {
-        required String title,
-        required IconData icon,
-        required Color color,
-        required VoidCallback onTap,
-        Stream<int>? trailingCountStream,
-      }) {
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    Stream<int>? trailingCountStream,
+  }) {
     return AnimationConfiguration.staggeredGrid(
       position: 0,
       duration: const Duration(milliseconds: 500),
@@ -542,7 +608,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
               onTap: onTap,
               child: Ink(
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: PBMCTheme.motherPrimary,
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
@@ -568,41 +634,56 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
                         child: Icon(icon, color: color, size: 24),
                       ),
                       const SizedBox(height: 8),
-                      Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white)),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
                       trailingCountStream == null
                           ? const SizedBox(height: 8)
                           : StreamBuilder<int>(
-                        stream: trailingCountStream,
-                        builder: (_, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.waiting) {
-                            return Shimmer.fromColors(
-                              baseColor: Colors.grey[300]!,
-                              highlightColor: Colors.grey[100]!,
-                              child: Container(
-                                width: 30,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                              ),
-                            );
-                          }
-                          final count = snapshot.data ?? 0;
-                          return Container(
-                            margin: const EdgeInsets.only(top: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(10),
+                              stream: trailingCountStream,
+                              builder: (_, snapshot) {
+                                if (snapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return Shimmer.fromColors(
+                                    baseColor: Colors.grey[300]!,
+                                    highlightColor: Colors.grey[100]!,
+                                    child: Container(
+                                      width: 30,
+                                      height: 20,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final count = snapshot.data ?? 0;
+                                return Container(
+                                  margin: const EdgeInsets.only(top: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    count.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
-                            child: Text(
-                              count.toString(),
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
@@ -624,7 +705,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
           const begin = Offset(0.0, 0.3);
           const end = Offset.zero;
           const curve = Curves.easeOutQuart;
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          var tween = Tween(
+            begin: begin,
+            end: end,
+          ).chain(CurveTween(curve: curve));
           return SlideTransition(
             position: animation.drive(tween),
             child: FadeTransition(opacity: animation, child: child),
@@ -648,7 +732,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen>
     return 'Rs ${v.toStringAsFixed(0)}';
   }
 }
-
 
 class _StatCard extends StatelessWidget {
   final String title;
@@ -676,7 +759,7 @@ class _StatCard extends StatelessWidget {
     Widget buildInner(String text) => Container(
       width: 150,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: PBMCTheme.motherPrimary,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -689,18 +772,41 @@ class _StatCard extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(title, style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500)),
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-              child: Icon(icon, size: 16, color: color),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, size: 16, color: Colors.white),
+                ),
+              ],
             ),
-          ]),
-          const SizedBox(height: 12),
-          Text(text, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-        ]),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -715,7 +821,10 @@ class _StatCard extends StatelessWidget {
             highlightColor: Colors.grey[100]!,
             child: Container(
               width: 150,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: const SizedBox(height: 84),
             ),
           );
@@ -725,8 +834,6 @@ class _StatCard extends StatelessWidget {
     );
   }
 }
-
-
 
 class _RatingCard extends StatelessWidget {
   final String motherId;
@@ -746,13 +853,17 @@ class _RatingCard extends StatelessWidget {
     // Try mother-profiles/{uid}
     try {
       final p = await db.collection('mother-profiles').doc(motherId).get();
-      final name = (p.data()?['name'] ?? p.data()?['fullName'] ?? '').toString().trim();
+      final name = (p.data()?['name'] ?? p.data()?['fullName'] ?? '')
+          .toString()
+          .trim();
       if (name.isNotEmpty) return name;
     } catch (_) {}
     // Fallback: users/{uid}
     try {
       final u = await db.collection('users').doc(motherId).get();
-      final name = (u.data()?['name'] ?? u.data()?['displayName'] ?? '').toString().trim();
+      final name = (u.data()?['name'] ?? u.data()?['displayName'] ?? '')
+          .toString()
+          .trim();
       if (name.isNotEmpty) return name;
     } catch (_) {}
     return 'Mother';
@@ -769,7 +880,7 @@ class _RatingCard extends StatelessWidget {
         return Container(
           width: 260,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.1),
+            color: PBMCTheme.motherCardLight,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -791,7 +902,8 @@ class _RatingCard extends StatelessWidget {
                     radius: 16,
                     backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.12),
                     child: Text(
-                      (motherName.isNotEmpty ? motherName[0] : 'M').toUpperCase(),
+                      (motherName.isNotEmpty ? motherName[0] : 'M')
+                          .toUpperCase(),
                       style: TextStyle(
                         color: PBMCTheme.motherTextPrimary,
                         fontWeight: FontWeight.bold,
@@ -804,11 +916,17 @@ class _RatingCard extends StatelessWidget {
                       motherName.isNotEmpty ? motherName : 'Mother',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700,color:Colors.white),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(dateText, style: TextStyle(color: Colors.white, fontSize: 12)),
+                  Text(
+                    dateText,
+                    style: TextStyle(color: Colors.white, fontSize: 12),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -821,14 +939,21 @@ class _RatingCard extends StatelessWidget {
                     return Padding(
                       padding: const EdgeInsets.only(right: 2),
                       child: Icon(
-                        half ? Icons.star_half_rounded : (filled ? Icons.star_rounded : Icons.star_border_rounded),
+                        half
+                            ? Icons.star_half_rounded
+                            : (filled
+                                  ? Icons.star_rounded
+                                  : Icons.star_border_rounded),
                         size: 18,
                         color: Colors.amber[700],
                       ),
                     );
                   }),
                   const SizedBox(width: 6),
-                  Text(rating.toStringAsFixed(1), style: TextStyle(color: Colors.white)),
+                  Text(
+                    rating.toStringAsFixed(1),
+                    style: TextStyle(color: Colors.white),
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

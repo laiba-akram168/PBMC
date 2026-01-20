@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:open_file/open_file.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/services/session_visibility_service.dart';
 import 'package:pbmc/services/receipt_service.dart';
@@ -187,11 +188,14 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
       );
     }
 
-    // Query mother's upcoming appointments
+    // Query mother's appointments (including completed for prescription viewing)
     final q = FirebaseFirestore.instance
         .collection(kAppointmentsColl)
         .where('motherId', isEqualTo: uid)
-        .where('status', whereIn: ['scheduled', 'paid', 'rescheduled_pending']);
+        .where(
+          'status',
+          whereIn: ['scheduled', 'paid', 'rescheduled_pending', 'completed'],
+        );
 
     return Scaffold(
       appBar: AppBar(
@@ -248,29 +252,38 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                 isDoctor: false,
               ).catchError((e) => print('Error auto-marking sessions: $e'));
 
-              // ✅ Filter appointments: Show only upcoming sessions
+              // ✅ Filter appointments: Show upcoming and recently completed sessions
               var docs = allDocs.where((doc) {
                 final m = doc.data() as Map<String, dynamic>;
                 final startAt = m['startAt'] as Timestamp?;
-                final endAt = m['endAt'] as Timestamp?;
                 final status = (m['status'] ?? '').toString();
+                final hasPrescription = m['prescriptionUploaded'] == true;
 
-                // Hide cancelled or completed appointments
-                if (status == 'cancelled' || status == 'completed')
-                  return false;
+                // Hide cancelled appointments
+                if (status == 'cancelled') return false;
+
+                // Show completed sessions with prescriptions for viewing
+                if (status == 'completed' && hasPrescription) {
+                  // Keep showing for 7 days after completion
+                  final completedAt = m['updatedAt'] as Timestamp?;
+                  if (completedAt != null) {
+                    final daysSinceCompleted = now
+                        .difference(completedAt.toDate())
+                        .inDays;
+                    if (daysSinceCompleted > 7)
+                      return false; // Hide after 7 days
+                  }
+                  return true;
+                }
+
+                // Hide completed without prescription after grace period
+                if (status == 'completed') return false;
 
                 // If no times set yet, show it (incomplete booking)
                 if (startAt == null) return true;
 
-                // Show sessions that haven't ended yet (or ended within grace period)
-                if (endAt != null) {
-                  final endTime = endAt.toDate();
-                  final gracePeriod = const Duration(minutes: 20);
-                  final ended = now.isAfter(endTime.add(gracePeriod));
-                  if (ended) return false; // Hide completed sessions
-                }
-
-                return true; // Show upcoming or active sessions
+                // Show upcoming or active sessions (ended sessions will be marked as completed)
+                return true;
               }).toList();
 
               print(
@@ -332,6 +345,8 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                     final roomId = (m['roomId'] ?? '').toString();
                     final status = (m['status'] ?? '').toString();
                     final isReschedulePending = status == 'rescheduled_pending';
+                    final isCompleted = status == 'completed';
+                    final hasPrescription = m['prescriptionUploaded'] == true;
 
                     // Get actual timestamps from Firestore, fallback to parsed slot label
                     final storedStartAt = m['startAt'] as Timestamp?;
@@ -377,6 +392,8 @@ class _UpcomingSessionScreenState extends State<UpcomingSessionScreen>
                       roomId: roomId,
                       motherDisplayName: _motherDisplayName,
                       isReschedulePending: isReschedulePending,
+                      isCompleted: isCompleted,
+                      hasPrescription: hasPrescription,
                     );
                   },
                 ),
@@ -405,6 +422,8 @@ class _SessionCard extends StatefulWidget {
   final String roomId;
   final String motherDisplayName;
   final bool isReschedulePending;
+  final bool isCompleted;
+  final bool hasPrescription;
 
   const _SessionCard({
     required this.apptId,
@@ -422,6 +441,8 @@ class _SessionCard extends StatefulWidget {
     required this.roomId,
     required this.motherDisplayName,
     required this.isReschedulePending,
+    required this.isCompleted,
+    required this.hasPrescription,
   });
 
   @override
@@ -596,13 +617,13 @@ class _SessionCardState extends State<_SessionCard> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
+        color: PBMCTheme.motherPrimary,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.2)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withOpacity(0.06),
             blurRadius: 10,
+            spreadRadius: 2,
             offset: const Offset(0, 4),
           ),
         ],
@@ -626,10 +647,7 @@ class _SessionCardState extends State<_SessionCard> {
                         height: 56,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: PBMCTheme.primaryColor,
-                            width: 2,
-                          ),
+                          border: Border.all(color: Colors.white, width: 2),
                         ),
                         child: ClipOval(
                           child: widget.doctorImg.isNotEmpty
@@ -669,7 +687,7 @@ class _SessionCardState extends State<_SessionCard> {
                               Icon(
                                 widget.isVideo ? Icons.videocam : Icons.mic,
                                 size: 16,
-                                color: PBMCTheme.primaryColor,
+                                color: Colors.white70,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -681,12 +699,39 @@ class _SessionCardState extends State<_SessionCard> {
                         ],
                       ),
                     ),
-                    Text(
-                      'Rs ${widget.fee.toStringAsFixed(0)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Rs ${widget.fee.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        if (widget.isCompleted) ...[
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.green),
+                            ),
+                            child: const Text(
+                              'Completed',
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -713,76 +758,76 @@ class _SessionCardState extends State<_SessionCard> {
                         ),
                       ],
                     ),
-                    if (_remainingTime.inSeconds > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.orange),
-                        ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Joining in',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
+                    // Hide join buttons for completed sessions
+                    if (!widget.isCompleted) ...[
+                      if (_remainingTime.inSeconds > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.orange.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.orange),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'Joining in',
+                                style: TextStyle(
+                                  color: Colors.orange[800],
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _fmtDuration(_remainingTime),
+                                style: TextStyle(
+                                  color: Colors.orange[900],
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Opacity(
+                          opacity: canJoinNow ? 1.0 : 0.6,
+                          child: ElevatedButton.icon(
+                            onPressed: canJoinNow
+                                ? () => _joinSession(context)
+                                : null,
+                            icon: Icon(
+                              widget.isVideo ? Icons.videocam : Icons.call,
+                              size: 20,
+                            ),
+                            label: Text(
+                              widget.isVideo ? 'Join Video' : 'Join Audio',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: canJoinNow
+                                  ? PBMCTheme.motherPrimary
+                                  : Colors.grey,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _fmtDuration(_remainingTime),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      Opacity(
-                        opacity: canJoinNow ? 1.0 : 0.6,
-                        child: ElevatedButton.icon(
-                          onPressed: canJoinNow
-                              ? () => _joinSession(context)
-                              : null,
-                          icon: Icon(
-                            widget.isVideo ? Icons.videocam : Icons.call,
-                            size: 20,
-                          ),
-                          label: Text(
-                            widget.isVideo ? 'Join Video' : 'Join Audio',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: canJoinNow
-                                ? PBMCTheme.primaryColor
-                                : Colors.grey,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
                           ),
                         ),
-                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 8),
-                if (widget.startAt != null)
-                  Text(
+                if (widget.startAt != null && !widget.isCompleted)
+                  const Text(
                     'You can join 10 minutes before the session starts',
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.7),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
                   ),
 
                 // 🔄 Reschedule Pending Banner
@@ -814,91 +859,385 @@ class _SessionCardState extends State<_SessionCard> {
                   ),
                 ],
 
-                // 🧾 Download Receipt & Reschedule Buttons
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Reschedule Button
-                    TextButton.icon(
-                      onPressed: () => _showRescheduleDialog(context),
-                      icon: const Icon(Icons.schedule, size: 16),
+                // 🧾 Completed Session with Prescription
+                if (widget.isCompleted && widget.hasPrescription) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _viewPrescription(context),
+                      icon: const Icon(Icons.medical_services, size: 18),
                       label: const Text(
-                        'Reschedule',
-                        style: TextStyle(fontSize: 12),
+                        'View Prescription',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.orange,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
+                          horizontal: 16,
+                          vertical: 12,
                         ),
-                      ),
-                    ),
-                    // Download Receipt Button
-                    TextButton.icon(
-                      onPressed: () => _downloadReceipt(context),
-                      icon: const Icon(Icons.receipt_long, size: 16),
-                      label: const Text(
-                        'Download Receipt',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: PBMCTheme.primaryColor,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // Chat Button
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => TherapyChatScreen(
-                            doctorId: widget.doctorId,
-                            doctorName: widget.doctorName,
-                            doctorAvatarUrl: widget.doctorImg.isNotEmpty
-                                ? widget.doctorImg
-                                : null,
-                            appointmentId: widget.apptId,
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Iconsax.message_copy, size: 16),
-                    label: const Text(
-                      'Message Doctor',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: PBMCTheme.primaryColor,
-                      side: BorderSide(
-                        color: PBMCTheme.primaryColor.withOpacity(0.5),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  // Download Receipt Button for completed sessions
+                  TextButton.icon(
+                    onPressed: () => _downloadReceipt(context),
+                    icon: const Icon(Icons.receipt_long, size: 16),
+                    label: const Text(
+                      'Download Receipt',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: PBMCTheme.motherPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  // 🧾 Download Receipt & Reschedule Buttons (for non-completed sessions)
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Reschedule Button
+                      ElevatedButton.icon(
+                        onPressed: () => _showRescheduleDialog(context),
+                        icon: const Icon(Icons.schedule, size: 16),
+                        label: const Text(
+                          'Reschedule',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: PBMCTheme.motherPrimary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      // Download Receipt Button
+                      ElevatedButton.icon(
+                        onPressed: () => _downloadReceipt(context),
+                        icon: const Icon(Icons.receipt_long, size: 16),
+                        label: const Text(
+                          'Download Receipt',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: PBMCTheme.motherPrimary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  // Chat Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => TherapyChatScreen(
+                              doctorId: widget.doctorId,
+                              doctorName: widget.doctorName,
+                              doctorAvatarUrl: widget.doctorImg.isNotEmpty
+                                  ? widget.doctorImg
+                                  : null,
+                              appointmentId: widget.apptId,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Iconsax.message_copy, size: 16),
+                      label: const Text(
+                        'Message Doctor',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: PBMCTheme.motherPrimary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _viewPrescription(BuildContext context) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            ),
+            SizedBox(width: 12),
+            Text('Loading prescription...'),
+          ],
+        ),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+
+    try {
+      // Fetch prescription from Firestore subcollection
+      final prescriptionsSnap = await FirebaseFirestore.instance
+          .collection('appointments')
+          .doc(widget.apptId)
+          .collection('prescriptions')
+          .orderBy('createdAt', descending: true)
+          .limit(1)
+          .get();
+
+      if (prescriptionsSnap.docs.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Row(
+                children: [
+                  Icon(Icons.info, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text('No prescription found for this session'),
+                ],
+              ),
+              backgroundColor: Colors.orange[700],
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      final prescription = prescriptionsSnap.docs.first.data();
+      final downloadUrl = prescription['downloadUrl'] as String?;
+      final notes = prescription['notes'] as String?;
+      final fileName = prescription['fileName'] as String?;
+
+      if (context.mounted) {
+        // Show prescription details dialog
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: PBMCTheme.motherCardLight,
+            title: const Row(
+              children: [
+                Icon(Icons.medical_services, color: Colors.green),
+                SizedBox(width: 8),
+                Text('Prescription', style: TextStyle(color: Colors.white)),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (notes != null && notes.isNotEmpty) ...[
+                    const Text(
+                      'Doctor Notes:',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        notes,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (downloadUrl != null && downloadUrl.isNotEmpty) ...[
+                    const Text(
+                      'Prescription File:',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.green.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.file_present, color: Colors.green),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              fileName ?? 'Prescription file',
+                              style: const TextStyle(color: Colors.white),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    const Text(
+                      'No file attached to this prescription.',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+              if (downloadUrl != null && downloadUrl.isNotEmpty)
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    // Open the prescription URL in browser/viewer
+                    final uri = Uri.parse(downloadUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Row(
+                              children: [
+                                const Icon(
+                                  Icons.open_in_new,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Opening prescription: ${fileName ?? 'file'}',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            backgroundColor: Colors.green[700],
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        );
+                      }
+                    } else if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Row(
+                            children: [
+                              Icon(Icons.error, color: Colors.white),
+                              SizedBox(width: 12),
+                              Text('Could not open prescription file'),
+                            ],
+                          ),
+                          backgroundColor: Colors.red[700],
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.download, size: 18),
+                  label: const Text('Download'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Failed to load prescription: $e')),
+              ],
+            ),
+            backgroundColor: Colors.red[700],
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _downloadReceipt(BuildContext context) async {
@@ -1026,12 +1365,12 @@ class _SessionCardState extends State<_SessionCard> {
         return Theme(
           data: ThemeData.dark().copyWith(
             colorScheme: ColorScheme.dark(
-              primary: PBMCTheme.primaryColor,
+              primary: PBMCTheme.motherPrimary,
               onPrimary: Colors.white,
-              surface: PBMCTheme.cardColor,
+              surface: PBMCTheme.motherCardLight,
               onSurface: Colors.white,
             ),
-            dialogBackgroundColor: PBMCTheme.cardColor,
+            dialogBackgroundColor: PBMCTheme.motherCardLight,
           ),
           child: child!,
         );
@@ -1048,12 +1387,12 @@ class _SessionCardState extends State<_SessionCard> {
         return Theme(
           data: ThemeData.dark().copyWith(
             colorScheme: ColorScheme.dark(
-              primary: PBMCTheme.primaryColor,
+              primary: PBMCTheme.motherPrimary,
               onPrimary: Colors.white,
-              surface: PBMCTheme.cardColor,
+              surface: PBMCTheme.motherCardLight,
               onSurface: Colors.white,
             ),
-            dialogBackgroundColor: PBMCTheme.cardColor,
+            dialogBackgroundColor: PBMCTheme.motherCardLight,
           ),
           child: child!,
         );
@@ -1094,7 +1433,7 @@ class _SessionCardState extends State<_SessionCard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: PBMCTheme.cardColor,
+        backgroundColor: PBMCTheme.motherCardLight,
         title: const Text(
           'Confirm Reschedule',
           style: TextStyle(color: Colors.white),
@@ -1122,7 +1461,7 @@ class _SessionCardState extends State<_SessionCard> {
             Text(
               DateFormat('EEE, MMM d, yyyy • h:mm a').format(newStartTime),
               style: TextStyle(
-                color: PBMCTheme.primaryColor,
+                color: PBMCTheme.motherPrimary,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -1141,7 +1480,7 @@ class _SessionCardState extends State<_SessionCard> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: PBMCTheme.primaryColor,
+              backgroundColor: PBMCTheme.motherPrimary,
               foregroundColor: Colors.white,
             ),
             child: const Text('Confirm Reschedule'),
@@ -1160,7 +1499,7 @@ class _SessionCardState extends State<_SessionCard> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: PBMCTheme.cardColor,
+            color: PBMCTheme.motherCardLight,
             borderRadius: BorderRadius.circular(16),
           ),
           child: const Column(

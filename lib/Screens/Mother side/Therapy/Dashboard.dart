@@ -295,7 +295,7 @@ class _WelcomeHeader extends StatelessWidget {
                 Text(
                   'Your mental health journey matters',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.85),
+                    color: PBMCTheme.motherTextPrimary,
                     fontSize: 14,
                   ),
                 ),
@@ -333,7 +333,7 @@ class _SectionHeader extends StatelessWidget {
         Text(
           text,
           style: const TextStyle(
-            color: Colors.white,
+            color: PBMCTheme.motherTextPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 18,
           ),

@@ -2005,7 +2005,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: PBMCTheme.motherCardLight,
+            color: const Color.fromARGB(255, 255, 255, 255),
             borderRadius: BorderRadius.circular(8),
             boxShadow: [
               BoxShadow(

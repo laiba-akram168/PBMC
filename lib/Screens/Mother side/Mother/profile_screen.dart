@@ -139,13 +139,10 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             colorScheme: ColorScheme.light(
               primary: primaryColor,
               onPrimary: Colors.white,
-              surface: PBMCTheme.cardColor,
-              onSurface: textPrimaryColor,
+              surface: Colors.white,
+              onSurface: Colors.black87,
             ),
-            dialogBackgroundColor:
-                Theme.of(context).brightness == Brightness.dark
-                ? PBMCTheme.cardColor
-                : Colors.white,
+            dialogBackgroundColor: Colors.white,
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(foregroundColor: primaryColor),
             ),
@@ -579,12 +576,10 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
             child: isEditing
                 ? TextFormField(
                     controller: controller,
-                    style: TextStyle(color: PBMCTheme.motherTextPrimary),
+                    style: TextStyle(color: Colors.white),
                     decoration: InputDecoration(
                       labelText: label,
-                      labelStyle: TextStyle(
-                        color: PBMCTheme.motherTextSecondary,
-                      ),
+                      labelStyle: TextStyle(color: Colors.white),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: primaryColor.withOpacity(0.3),
@@ -598,7 +593,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                               icon: Icon(
                                 Icons.calendar_today,
                                 size: 20,
-                                color: PBMCTheme.motherTextSecondary,
+                                color: Colors.white,
                               ),
                               onPressed: () => _selectDate(context, controller),
                             )
@@ -681,9 +676,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                     value: value.isEmpty ? null : value,
                     decoration: InputDecoration(
                       labelText: label,
-                      labelStyle: TextStyle(
-                        color: const Color.fromARGB(255, 241, 241, 241),
-                      ),
+                      labelStyle: TextStyle(color: Colors.white),
                       enabledBorder: UnderlineInputBorder(
                         borderSide: BorderSide(
                           color: primaryColor.withOpacity(0.3),
@@ -693,14 +686,9 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                         borderSide: BorderSide(color: secondaryColor),
                       ),
                     ),
-                    style: TextStyle(
-                      color: const Color.fromARGB(255, 249, 249, 249),
-                    ),
+                    style: TextStyle(color: Colors.white),
                     dropdownColor: const Color.fromARGB(255, 245, 245, 245),
-                    icon: Icon(
-                      Icons.arrow_drop_down,
-                      color: PBMCTheme.textSecondary,
-                    ),
+                    icon: Icon(Icons.arrow_drop_down, color: Colors.white),
                     iconSize: 24,
                     elevation: 2,
                     borderRadius: BorderRadius.circular(12),
@@ -788,7 +776,7 @@ class _MotherProfileScreenState extends State<MotherProfileScreen>
                       label,
                       style: TextStyle(
                         fontSize: 16,
-                        color: PBMCTheme.motherTextPrimary,
+                        color: const Color.fromARGB(255, 255, 255, 255),
                       ),
                     ),
                     value: value,

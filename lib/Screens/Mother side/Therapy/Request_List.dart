@@ -23,10 +23,14 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   @override
   void initState() {
     super.initState();
-    _fadeController =
-        AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
-    _fadeAnimation =
-        CurvedAnimation(parent: _fadeController, curve: Curves.easeInOutCirc);
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _fadeController,
+      curve: Curves.easeInOutCirc,
+    );
     _fadeController.forward();
   }
 
@@ -46,8 +50,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
     _cardControllers.clear();
 
     for (int i = 0; i < count; i++) {
-      final c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
+      final c = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 500),
+      );
       _cardControllers.add(c);
       Future.delayed(Duration(milliseconds: i * 100), () {
         if (mounted) c.forward();
@@ -124,12 +130,16 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                 itemCount: docs.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 16),
                 itemBuilder: (_, i) {
-                  if (i >= _cardControllers.length) return const SizedBox.shrink();
+                  if (i >= _cardControllers.length)
+                    return const SizedBox.shrink();
                   return AnimatedBuilder(
                     animation: _cardControllers[i],
                     builder: (context, child) => Transform.translate(
                       offset: Offset(0, 50 * (1 - _cardControllers[i].value)),
-                      child: Opacity(opacity: _cardControllers[i].value, child: child),
+                      child: Opacity(
+                        opacity: _cardControllers[i].value,
+                        child: child,
+                      ),
                     ),
                     child: _RequestCard(
                       doc: docs[i],
@@ -171,145 +181,204 @@ class _RequestCard extends StatelessWidget {
     final doctorId = (m['doctorId'] ?? '').toString();
 
     final isPaid = status == 'paid';
-    final canPay = !isPaid &&
-        (status == 'approved' || status == 'accepted' || status == 'awaiting_payment');
+    final canPay =
+        !isPaid &&
+        (status == 'approved' ||
+            status == 'accepted' ||
+            status == 'awaiting_payment');
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: PBMCTheme.primaryColor.withOpacity(0.3), width: 1),
+        border: Border.all(
+          color: PBMCTheme.primaryColor.withOpacity(0.3),
+          width: 1,
+        ),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 15, spreadRadius: 2),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 15,
+            spreadRadius: 2,
+          ),
         ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Hero(
-              tag: 'doctor-avatar-request-$doctorId',
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: PBMCTheme.primaryColor, width: 2),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, spreadRadius: 2),
-                  ],
-                ),
-                child: ClipOval(
-                  child: doctorImage.isNotEmpty
-                      ? Image.network(
-                    doctorImage,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.person, size: 28, color: Colors.white),
-                  )
-                      : const Icon(Icons.person, size: 28, color: Colors.white),
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(
-                  doctorName.isNotEmpty ? doctorName : 'Psychiatrist',
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                ),
-                const SizedBox(height: 4),
-                Text(slotLabel, style: const TextStyle(color: Colors.white70)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Icon(_methodIcon(method), size: 16, color: PBMCTheme.primaryColor),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${method.replaceAll('_', ' ')} • Rs ${fee.toStringAsFixed(0)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
-                  ),
-                ]),
-              ]),
-            ),
-            _StatusChip(status: status),
-          ]),
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  if (requestId.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Invalid request ID.'),
-                        backgroundColor: Colors.red,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Hero(
+                  tag: 'doctor-avatar-request-$doctorId',
+                  child: Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: PBMCTheme.primaryColor,
+                        width: 2,
                       ),
-                    );
-                    return;
-                  }
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => RequestStatusScreen(requestId: requestId),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 8,
+                          spreadRadius: 2,
+                        ),
+                      ],
                     ),
-                  );
-                },
-                icon: const Icon(Icons.info_outline, color: Colors.white),
-                label: const Text('View Status', style: TextStyle(color: Colors.white)),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    child: ClipOval(
+                      child: doctorImage.isNotEmpty
+                          ? Image.network(
+                              doctorImage,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person,
+                                size: 28,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.person,
+                              size: 28,
+                              color: Colors.white,
+                            ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: ElevatedButton.icon(
-                onPressed: (!canPay || navigating)
-                    ? null
-                    : () async {
-                  onSetNavigating(true);
-                  try {
-                    // ✅ IMPORTANT: pass the EXISTING requestId (NOT a new UUID)
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PaymentSelectionScreen(
-                          requestId: requestId,
-                          doctorId: doctorId,
-                          doctorName: doctorName,
-                          amount: fee,
-                          slotLabel: slotLabel,
-                          method: method,
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        doctorName.isNotEmpty ? doctorName : 'Psychiatrist',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
                         ),
                       ),
-                    );
-                  } finally {
-                    onSetNavigating(false);
-                  }
-                },
-                icon: Icon(isPaid ? Icons.check_circle : Icons.payment),
-                label: navigating
-                    ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                      const SizedBox(height: 4),
+                      Text(
+                        slotLabel,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            _methodIcon(method),
+                            size: 16,
+                            color: PBMCTheme.primaryColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${method.replaceAll('_', ' ')} • Rs ${fee.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                )
-                    : Text(isPaid ? 'Paid' : 'Pay Now'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isPaid ? Colors.green : PBMCTheme.primaryColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-              ),
+                _StatusChip(status: status),
+              ],
             ),
-          ]),
-        ]),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      if (requestId.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Invalid request ID.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RequestStatusScreen(requestId: requestId),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.info_outline, color: Colors.white),
+                    label: const Text(
+                      'View Status',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: (!canPay || navigating)
+                        ? null
+                        : () async {
+                            onSetNavigating(true);
+                            try {
+                              // ✅ IMPORTANT: pass the EXISTING requestId (NOT a new UUID)
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => PaymentSelectionScreen(
+                                    requestId: requestId,
+                                    doctorId: doctorId,
+                                    doctorName: doctorName,
+                                    amount: fee,
+                                    slotLabel: slotLabel,
+                                    method: method,
+                                  ),
+                                ),
+                              );
+                            } finally {
+                              onSetNavigating(false);
+                            }
+                          },
+                    icon: Icon(isPaid ? Icons.check_circle : Icons.payment),
+                    label: navigating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation(Colors.white),
+                            ),
+                          )
+                        : Text(isPaid ? 'Paid' : 'Pay Now'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isPaid
+                          ? Colors.green
+                          : const Color.fromARGB(255, 232, 233, 232),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -397,7 +466,11 @@ class _StatusChip extends StatelessWidget {
       ),
       child: Text(
         _label(),
-        style: TextStyle(fontWeight: FontWeight.w700, color: _fg(), fontSize: 12),
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: _fg(),
+          fontSize: 12,
+        ),
       ),
     );
   }

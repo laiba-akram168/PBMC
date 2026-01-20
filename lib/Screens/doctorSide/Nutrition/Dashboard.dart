@@ -258,7 +258,9 @@ class _NutritionistDashboardScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: PBMCTheme.scaffoldBackground,
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: AnimatedBuilder(
             animation: _animationController,
@@ -417,17 +419,14 @@ class _NutritionistDashboardScreenState
           children: [
             Icon(icon, color: color, size: 28),
             const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(fontSize: 12, color: PBMCTheme.motherTextPrimary),
-            ),
+            Text(title, style: TextStyle(fontSize: 12, color: Colors.white)),
             const SizedBox(height: 4),
             Text(
               value,
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: PBMCTheme.motherTextPrimary,
+                color: Colors.white,
               ),
             ),
           ],
@@ -586,7 +585,9 @@ class _NutritionistDashboardScreenState
             _action('Purchase History', Icons.shopping_bag, () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const PurchaseHistoryScreen()),
+                MaterialPageRoute(
+                  builder: (_) => const PurchaseHistoryScreen(),
+                ),
               );
             }),
           ],
@@ -602,7 +603,7 @@ class _NutritionistDashboardScreenState
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: PBMCTheme.motherPrimary,
-        foregroundColor: PBMCTheme.motherTextPrimary,
+        foregroundColor: Colors.white,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),

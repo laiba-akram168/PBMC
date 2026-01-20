@@ -180,6 +180,11 @@ class _SpecialistRegistrationScreenState
       }
 
       // 4) Save profile to Firestore with pending approval status
+      // Set role based on specialty
+      final String role = _selectedSpecialty == 'Psychiatrist'
+          ? 'psychiatrist'
+          : 'doctor';
+
       await FirebaseFirestore.instance.collection('Doctors').doc(user.uid).set({
         'uid': user.uid,
         'name': _nameController.text.trim(),
@@ -188,7 +193,7 @@ class _SpecialistRegistrationScreenState
         'experience': _experienceController.text.trim(),
         'specialty': _selectedSpecialty,
         'certificateUrl': certificateUrl,
-        'role': 'doctor',
+        'role': role,
         'isVerified': false,
         'isApproved': false, // Waiting for admin approval
         'approvalStatus': 'pending', // pending, approved, rejected
@@ -1289,7 +1294,9 @@ class _SpecialistRegistrationScreenState
         children: [
           Theme(
             data: Theme.of(context).copyWith(
-              unselectedWidgetColor: PBMCTheme.motherTextSecondary.withOpacity(0.5),
+              unselectedWidgetColor: PBMCTheme.motherTextSecondary.withOpacity(
+                0.5,
+              ),
             ),
             child: Checkbox(
               value: agreedToTerms,

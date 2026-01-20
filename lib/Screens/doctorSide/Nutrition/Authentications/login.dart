@@ -51,7 +51,6 @@ class _DSignInScreenState extends State<DSignInScreen> {
     );
   }
 
-
   // ---------- Auth + FCM ----------
   Future<void> _saveDoctorFcmToken(User user) async {
     try {
@@ -99,31 +98,8 @@ class _DSignInScreenState extends State<DSignInScreen> {
       await prefs.setString('userId', user.uid);
       await prefs.setString('userEmail', email);
 
-      // Role resolution: psychiatrist first, then Doctors
+      // Role resolution: check Doctors collection
       final uid = user.uid;
-
-      final psychSnap = await FirebaseFirestore.instance
-          .collection(
-            'psychiatrist',
-          ) // ensure exact collection name in Firestore
-          .doc(uid)
-          .get();
-
-      if (psychSnap.exists) {
-        final d = psychSnap.data()!;
-        final role = (d['role'] ?? 'psychiatrist').toString().toLowerCase();
-        if (role == 'psychiatrist') {
-          await prefs.setString('role', 'psychiatrist');
-          await prefs.setString('doctorId', psychSnap.id);
-          await prefs.setString('doctorName', (d['name'] ?? '').toString());
-          if (!mounted) return;
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => pDoctorNavBar()),
-          );
-          return;
-        }
-      }
 
       final docSnap = await FirebaseFirestore.instance
           .collection('Doctors')
@@ -131,20 +107,37 @@ class _DSignInScreenState extends State<DSignInScreen> {
           .get();
 
       final userData = docSnap.data();
-      if (userData != null &&
-          (userData['role'] ?? '').toString().toLowerCase() == 'doctor') {
-        await prefs.setString('role', 'doctor');
+      if (userData != null) {
+        final role = (userData['role'] ?? '').toString().toLowerCase();
+        final specialty = (userData['specialty'] ?? '').toString();
+
         await prefs.setString('doctorId', docSnap.id);
         await prefs.setString(
           'doctorName',
           (userData['name'] ?? '').toString(),
         );
-        if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const DoctorNavBar()),
-        );
-        return;
+
+        // Check if psychiatrist (by role or specialty)
+        if (role == 'psychiatrist' || specialty == 'Psychiatrist') {
+          await prefs.setString('role', 'psychiatrist');
+          if (!mounted) return;
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => pDoctorNavBar()),
+          );
+          return;
+        }
+
+        // Otherwise treat as doctor/nutritionist
+        if (role == 'doctor') {
+          await prefs.setString('role', 'doctor');
+          if (!mounted) return;
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const DoctorNavBar()),
+          );
+          return;
+        }
       }
 
       // Optional fallback if you want to allow any signed-in doctor:

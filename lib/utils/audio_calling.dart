@@ -7,9 +7,9 @@ class AudioCallingScreen extends StatelessWidget {
   final String userId;
   final String userName;
 
-  static const int _appID = 206219535;
+  static const int _appID = 1661836819;
   static const String _appSign =
-      'd9a6e5dde020f17341a67c59c491eaa980db0aef898d65ab9200c565b2a744b1';
+      '49e5c15b250568db8024c1c5c31a0df910b477cec531ff7ef07e59e33eb70d2b';
 
   const AudioCallingScreen({
     super.key,

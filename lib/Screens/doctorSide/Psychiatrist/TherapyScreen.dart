@@ -50,7 +50,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SafeArea(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SafeArea(
           child: StreamBuilder<QuerySnapshot>(
             stream: q.snapshots(),
             builder: (_, snap) {
@@ -123,7 +125,10 @@ class _TherapyScreenState extends State<TherapyScreen> {
                 return const Center(
                   child: Text(
                     'No requests yet.',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
+                    style: TextStyle(
+                      color: Color.fromARGB(255, 44, 74, 62),
+                      fontSize: 18,
+                    ),
                   ),
                 );
               }
@@ -187,8 +192,8 @@ class _TherapyScreenState extends State<TherapyScreen> {
                               ? EdgeInsets.zero
                               : const EdgeInsets.only(top: 50),
                           child: OpenContainer(
-                            // Make the closed card background translucent (10% opacity)
-                            closedColor: Colors.white.withOpacity(0.1),
+                            // Make the closed card background green
+                            closedColor: PBMCTheme.motherPrimary,
                             openColor: Colors.white,
                             closedElevation: 0,
                             // looks better with translucent background
@@ -262,7 +267,7 @@ class _TherapyScreenState extends State<TherapyScreen> {
 
     return Card(
       elevation: 4,
-      color: Colors.white.withOpacity(0.1), // Match detail card transparency
+      color: PBMCTheme.motherPrimary, // Green card color
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: openContainer,
@@ -490,7 +495,9 @@ class _TherapyScreenState extends State<TherapyScreen> {
           onPressed: closeContainer,
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

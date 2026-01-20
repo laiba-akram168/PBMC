@@ -94,7 +94,12 @@ class PBMCTheme {
   static const Color motherTextLight = Color(0xFF7CB8A5); // Sage green light
 
   // Card colors for Mother side
-  static const Color motherCardLight = Color(0xFFFFFFFF); // White cards
+  static const Color motherCardLight = Color.fromARGB(
+    255,
+    255,
+    255,
+    255,
+  ); // White cards
   static const Color motherCardSoft = Color(0xFFF8FDF9); // Soft mint cards
 
   // Caretaker Side Theme - Soft Mint & Seafoam 💚
@@ -149,7 +154,9 @@ class PBMCTheme {
   );
 
   // Doctor Side Color Palette
-  static const Color doctorPrimary = Color(0xFF5B9E83); // Professional forest sage
+  static const Color doctorPrimary = Color(
+    0xFF5B9E83,
+  ); // Professional forest sage
   static const Color doctorSecondary = Color(0xFF3F7A5F); // Deep forest
   static const Color doctorAccent = Color(0xFF8DC4AC); // Light sage mint
   static const Color doctorLight = Color(0xFFEDF7F3); // Pale sage cream
@@ -158,7 +165,9 @@ class PBMCTheme {
   // Text colors for Doctor side
   static const Color doctorTextPrimary = Color(0xFF2A5744); // Rich forest
   static const Color doctorTextSecondary = Color(0xFF3F7A5F); // Deep forest
-  static const Color doctorTextLight = Color(0xFF5B9E83); // Professional forest sage
+  static const Color doctorTextLight = Color(
+    0xFF5B9E83,
+  ); // Professional forest sage
 
   // Card colors for Doctor side
   static const Color doctorCardLight = Color(0xFFFFFFFF); // White cards
