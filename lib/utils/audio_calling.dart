@@ -20,8 +20,8 @@ class AudioCallingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ZegoUIKitPrebuiltCall(
+    return Scaffold(
+      body: ZegoUIKitPrebuiltCall(
         appID: _appID,
         appSign: _appSign,
         userID: userId,
@@ -36,6 +36,8 @@ class AudioCallingScreen extends StatelessWidget {
             ],
           )
           ..bottomMenuBarConfig = ZegoBottomMenuBarConfig(
+            hideAutomatically: false,
+            hideByClick: false,
             buttons: const [
               ZegoMenuBarButtonName.toggleMicrophoneButton,
               ZegoMenuBarButtonName.switchAudioOutputButton,

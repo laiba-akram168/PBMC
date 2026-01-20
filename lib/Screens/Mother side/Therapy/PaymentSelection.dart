@@ -10,6 +10,7 @@ import 'package:pbmc/Screens/Mother side/Therapy/upcomingSession.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:pbmc/core/local_notify.dart';
 import 'package:pbmc/services/appointment_validation_service.dart';
+import 'package:pbmc/services/appointment_reminder_service.dart';
 import 'package:pbmc/services/receipt_service.dart';
 import 'package:pbmc/services/sms_service.dart';
 import 'package:pbmc/utils/push_notification_helper.dart';
@@ -433,6 +434,14 @@ class _PaymentSelectionScreenState extends State<PaymentSelectionScreen>
       await LocalNotify.showPaymentSuccess(
         doctorName: widget.doctorName,
         amount: widget.amount,
+      );
+
+      // Schedule video/audio call reminders
+      await AppointmentReminderService.onAppointmentBooked(
+        appointmentId: apptRef.id,
+        doctorName: widget.doctorName,
+        appointmentTime: startLocal,
+        sessionType: widget.method.toLowerCase().contains('video') ? 'video' : 'audio',
       );
 
       log('✅ [LOCAL_NOTIF] Appointment and payment notifications shown');

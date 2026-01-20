@@ -10,6 +10,7 @@ import 'package:timezone/data/latest.dart' as tz show initializeTimeZones;
 import 'package:provider/provider.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'core/local_notify.dart';
 import 'core/app_settings.dart';
 import 'firebase_options.dart';
@@ -18,6 +19,8 @@ import 'package:pbmc/services/cart_service.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'services/health_checkin_reminder_service.dart';
 import 'services/local_notification_service.dart';
+import 'services/zego_call_service.dart';
+import 'services/appointment_reminder_service.dart';
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
@@ -37,6 +40,9 @@ void main() async {
   await LocalNotify.init();
   await LocalNotify.requestPermission();
 
+  // Initialize Zego Call Service
+  await ZegoCallService.init(navigatorKey);
+
   FirebaseAuth.instance.authStateChanges().listen((user) async {
     if (user != null) {
       print('✅ User logged in, starting notification listener');
@@ -45,9 +51,21 @@ void main() async {
       // Initialize health check-in reminders (re-schedule if previously enabled)
       await LocalNotificationService.initialize();
       await HealthCheckinReminderService.initializeOnStartup();
+
+      // Login to Zego for call invitations
+      final prefs = await SharedPreferences.getInstance();
+      final role = prefs.getString('role') ?? '';
+      final userName = await ZegoCallService.getUserDisplayName(user.uid, role);
+      await ZegoCallService.login(user.uid, userName);
+
+      // Sync appointment reminders for upcoming video/audio calls
+      await AppointmentReminderService.syncUpcomingAppointments();
     } else {
       print('🛑 User logged out, stopping notification listener');
       pbmc.NotificationListener.stopListening();
+
+      // Logout from Zego
+      await ZegoCallService.logout();
     }
   });
 

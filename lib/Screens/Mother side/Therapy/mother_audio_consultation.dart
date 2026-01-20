@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
+import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
+import 'package:zego_uikit/zego_uikit.dart';
 
 import '../../../utils/audio_calling.dart';
 
@@ -21,6 +23,7 @@ class MotherAudioConsultationScreen extends StatefulWidget {
 class _MotherAudioConsultationScreenState extends State<MotherAudioConsultationScreen> {
   bool _loading = true;
   String? _roomId;
+  String? _doctorId;
   String? _doctorName;
   String? _slotLabel;
   String? _status;
@@ -61,6 +64,7 @@ class _MotherAudioConsultationScreenState extends State<MotherAudioConsultationS
 
       setState(() {
         _roomId = (d['roomId'] ?? '').toString();
+        _doctorId = (d['doctorId'] ?? '').toString();
         _doctorName = (d['doctorName'] ?? '').toString();
         _doctorImage = (d['doctorImage'] ?? '').toString();
         _slotLabel = (d['slotLabel'] ?? '').toString();
@@ -170,6 +174,49 @@ class _MotherAudioConsultationScreenState extends State<MotherAudioConsultationS
                     subtitle: const Text('Audio'),
                   ),
                   const Spacer(),
+                  // Call invitation button to call doctor directly
+                  if (_doctorId != null && _doctorId!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ZegoSendCallInvitationButton(
+                              isVideoCall: false,
+                              invitees: [
+                                ZegoUIKitUser(
+                                  id: _doctorId!,
+                                  name: _doctorName ?? 'Doctor',
+                                ),
+                              ],
+                              buttonSize: const Size(double.infinity, 50),
+                              icon: ButtonIcon(
+                                icon: const Icon(Icons.call, color: Colors.white),
+                                backgroundColor: PBMCTheme.primaryColor,
+                              ),
+                              text: 'Call Doctor',
+                              textStyle: const TextStyle(color: Colors.white, fontSize: 16),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ZegoSendCallInvitationButton(
+                            isVideoCall: true,
+                            invitees: [
+                              ZegoUIKitUser(
+                                id: _doctorId!,
+                                name: _doctorName ?? 'Doctor',
+                              ),
+                            ],
+                            iconSize: const Size(50, 50),
+                            buttonSize: const Size(50, 50),
+                            icon: ButtonIcon(
+                              icon: const Icon(Icons.videocam, color: Colors.white),
+                              backgroundColor: PBMCTheme.primaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
@@ -183,7 +230,7 @@ class _MotherAudioConsultationScreenState extends State<MotherAudioConsultationS
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
-                      label: const Text('Join Audio'),
+                      label: const Text('Join Room'),
                     ),
                   )
                 ],

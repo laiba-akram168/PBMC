@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
+import 'package:zego_uikit/zego_uikit.dart';
 import '../../../constants/pbmc_theme.dart';
-import 'mother_audio_call_screen.dart';
 
 class MotherCaretakerChatScreen extends StatefulWidget {
   final String caretakerUid;
@@ -138,21 +139,35 @@ class _MotherCaretakerChatScreenState extends State<MotherCaretakerChatScreen> {
         ),
         centerTitle: false,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.call, color: PBMCTheme.primaryColor),
-            tooltip: 'Audio Call',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => MotherAudioCallScreen(
-                    caretakerUid: widget.caretakerUid,
-                    caretakerName: widget.caretakerName,
-                    chatId: _chatId,
-                  ),
-                ),
-              );
-            },
+          // Audio call button
+          ZegoSendCallInvitationButton(
+            isVideoCall: false,
+            invitees: [
+              ZegoUIKitUser(
+                id: widget.caretakerUid,
+                name: widget.caretakerName,
+              ),
+            ],
+            iconSize: const Size(40, 40),
+            buttonSize: const Size(50, 50),
+            icon: ButtonIcon(
+              icon: const Icon(Icons.call, color: PBMCTheme.primaryColor),
+            ),
+          ),
+          // Video call button
+          ZegoSendCallInvitationButton(
+            isVideoCall: true,
+            invitees: [
+              ZegoUIKitUser(
+                id: widget.caretakerUid,
+                name: widget.caretakerName,
+              ),
+            ],
+            iconSize: const Size(40, 40),
+            buttonSize: const Size(50, 50),
+            icon: ButtonIcon(
+              icon: const Icon(Icons.videocam, color: PBMCTheme.primaryColor),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.info_outline, color: PBMCTheme.primaryColor),

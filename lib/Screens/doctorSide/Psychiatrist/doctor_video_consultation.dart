@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:pbmc/constants/pbmc_theme.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:zego_uikit_prebuilt_call/zego_uikit_prebuilt_call.dart';
+import 'package:zego_uikit/zego_uikit.dart';
 import '../../../utils/video_calling.dart';
 
 class DoctorVideoConsultationScreen extends StatefulWidget {
@@ -21,6 +23,7 @@ class DoctorVideoConsultationScreen extends StatefulWidget {
 class _DoctorVideoConsultationScreenState extends State<DoctorVideoConsultationScreen> {
   bool _loading = true;
   String? _roomId;
+  String? _motherId;
   String? _motherName;
   String? _slotLabel;
   String? _status;
