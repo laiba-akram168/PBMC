@@ -194,12 +194,24 @@ class _AppointmentScheduleScreenState extends State<AppointmentScheduleScreen> {
       if (motherId == null || motherId.isEmpty) {
         return storedName.isNotEmpty ? storedName : 'Patient';
       }
-      final snap = await FirebaseFirestore.instance
+
+      // First try mother-profiles collection
+      var snap = await FirebaseFirestore.instance
           .collection(AppointmentScheduleScreen.kMotherProfilesColl)
           .doc(motherId)
           .get();
 
-      final data = (snap.data() ?? <String, dynamic>{});
+      var data = (snap.data() ?? <String, dynamic>{});
+
+      // If not found in mother-profiles, try users collection
+      if (!snap.exists || data.isEmpty) {
+        snap = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(motherId)
+            .get();
+        data = (snap.data() ?? <String, dynamic>{});
+      }
+
       final candidates = <String?>[
         data['name']?.toString(),
         data['fullName']?.toString(),

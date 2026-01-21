@@ -470,7 +470,7 @@ class _DSignInScreenState extends State<DSignInScreen> {
               final value = v?.trim() ?? '';
               if (value.isEmpty) return 'Please enter your email';
               final ok = RegExp(
-                r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$',
+                r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
               ).hasMatch(value);
               return ok ? null : 'Please enter a valid email';
             },
