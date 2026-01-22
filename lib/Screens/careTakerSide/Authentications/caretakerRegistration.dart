@@ -51,7 +51,7 @@ class _CaretakerSignUpScreenState extends State<CaretakerSignUpScreen> {
   final TextEditingController _locationController = TextEditingController();
 
   // --- Validators ---
-  final _emailReg = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[A-Za-z]{2,}$');
+  final _emailReg = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
   final _pwdReg = RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$');
 
   final FirebaseAuth _auth = FirebaseAuth.instance;

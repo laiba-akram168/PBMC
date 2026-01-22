@@ -255,12 +255,12 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                       color: PBMCTheme.errorColor,
                     ).animate().shake(),
                     const SizedBox(height: 20),
-                    Text(
+                    const Text(
                       'Confirm Logout',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: PBMCTheme.textPrimary,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -269,7 +269,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 16,
-                        color: PBMCTheme.textSecondary,
+                        color: Colors.white.withOpacity(0.8),
                       ),
                     ),
                     const SizedBox(height: 25),
@@ -285,14 +285,14 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: PBMCTheme.motherTextSecondary),
+                              side: const BorderSide(color: Colors.white70),
                             ),
                           ),
-                          child: Text(
+                          child: const Text(
                             'Cancel',
                             style: TextStyle(
                               fontSize: 16,
-                              color: PBMCTheme.textPrimary,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -443,11 +443,11 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
         controller: controller,
         readOnly: !_isEditing,
         maxLines: maxLines,
-        style: TextStyle(fontSize: 16, color: PBMCTheme.textPrimary),
+        style: const TextStyle(fontSize: 16, color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(
-            color: PBMCTheme.textSecondary,
+            color: Colors.white.withOpacity(0.7),
             fontWeight: FontWeight.w500,
           ),
           filled: true,
@@ -477,7 +477,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
             vertical: 14,
           ),
           suffixIcon: _isEditing
-              ? Icon(Iconsax.edit_2, size: 20, color: PBMCTheme.textSecondary)
+              ? Icon(Iconsax.edit_2, size: 20, color: Colors.white.withOpacity(0.7))
               : null,
         ),
         validator: isRequired
@@ -534,7 +534,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
               padding: const EdgeInsets.symmetric(vertical: 16),
               side: BorderSide(
                 color: _isEditing
-                    ? PBMCTheme.textSecondary
+                    ? Colors.white70
                     : PBMCTheme.errorColor,
                 width: 1.5,
               ),
@@ -548,7 +548,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: _isEditing
-                    ? PBMCTheme.textSecondary
+                    ? Colors.white70
                     : PBMCTheme.errorColor,
               ),
             ),
@@ -621,10 +621,10 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                           const SizedBox(height: 20),
                           Text(
                             _nameController.text,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              color: PBMCTheme.textPrimary,
+                              color: Colors.white,
                             ),
                             textAlign: TextAlign.center,
                           ).animate().fadeIn().slideY(),
@@ -632,7 +632,7 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                             _emailController.text,
                             style: TextStyle(
                               fontSize: 16,
-                              color: PBMCTheme.textSecondary,
+                              color: Colors.white.withOpacity(0.8),
                             ),
                             textAlign: TextAlign.center,
                           ).animate().fadeIn().slideY(),
@@ -641,10 +641,10 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                             alignment: Alignment.centerLeft,
                             child: Text(
                               'Professional Information',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: PBMCTheme.textPrimary,
+                                color: Colors.white,
                               ),
                             ),
                           ).animate().fadeIn().slideX(begin: -0.1),
@@ -675,10 +675,10 @@ class _NutritionistProfileScreenState extends State<NutritionistProfileScreen>
                             alignment: Alignment.centerLeft,
                             child: Text(
                               'About Me',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: PBMCTheme.textPrimary,
+                                color: Colors.white,
                               ),
                             ),
                           ).animate().fadeIn().slideX(begin: -0.1),

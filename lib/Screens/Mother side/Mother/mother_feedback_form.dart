@@ -82,7 +82,18 @@ class _MotherFeedbackFormScreenState extends State<MotherFeedbackFormScreen> {
         throw Exception('User not logged in');
       }
 
-      final motherName = widget.jobRequestData['motherName'] ?? 'Mother';
+      // Get mother name from job data or fetch from profile
+      String motherName = widget.jobRequestData['motherName'] ?? 'Mother';
+      if (motherName == 'Mother' || motherName.isEmpty) {
+        final motherDoc = await FirebaseFirestore.instance
+            .collection('mother_registration')
+            .doc(currentUser.uid)
+            .get();
+        if (motherDoc.exists) {
+          motherName = motherDoc.data()?['name'] ?? 'Mother';
+        }
+      }
+
       final caretakerName = widget.caretakerName.isEmpty
           ? 'Caretaker'
           : widget.caretakerName;

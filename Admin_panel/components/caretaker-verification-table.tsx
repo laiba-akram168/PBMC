@@ -320,13 +320,13 @@ export default function CaretakerVerificationTable() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800'
+        return 'bg-yellow-500/20 text-yellow-400'
       case 'approved':
-        return 'bg-green-100 text-green-800'
+        return 'bg-green-500/20 text-green-400'
       case 'rejected':
-        return 'bg-red-100 text-red-800'
+        return 'bg-red-500/20 text-red-400'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-500/20 text-gray-400'
     }
   }
 
@@ -588,7 +588,7 @@ export default function CaretakerVerificationTable() {
                   {selectedCaretaker.rejectionReason && (
                     <div>
                       <Label className="text-muted-foreground">Rejection Reason</Label>
-                      <p className="font-medium text-red-600 mt-1">
+                      <p className="font-medium text-red-400 mt-1">
                         {selectedCaretaker.rejectionReason}
                       </p>
                     </div>
@@ -642,35 +642,35 @@ export default function CaretakerVerificationTable() {
 
           <div className="space-y-4">
             {/* Document Preview */}
-            <div className="bg-gray-50 rounded-lg p-4 overflow-auto max-h-96">
+            <div className="bg-muted/50 rounded-lg p-4 overflow-auto max-h-96">
               {selectedCaretaker?.verificationDocUrl && (
                 <img
                   src={selectedCaretaker.verificationDocUrl}
                   alt="Verification Document"
-                  className="w-full h-auto rounded-lg border border-gray-200"
+                  className="w-full h-auto rounded-lg border border-border"
                 />
               )}
             </div>
 
             {/* Document Information */}
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Document Type</p>
-                <p className="font-semibold">ID Proof</p>
+                <p className="font-semibold text-white">ID Proof</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Caretaker Name</p>
-                <p className="font-semibold">
+                <p className="font-semibold text-white">
                   {selectedCaretaker?.firstName} {selectedCaretaker?.lastName}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Email</p>
-                <p className="font-semibold text-sm">{selectedCaretaker?.email}</p>
+                <p className="font-semibold text-sm text-white">{selectedCaretaker?.email}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Phone</p>
-                <p className="font-semibold text-sm">{selectedCaretaker?.phoneNumber}</p>
+                <p className="font-semibold text-sm text-white">{selectedCaretaker?.phoneNumber}</p>
               </div>
             </div>
 
@@ -791,7 +791,7 @@ export default function CaretakerVerificationTable() {
                 </strong>
                 ?
               </p>
-              <p className="text-red-600 font-semibold">
+              <p className="text-red-400 font-semibold">
                 ⚠️ This will also delete all bookings associated with this caretaker. This action cannot be undone.
               </p>
             </DialogDescription>

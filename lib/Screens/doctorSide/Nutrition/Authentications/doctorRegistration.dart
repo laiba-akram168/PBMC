@@ -848,7 +848,7 @@ class _SpecialistRegistrationScreenState
                   return 'This field is required';
                 if (label == 'Email' &&
                     !RegExp(
-                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
                     ).hasMatch(value)) {
                   return 'Please enter a valid email address';
                 }

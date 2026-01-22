@@ -10,6 +10,7 @@ import 'caretakerCalender.dart';
 import 'caretaker_chat_list.dart';
 import 'caretakerRequest.dart';
 import 'caretaker_my_services_screen.dart';
+import 'caretaker_all_reviews_screen.dart';
 import '../caretaker_approval_status.dart';
 
 class CaretakerDashboard extends StatefulWidget {
@@ -715,10 +716,10 @@ class _CaretakerDashboardState extends State<CaretakerDashboard>
                 if (snapshot.data!.docs.length > 3)
                   TextButton(
                     onPressed: () {
-                      // TODO: Navigate to full feedback list
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('View all reviews feature coming soon'),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CaretakerAllReviewsScreen(),
                         ),
                       );
                     },

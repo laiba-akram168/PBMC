@@ -469,10 +469,11 @@ class _DSignInScreenState extends State<DSignInScreen> {
             validator: (v) {
               final value = v?.trim() ?? '';
               if (value.isEmpty) return 'Please enter your email';
-              final ok = RegExp(
-                r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-              ).hasMatch(value);
-              return ok ? null : 'Please enter a valid email';
+              // Simple email validation - just check for @ and .
+              if (!value.contains('@') || !value.contains('.')) {
+                return 'Please enter a valid email';
+              }
+              return null;
             },
           ),
         ),

@@ -5,7 +5,7 @@ import 'package:pbmc/model/feedback_model.dart';
 class FeedbackService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  static const String _feedbackCollection = 'caretaker_feedback';
+  static const String _feedbackCollection = 'feedback';
 
   String? get currentUserId => _auth.currentUser?.uid;
 
@@ -84,12 +84,12 @@ class FeedbackService {
     if (existing != null) {
       // Update existing feedback
       await _firestore
-          .collection('feedback')
+          .collection(_feedbackCollection)
           .doc(existing.feedbackId)
           .update(feedbackData);
     } else {
       // Create new feedback
-      await _firestore.collection('feedback').add(feedbackData);
+      await _firestore.collection(_feedbackCollection).add(feedbackData);
     }
 
     // Update feedback summary
@@ -102,7 +102,7 @@ class FeedbackService {
     String feedbackType,
   ) {
     return _firestore
-        .collection('feedback')
+        .collection(_feedbackCollection)
         .where('toUid', isEqualTo: userId)
         .where('feedbackType', isEqualTo: feedbackType)
         .where('isVisible', isEqualTo: true)
@@ -117,7 +117,7 @@ class FeedbackService {
   ) async {
     try {
       final query = await _firestore
-          .collection('feedback')
+          .collection(_feedbackCollection)
           .where('toUid', isEqualTo: userId)
           .where('feedbackType', isEqualTo: feedbackType)
           .where('isVisible', isEqualTo: true)

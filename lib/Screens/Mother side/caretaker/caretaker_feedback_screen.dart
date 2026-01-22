@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../constants/pbmc_theme.dart';
+import '../../../services/feedback_service.dart';
 
 class CaretakerFeedbackScreen extends StatefulWidget {
   final String caretakerUid;
@@ -22,8 +23,10 @@ class CaretakerFeedbackScreen extends StatefulWidget {
 }
 
 class _CaretakerFeedbackScreenState extends State<CaretakerFeedbackScreen> {
+  final FeedbackService _feedbackService = FeedbackService();
   double _rating = 0;
   final TextEditingController _feedbackController = TextEditingController();
+  String _motherName = 'Mother';
   final List<String> _categories = [
     'Professionalism',
     'Communication',
@@ -33,6 +36,32 @@ class _CaretakerFeedbackScreenState extends State<CaretakerFeedbackScreen> {
   ];
   final Set<String> _selectedCategories = {};
   bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMotherName();
+  }
+
+  Future<void> _loadMotherName() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) return;
+
+    try {
+      final motherDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(currentUser.uid)
+          .get();
+
+      if (motherDoc.exists && mounted) {
+        setState(() {
+          _motherName = motherDoc.data()?['name'] ?? 'Mother';
+        });
+      }
+    } catch (e) {
+      // Use default name if fetch fails
+    }
+  }
 
   @override
   void dispose() {
@@ -52,39 +81,35 @@ class _CaretakerFeedbackScreenState extends State<CaretakerFeedbackScreen> {
 
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
-      final motherId = currentUser?.uid ?? '';
-
-      await FirebaseFirestore.instance.collection('caretaker_feedback').add({
-        'caretakerId': widget.caretakerUid,
-        'caretakerName': widget.caretakerName,
-        'motherId': motherId,
-        'bookingId': widget.bookingId,
-        'rating': _rating,
-        'feedback': _feedbackController.text.trim(),
-        'categories': _selectedCategories.toList(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      // Update caretaker's average rating
-      final caretakerDoc = await FirebaseFirestore.instance
-          .collection('caretaker_registration')
-          .doc(widget.caretakerUid)
-          .get();
-
-      if (caretakerDoc.exists) {
-        final currentRating = (caretakerDoc.data()?['rating'] ?? 0).toDouble();
-        final ratingCount = (caretakerDoc.data()?['ratingCount'] ?? 0).toInt();
-        final newAverageRating =
-            (currentRating * ratingCount + _rating) / (ratingCount + 1);
-
-        await FirebaseFirestore.instance
-            .collection('caretaker_registration')
-            .doc(widget.caretakerUid)
-            .update({
-              'rating': newAverageRating,
-              'ratingCount': ratingCount + 1,
-            });
+      if (currentUser == null) {
+        throw Exception('User not logged in');
       }
+
+      // Fetch mother name if not loaded yet
+      String motherName = _motherName;
+      if (motherName == 'Mother') {
+        final motherDoc = await FirebaseFirestore.instance
+            .collection('mother_registration')
+            .doc(currentUser.uid)
+            .get();
+        if (motherDoc.exists) {
+          motherName = motherDoc.data()?['name'] ?? 'Mother';
+        }
+      }
+
+      // Use FeedbackService to submit feedback to the correct collection
+      await _feedbackService.submitFeedback(
+        jobRequestId: widget.bookingId,
+        motherUid: currentUser.uid,
+        motherName: motherName,
+        caretakerUid: widget.caretakerUid,
+        caretakerName: widget.caretakerName,
+        feedbackType: 'mother_to_caretaker',
+        rating: _rating.toInt(),
+        comment: _feedbackController.text.trim().isEmpty
+            ? null
+            : _feedbackController.text.trim(),
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

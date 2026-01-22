@@ -276,21 +276,21 @@ export default function DoctorsTable() {
     switch (status) {
       case 'pending':
         return (
-          <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-300">
+          <Badge variant="outline" className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50">
             <Clock className="w-3 h-3 mr-1" />
             Pending
           </Badge>
         )
       case 'approved':
         return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-300">
+          <Badge variant="outline" className="bg-green-500/20 text-green-400 border-green-500/50">
             <CheckCircle className="w-3 h-3 mr-1" />
             Approved
           </Badge>
         )
       case 'rejected':
         return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-300">
+          <Badge variant="outline" className="bg-red-500/20 text-red-400 border-red-500/50">
             <XCircle className="w-3 h-3 mr-1" />
             Rejected
           </Badge>
@@ -429,7 +429,7 @@ export default function DoctorsTable() {
                           <Button
                             variant="outline"
                             size="sm"
-                            className="border-red-300 text-red-600 hover:bg-red-50"
+                            className="border-red-500/50 text-red-400 hover:bg-red-500/20"
                             onClick={() => {
                               setSelectedDoctor(doctor)
                               setDeleteDialogOpen(true)
@@ -540,12 +540,12 @@ export default function DoctorsTable() {
               </div>
 
               {selectedDoctor.approvalStatus === 'rejected' && selectedDoctor.rejectionReason && (
-                <div className="space-y-2 p-4 bg-red-50 border border-red-200 rounded-lg">
-                  <div className="flex items-center gap-2 text-sm text-red-700">
+                <div className="space-y-2 p-4 bg-red-500/20 border border-red-500/50 rounded-lg">
+                  <div className="flex items-center gap-2 text-sm text-red-400">
                     <AlertCircle className="w-4 h-4" />
                     <span className="font-medium">Rejection Reason:</span>
                   </div>
-                  <p className="text-sm text-red-600 ml-6">{selectedDoctor.rejectionReason}</p>
+                  <p className="text-sm text-red-300 ml-6">{selectedDoctor.rejectionReason}</p>
                 </div>
               )}
 
@@ -590,12 +590,12 @@ export default function DoctorsTable() {
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4">
+            <div className="rounded-lg border border-green-500/50 bg-green-500/20 p-4">
               <div className="flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <CheckCircle className="w-5 h-5 text-green-400 mt-0.5" />
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-green-900">What happens next:</p>
-                  <ul className="text-sm text-green-700 space-y-1 list-disc list-inside">
+                  <p className="text-sm font-medium text-green-300">What happens next:</p>
+                  <ul className="text-sm text-green-400 space-y-1 list-disc list-inside">
                     <li>Doctor status will be set to "Approved"</li>
                     <li>Verification email will be sent to {selectedDoctor?.email}</li>
                     <li>Doctor can verify email and login</li>
@@ -672,9 +672,9 @@ export default function DoctorsTable() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4 space-y-2">
-              <p className="text-sm font-semibold text-red-900">⚠️ Warning: This action cannot be undone!</p>
-              <ul className="text-xs text-red-700 space-y-1 ml-4 list-disc">
+            <div className="bg-red-500/20 border border-red-500/50 rounded-lg p-4 space-y-2">
+              <p className="text-sm font-semibold text-red-300">⚠️ Warning: This action cannot be undone!</p>
+              <ul className="text-xs text-red-400 space-y-1 ml-4 list-disc">
                 <li>Doctor's profile will be permanently removed from Firestore</li>
                 <li>Doctor's Firebase Authentication account will be deleted (if exists)</li>
                 <li>All associated data will be lost</li>
@@ -682,7 +682,7 @@ export default function DoctorsTable() {
               </ul>
             </div>
             {selectedDoctor && (
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-sm text-white">
                 <p><strong>Name:</strong> {selectedDoctor.name}</p>
                 <p><strong>Email:</strong> {selectedDoctor.email}</p>
                 <p><strong>Status:</strong> {selectedDoctor.approvalStatus}</p>

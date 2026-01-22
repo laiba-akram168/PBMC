@@ -345,10 +345,10 @@ export default function ProductsTable() {
       return <Badge variant="destructive" className="gap-1"><AlertTriangle className="w-3 h-3" />Out of Stock</Badge>
     }
     if (product.stock <= product.lowStockThreshold) {
-      return <Badge variant="secondary" className="gap-1 bg-yellow-500/20 text-yellow-700"><AlertTriangle className="w-3 h-3" />Low Stock</Badge>
+      return <Badge variant="secondary" className="gap-1 bg-yellow-500/20 text-yellow-400"><AlertTriangle className="w-3 h-3" />Low Stock</Badge>
     }
     if (product.status === "active") {
-      return <Badge variant="default" className="bg-green-500/20 text-green-700">Active</Badge>
+      return <Badge variant="default" className="bg-green-500/20 text-green-400">Active</Badge>
     }
     return <Badge variant="secondary">Inactive</Badge>
   }
@@ -381,33 +381,33 @@ export default function ProductsTable() {
           </CardContent>
         </Card>
 
-        <Card className="border-yellow-200 bg-yellow-50">
+        <Card className="border-yellow-500/50 bg-yellow-500/20">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+            <CardTitle className="text-sm font-medium text-white">Low Stock</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-yellow-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-700">{stats.lowStock}</div>
+            <div className="text-2xl font-bold text-yellow-400">{stats.lowStock}</div>
           </CardContent>
         </Card>
 
-        <Card className="border-red-200 bg-red-50">
+        <Card className="border-red-500/50 bg-red-500/20">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Out of Stock</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-600" />
+            <CardTitle className="text-sm font-medium text-white">Out of Stock</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-red-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-700">{stats.outOfStock}</div>
+            <div className="text-2xl font-bold text-red-400">{stats.outOfStock}</div>
           </CardContent>
         </Card>
 
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-blue-500/50 bg-blue-500/20">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Value</CardTitle>
-            <DollarSign className="h-4 w-4 text-blue-600" />
+            <CardTitle className="text-sm font-medium text-white">Total Value</CardTitle>
+            <DollarSign className="h-4 w-4 text-blue-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-700">PKR {stats.totalValue.toFixed(2)}</div>
+            <div className="text-2xl font-bold text-blue-400">PKR {stats.totalValue.toFixed(2)}</div>
           </CardContent>
         </Card>
       </div>
@@ -442,8 +442,8 @@ export default function ProductsTable() {
         <TabsList>
           <TabsTrigger value="all">All ({stats.total})</TabsTrigger>
           <TabsTrigger value="active">Active ({stats.active})</TabsTrigger>
-          <TabsTrigger value="low-stock" className="text-yellow-700">Low Stock ({stats.lowStock})</TabsTrigger>
-          <TabsTrigger value="out-of-stock" className="text-red-700">Out of Stock ({stats.outOfStock})</TabsTrigger>
+          <TabsTrigger value="low-stock" className="text-yellow-400">Low Stock ({stats.lowStock})</TabsTrigger>
+          <TabsTrigger value="out-of-stock" className="text-red-400">Out of Stock ({stats.outOfStock})</TabsTrigger>
           <TabsTrigger value="inactive">Inactive</TabsTrigger>
         </TabsList>
 
@@ -476,8 +476,8 @@ export default function ProductsTable() {
                           {product.imageUrl ? (
                             <img src={product.imageUrl} alt={product.name} className="w-10 h-10 rounded object-cover" />
                           ) : (
-                            <div className="w-10 h-10 rounded bg-gradient-to-br from-pink-100 to-purple-100 flex items-center justify-center">
-                              <Package className="w-5 h-5 text-pink-600" />
+                            <div className="w-10 h-10 rounded bg-gradient-to-br from-pink-500/30 to-purple-500/30 flex items-center justify-center">
+                              <Package className="w-5 h-5 text-pink-400" />
                             </div>
                           )}
                           <div>
@@ -496,7 +496,7 @@ export default function ProductsTable() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className={product.stock <= product.lowStockThreshold ? "text-yellow-700 font-medium" : ""}>
+                        <div className={product.stock <= product.lowStockThreshold ? "text-yellow-400 font-medium" : ""}>
                           {product.stock} units
                         </div>
                       </TableCell>
