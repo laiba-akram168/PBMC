@@ -257,7 +257,9 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: AnimatedBuilder(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: AnimatedBuilder(
           animation: _animationController,
           builder: (context, child) {
             return Opacity(
@@ -330,11 +332,16 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.2),
+                  backgroundColor: const Color.fromARGB(
+                    255,
+                    252,
+                    252,
+                    252,
+                  ).withOpacity(0.2),
                   child: Text(
                     revision['motherName']?.toString().substring(0, 1) ?? 'M',
-                    style: TextStyle(
-                      color: PBMCTheme.motherPrimary,
+                    style: const TextStyle(
+                      color: Color.fromARGB(221, 221, 221, 221),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -346,16 +353,16 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                     children: [
                       Text(
                         revision['motherName'] ?? 'Mother',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: PBMCTheme.textPrimary,
+                          color: Color.fromARGB(221, 255, 255, 255),
                         ),
                       ),
                       Text(
                         revision['planTitle'] ?? 'Untitled Plan',
-                        style: TextStyle(
-                          color: PBMCTheme.textSecondary,
+                        style: const TextStyle(
+                          color: Color.fromARGB(137, 255, 255, 255),
                           fontSize: 12,
                         ),
                       ),
@@ -368,12 +375,15 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
             const SizedBox(height: 12),
             Text(
               revision['revisionText'] ?? 'No revision message provided',
-              style: TextStyle(color: PBMCTheme.textPrimary),
+              style: const TextStyle(color: Color.fromARGB(221, 255, 255, 255)),
             ),
             const SizedBox(height: 12),
             Text(
               date,
-              style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12),
+              style: const TextStyle(
+                color: Color.fromARGB(137, 245, 243, 243),
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -393,7 +403,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                       ),
                       child: Text(
                         "Approve & Upload",
-                        style: TextStyle(color: PBMCTheme.successColor),
+                        style: const TextStyle(color: PBMCTheme.successColor),
                       ),
                     ),
                   ),
@@ -410,7 +420,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                       ),
                       child: Text(
                         "Reject",
-                        style: TextStyle(color: PBMCTheme.errorColor),
+                        style: const TextStyle(color: PBMCTheme.errorColor),
                       ),
                     ),
                   ),
@@ -423,7 +433,7 @@ class _PlanRevisionScreenState extends State<PlanRevisionScreen>
                 child: ElevatedButton(
                   onPressed: () => _onApprove(revision), // continue upload
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: PBMCTheme.motherPrimary,
+                    backgroundColor: const Color.fromARGB(255, 240, 247, 245),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

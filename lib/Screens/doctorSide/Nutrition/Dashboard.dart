@@ -299,7 +299,7 @@ class _NutritionistDashboardScreenState
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: PBMCTheme.textPrimary,
+            color: const Color.fromARGB(255, 1, 70, 39),
           ),
         ),
         Row(
@@ -309,7 +309,7 @@ class _NutritionistDashboardScreenState
               children: [
                 IconButton(
                   icon: const Icon(Iconsax.message),
-                  color: PBMCTheme.textPrimary,
+                  color: const Color.fromARGB(255, 2, 70, 39),
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -343,7 +343,7 @@ class _NutritionistDashboardScreenState
                               ? '99+'
                               : _unreadChatCount.toString(),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: PBMCTheme.motherTextPrimary,
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                           ),
@@ -355,7 +355,7 @@ class _NutritionistDashboardScreenState
             ),
             IconButton(
               icon: const Icon(Icons.notifications),
-              color: PBMCTheme.textPrimary,
+              color: PBMCTheme.motherTextPrimary,
               onPressed: () {
                 Navigator.push(
                   context,
@@ -411,7 +411,7 @@ class _NutritionistDashboardScreenState
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      color: PBMCTheme.motherPrimary,
+      color: PBMCTheme.motherDark,
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: Column(
@@ -419,11 +419,14 @@ class _NutritionistDashboardScreenState
           children: [
             Icon(icon, color: color, size: 28),
             const SizedBox(height: 8),
-            Text(title, style: TextStyle(fontSize: 12, color: Colors.white)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 12, color: Colors.white),
+            ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
@@ -439,7 +442,7 @@ class _NutritionistDashboardScreenState
     if (feedbacks.isEmpty) {
       return Text(
         "No recent feedback found",
-        style: TextStyle(color: PBMCTheme.textSecondary),
+        style: TextStyle(color: const Color.fromARGB(255, 2, 70, 39)),
       );
     }
 
@@ -450,7 +453,7 @@ class _NutritionistDashboardScreenState
           'Recent Feedback',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: PBMCTheme.textPrimary,
+            color: const Color.fromARGB(255, 255, 255, 255),
           ),
         ),
         const SizedBox(height: 12),
@@ -540,7 +543,7 @@ class _NutritionistDashboardScreenState
           'Quick Actions',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: PBMCTheme.textPrimary,
+            color: PBMCTheme.motherTextPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -602,7 +605,7 @@ class _NutritionistDashboardScreenState
       label: Text(label),
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: PBMCTheme.motherPrimary,
+        backgroundColor: PBMCTheme.motherTextPrimary,
         foregroundColor: Colors.white,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

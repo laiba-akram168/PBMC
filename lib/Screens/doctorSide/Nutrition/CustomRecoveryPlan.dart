@@ -267,7 +267,11 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           children: [
             const Text(
               'Upload Custom Plan',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 18,
+              ),
             ),
             if (!_loadingMother)
               Text(
@@ -284,7 +288,9 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,8 +386,40 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
                   children: [
                     TextFormField(
                       controller: _titleCtrl,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Plan Title',
+                        labelStyle: TextStyle(
+                          color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherPrimary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      style: const TextStyle(
+                        color: PBMCTheme.motherTextPrimary,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Title required'
@@ -390,10 +428,42 @@ class _CustomPlanUploadScreenState extends State<CustomPlanUploadScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _notesCtrl,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Notes / Summary',
+                        labelStyle: TextStyle(
+                          color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherPrimary,
+                            width: 2,
+                          ),
+                        ),
                       ),
                       maxLines: 5,
+                      style: const TextStyle(
+                        color: PBMCTheme.motherTextPrimary,
+                      ),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Notes required'
                           : null,

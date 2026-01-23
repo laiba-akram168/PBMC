@@ -438,8 +438,11 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 gradient: isMine
-                    ? const LinearGradient(
-                        colors: [Color(0xFF9B7AAB), Color(0xFF7A5F8A)],
+                    ? LinearGradient(
+                        colors: [
+                          PBMCTheme.primaryColor,
+                          PBMCTheme.primaryColor,
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       )
@@ -953,9 +956,8 @@ class _NutritionistChatScreenState extends State<NutritionistChatScreen>
                             boxShadow: _isTyping
                                 ? [
                                     BoxShadow(
-                                      color: PBMCTheme.motherPrimary.withOpacity(
-                                        0.4,
-                                      ),
+                                      color: PBMCTheme.motherPrimary
+                                          .withOpacity(0.4),
                                       blurRadius: 12,
                                       spreadRadius: 2,
                                     ),

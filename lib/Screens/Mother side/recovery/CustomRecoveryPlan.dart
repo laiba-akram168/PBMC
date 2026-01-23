@@ -330,17 +330,19 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                       children: [
                         Text(
                           plan['planTitle'] ?? 'Custom Plan',
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: PBMCTheme.textPrimary,
+                            color: PBMCTheme.motherTextPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           'By ${plan['nutritionistName'] ?? 'Unknown'}',
-                          style: TextStyle(color: PBMCTheme.accentColor),
+                          style: const TextStyle(
+                            color: PBMCTheme.motherTextPrimary,
+                          ),
                         ),
                       ],
                     ),
@@ -357,15 +359,15 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                     children: [
                       Text(
                         'Uploaded',
-                        style: TextStyle(
-                          color: PBMCTheme.accentColor,
+                        style: const TextStyle(
+                          color: PBMCTheme.motherTextSecondary,
                           fontSize: 12,
                         ),
                       ),
                       Text(
                         date,
-                        style: TextStyle(
-                          color: PBMCTheme.textPrimary,
+                        style: const TextStyle(
+                          color: PBMCTheme.motherTextPrimary,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -376,15 +378,15 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                     children: [
                       Text(
                         'Status',
-                        style: TextStyle(
-                          color: PBMCTheme.accentColor,
+                        style: const TextStyle(
+                          color: PBMCTheme.motherTextSecondary,
                           fontSize: 12,
                         ),
                       ),
                       Text(
                         status.toUpperCase(),
-                        style: TextStyle(
-                          color: PBMCTheme.primaryColor,
+                        style: const TextStyle(
+                          color: PBMCTheme.motherTextPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
@@ -403,20 +405,22 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                         final url = (plan['fileUrl'] ?? '').toString();
                         if (url.isNotEmpty) _openFile(url);
                       },
-                      icon: Icon(
+                      icon: const Icon(
                         Icons.visibility,
-                        color: PBMCTheme.primaryColor,
+                        color: PBMCTheme.motherTextPrimary,
                       ),
-                      label: Text(
+                      label: const Text(
                         'View Plan',
-                        style: TextStyle(color: PBMCTheme.primaryColor),
+                        style: TextStyle(color: PBMCTheme.motherTextPrimary),
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        side: BorderSide(color: PBMCTheme.primaryColor),
+                        side: const BorderSide(
+                          color: PBMCTheme.motherTextPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -432,13 +436,13 @@ class _CustomRecoveryPlansScreenState extends State<CustomRecoveryPlansScreen>
                         style: TextStyle(color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: PBMCTheme.primaryColor,
+                        backgroundColor: PBMCTheme.motherPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         elevation: 2,
-                        shadowColor: PBMCTheme.primaryColor.withOpacity(0.3),
+                        shadowColor: PBMCTheme.motherPrimary.withOpacity(0.3),
                       ),
                     ),
                   ),

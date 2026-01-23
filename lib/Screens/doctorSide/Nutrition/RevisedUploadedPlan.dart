@@ -25,7 +25,8 @@ class RevisionPlanUploadScreen extends StatefulWidget {
   });
 
   @override
-  State<RevisionPlanUploadScreen> createState() => _RevisionPlanUploadScreenState();
+  State<RevisionPlanUploadScreen> createState() =>
+      _RevisionPlanUploadScreenState();
 }
 
 class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
@@ -85,7 +86,9 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
         final l = (d['lastName'] ?? '').toString().trim();
         final composed = [f, l].where((x) => x.isNotEmpty).join(' ');
         setState(() {
-          _motherName = composed.isNotEmpty ? composed : (d!['name'] ?? 'Mother');
+          _motherName = composed.isNotEmpty
+              ? composed
+              : (d!['name'] ?? 'Mother');
           _motherImageUrl = (d?['imageUrl'] ?? '').toString();
           _loadingMother = false;
         });
@@ -110,7 +113,9 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
   }
 
   Future<String?> _uploadToCloudinary(PlatformFile file) async {
-    final uri = Uri.parse('https://api.cloudinary.com/v1_1/$cloudName/auto/upload');
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$cloudName/auto/upload',
+    );
 
     final req = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = unsignedUploadPreset
@@ -122,11 +127,18 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
       final Uint8List bytes = file.bytes!;
       part = http.MultipartFile.fromBytes('file', bytes, filename: file.name);
     } else {
-      part = await http.MultipartFile.fromPath('file', file.path!, filename: file.name);
+      part = await http.MultipartFile.fromPath(
+        'file',
+        file.path!,
+        filename: file.name,
+      );
     }
     req.files.add(part);
 
-    setState(() { _uploading = true; _progress = 0.35; });
+    setState(() {
+      _uploading = true;
+      _progress = 0.35;
+    });
 
     try {
       final streamed = await req.send();
@@ -141,7 +153,9 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           return null;
         }
       } else {
-        setState(() => _error = 'Cloudinary error: ${resp.statusCode} ${resp.body}');
+        setState(
+          () => _error = 'Cloudinary error: ${resp.statusCode} ${resp.body}',
+        );
         return null;
       }
     } catch (e) {
@@ -172,7 +186,6 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
     if (url == null) return;
 
     try {
-
       await FirebaseFirestore.instance.collection('plan_revision_files').add({
         'revisionId': widget.revisionId,
         'motherId': widget.motherId,
@@ -192,9 +205,9 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           .update({'status': 'completed', 'updatedAt': Timestamp.now()});
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Revised plan uploaded')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Revised plan uploaded')));
       Navigator.pop(context);
     } catch (e) {
       setState(() => _error = 'Failed to save in Firestore: $e');
@@ -219,10 +232,20 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           children: [
             const Text(
               'Upload Revised Plan',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 18,
+              ),
             ),
             if (!_loadingMother)
-              Text(_motherName, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.85))),
+              Text(
+                _motherName,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.white.withOpacity(0.85),
+                ),
+              ),
           ],
         ),
         centerTitle: false,
@@ -230,128 +253,283 @@ class _RevisionPlanUploadScreenState extends State<RevisionPlanUploadScreen> {
           decoration: BoxDecoration(gradient: PBMCTheme.primaryGradient),
         ),
       ),
-      body: Container(decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient), child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // Mother header card
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PBMCTheme.motherDark,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.motherTextSecondary.withOpacity(0.25)),
-            ),
-            child: Row(children: [
-              if (_motherImageUrl.isNotEmpty)
-                CircleAvatar(radius: 24, backgroundImage: NetworkImage(_motherImageUrl))
-              else
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: PBMCTheme.motherPrimary.withOpacity(0.12),
-                  child: Text(
-                    _motherName.isNotEmpty ? _motherName[0].toUpperCase() : 'M',
-                    style: TextStyle(color: PBMCTheme.motherPrimary, fontWeight: FontWeight.bold),
+      body: Container(
+        decoration: const BoxDecoration(gradient: PBMCTheme.motherSideGradient),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Mother header card
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.motherDark,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.25),
                   ),
                 ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _loadingMother
-                    ? Row(children: [
-                  SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: PBMCTheme.motherPrimary)),
-                  const SizedBox(width: 8),
-                  Text('Loading mother info...', style: TextStyle(color: PBMCTheme.textSecondary)),
-                ])
-                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_motherName,
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: PBMCTheme.textPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text('Revision Recipient', style: TextStyle(color: PBMCTheme.textSecondary, fontSize: 12)),
-                ]),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-
-          // Form
-          Form(
-            key: _formKey,
-            child: Column(children: [
-              TextFormField(
-                controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: 'Revision Title'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Title required' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _notesCtrl,
-                decoration: const InputDecoration(labelText: 'Notes / Summary'),
-                maxLines: 4,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Notes required' : null,
-              ),
-            ]),
-          ),
-          const SizedBox(height: 16),
-
-          // File picker
-          Text('Revised Plan File', style: TextStyle(fontWeight: FontWeight.w600, color: PBMCTheme.textPrimary)),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: PBMCTheme.motherDark,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: PBMCTheme.motherTextSecondary.withOpacity(0.25)),
-            ),
-            child: Row(children: [
-              const Icon(Iconsax.document_upload),
-              const SizedBox(width: 10),
-              Expanded(child: Text(pickedName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: PBMCTheme.textPrimary))),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                onPressed: _uploading ? null : _pickFile,
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: PBMCTheme.motherPrimary),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                child: Row(
+                  children: [
+                    if (_motherImageUrl.isNotEmpty)
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundImage: NetworkImage(_motherImageUrl),
+                      )
+                    else
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: PBMCTheme.motherPrimary.withOpacity(
+                          0.12,
+                        ),
+                        child: Text(
+                          _motherName.isNotEmpty
+                              ? _motherName[0].toUpperCase()
+                              : 'M',
+                          style: TextStyle(
+                            color: PBMCTheme.motherPrimary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _loadingMother
+                          ? Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: PBMCTheme.motherPrimary,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Loading mother info...',
+                                  style: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _motherName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: PBMCTheme.textPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Revision Recipient',
+                                  style: TextStyle(
+                                    color: PBMCTheme.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ],
                 ),
-                child: const Text('Choose'),
               ),
-            ]),
-          ),
+              const SizedBox(height: 16),
 
-          if (_uploading) ...[
-            const SizedBox(height: 12),
-            LinearProgressIndicator(value: _progress),
-            const SizedBox(height: 6),
-            Text('Uploading to Cloudinary…', style: TextStyle(color: PBMCTheme.textSecondary)),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: PBMCTheme.errorColor)),
-          ],
-
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _uploading ? null : _save,
-              icon: _uploading
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Iconsax.export_1),
-              label: Text(_uploading ? 'Uploading…' : 'Submit Revised Plan'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: PBMCTheme.motherPrimary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              // Form
+              Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    TextFormField(
+                      controller: _titleCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Revision Title',
+                        labelStyle: TextStyle(
+                          color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherPrimary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      style: const TextStyle(
+                        color: PBMCTheme.motherTextPrimary,
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Title required'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _notesCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Notes / Summary',
+                        labelStyle: TextStyle(
+                          color: PBMCTheme.motherTextPrimary.withOpacity(0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherTextSecondary.withOpacity(
+                              0.3,
+                            ),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: PBMCTheme.motherPrimary,
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                      maxLines: 4,
+                      style: const TextStyle(
+                        color: PBMCTheme.motherTextPrimary,
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Notes required'
+                          : null,
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+
+              // File picker
+              Text(
+                'Revised Plan File',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: PBMCTheme.motherTextPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: PBMCTheme.motherDark,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: PBMCTheme.motherTextSecondary.withOpacity(0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Iconsax.document_upload, color: Colors.white),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        pickedName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      onPressed: _uploading ? null : _pickFile,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: PBMCTheme.motherPrimary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        foregroundColor: PBMCTheme.motherPrimary,
+                      ),
+                      child: const Text('Choose'),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (_uploading) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: _progress),
+                const SizedBox(height: 6),
+                Text(
+                  'Uploading to Cloudinary…',
+                  style: TextStyle(color: PBMCTheme.textSecondary),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(_error!, style: TextStyle(color: PBMCTheme.errorColor)),
+              ],
+
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _uploading ? null : _save,
+                  icon: _uploading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Iconsax.export_1),
+                  label: Text(
+                    _uploading ? 'Uploading…' : 'Submit Revised Plan',
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: PBMCTheme.motherPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
+        ),
       ),
-    )
     );
   }
 }

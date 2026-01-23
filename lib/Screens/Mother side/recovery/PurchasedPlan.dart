@@ -634,13 +634,13 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
                 Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF8B6B9A), Color(0xFF9B7AAB)],
+                    gradient: LinearGradient(
+                      colors: [PBMCTheme.primaryColor, PBMCTheme.primaryColor],
                     ),
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: PBMCTheme.primaryColor,
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -680,6 +680,7 @@ class _PurchasedPlansScreenState extends State<PurchasedPlansScreen>
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
+                        side: const BorderSide(color: Colors.white, width: 2),
                       ),
                     ),
                   ),

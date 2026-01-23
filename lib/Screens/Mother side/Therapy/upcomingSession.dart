@@ -1118,20 +1118,23 @@ class _SessionCardState extends State<_SessionCard> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
+                        color: Colors.green.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: Colors.green.withOpacity(0.3),
+                          color: Colors.green.withOpacity(0.5),
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.file_present, color: Colors.green),
+                          const Icon(Icons.file_present, color: Colors.white),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               fileName ?? 'Prescription file',
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
