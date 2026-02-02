@@ -204,12 +204,17 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
             final effectiveStatus =
                 _localStatusOverrides[docId] ?? requestStatus;
             // Parse services from new structure (List<Map> with serviceName & price)
-            final servicesList = (data?['services'] as List?)?.map((s) {
-              if (s is Map<String, dynamic>) {
-                return s['serviceName'] ?? '';
-              }
-              return s.toString();
-            }).where((s) => s.isNotEmpty).toList() ?? [];
+            final servicesList =
+                (data?['services'] as List?)
+                    ?.map((s) {
+                      if (s is Map<String, dynamic>) {
+                        return s['serviceName'] ?? '';
+                      }
+                      return s.toString();
+                    })
+                    .where((s) => s.isNotEmpty)
+                    .toList() ??
+                [];
             final services = servicesList.join(', ');
             final description = 'Total: PKR ${totalAmount.toStringAsFixed(0)}';
             final createdAt = data?['createdAt'] is Timestamp
@@ -403,7 +408,10 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         height: 16 * scaleFactor,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
                                         ),
                                       )
                                     : const Icon(
@@ -411,7 +419,9 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         color: Colors.white,
                                       ),
                                 label: Text(
-                                  _processingBookings.contains(docId) ? 'Processing...' : 'Accept',
+                                  _processingBookings.contains(docId)
+                                      ? 'Processing...'
+                                      : 'Accept',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w600,
@@ -433,9 +443,12 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                     ? null
                                     : () async {
                                         // Prevent multiple simultaneous requests
-                                        if (_processingBookings.contains(docId)) return;
+                                        if (_processingBookings.contains(docId))
+                                          return;
 
-                                        setState(() => _processingBookings.add(docId));
+                                        setState(
+                                          () => _processingBookings.add(docId),
+                                        );
 
                                         // optimistic update
                                         setState(
@@ -443,11 +456,16 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                               'accepted',
                                         );
                                         try {
-                                          await _repository.acceptBookingRequest(docId);
+                                          await _repository
+                                              .acceptBookingRequest(docId);
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
-                                                content: Text('Booking accepted! Chat enabled.'),
+                                                content: Text(
+                                                  'Booking accepted! Chat enabled.',
+                                                ),
                                                 backgroundColor: Colors.green,
                                               ),
                                             );
@@ -455,10 +473,14 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         } catch (e) {
                                           // rollback on failure
                                           setState(
-                                            () => _localStatusOverrides.remove(docId),
+                                            () => _localStatusOverrides.remove(
+                                              docId,
+                                            ),
                                           );
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
                                                   'Failed to accept: ${e.toString()}',
@@ -469,7 +491,11 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                           }
                                         } finally {
                                           if (mounted) {
-                                            setState(() => _processingBookings.remove(docId));
+                                            setState(
+                                              () => _processingBookings.remove(
+                                                docId,
+                                              ),
+                                            );
                                           }
                                         }
                                       },
@@ -484,7 +510,10 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         height: 16 * scaleFactor,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.red),
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.red,
+                                              ),
                                         ),
                                       )
                                     : const Icon(
@@ -492,7 +521,9 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                         color: Colors.red,
                                       ),
                                 label: Text(
-                                  _processingBookings.contains(docId) ? 'Processing...' : 'Decline',
+                                  _processingBookings.contains(docId)
+                                      ? 'Processing...'
+                                      : 'Decline',
                                   style: TextStyle(
                                     color: Colors.red,
                                     fontWeight: FontWeight.w600,
@@ -514,30 +545,42 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                     ? null
                                     : () async {
                                         // Prevent multiple simultaneous requests
-                                        if (_processingBookings.contains(docId)) return;
+                                        if (_processingBookings.contains(docId))
+                                          return;
 
-                                        setState(() => _processingBookings.add(docId));
+                                        setState(
+                                          () => _processingBookings.add(docId),
+                                        );
 
                                         setState(
                                           () => _localStatusOverrides[docId] =
                                               'rejected',
                                         );
                                         try {
-                                          await _repository.rejectBookingRequest(docId);
+                                          await _repository
+                                              .rejectBookingRequest(docId);
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               const SnackBar(
-                                                content: Text('Booking rejected'),
+                                                content: Text(
+                                                  'Booking rejected',
+                                                ),
                                                 backgroundColor: Colors.orange,
                                               ),
                                             );
                                           }
                                         } catch (e) {
                                           setState(
-                                            () => _localStatusOverrides.remove(docId),
+                                            () => _localStatusOverrides.remove(
+                                              docId,
+                                            ),
                                           );
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
                                               SnackBar(
                                                 content: Text(
                                                   'Failed to decline: ${e.toString()}',
@@ -548,7 +591,11 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                                           }
                                         } finally {
                                           if (mounted) {
-                                            setState(() => _processingBookings.remove(docId));
+                                            setState(
+                                              () => _processingBookings.remove(
+                                                docId,
+                                              ),
+                                            );
                                           }
                                         }
                                       },
@@ -568,14 +615,14 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
                               ),
                             ),
                             SizedBox(width: 8 * scaleFactor),
-                            Expanded(
-                              child: _buildFeedbackButton(
-                                context,
-                                docId,
-                                data!,
-                                scaleFactor,
-                              ),
-                            ),
+                            // Expanded(
+                            //   child: _buildFeedbackButton(
+                            //     context,
+                            //     docId,
+                            //     data!,
+                            //     scaleFactor,
+                            //   ),
+                            // ),
                           ],
                         ),
                     ],
@@ -589,70 +636,70 @@ class _CaretakerRequestsScreenState extends State<CaretakerRequestsScreen>
     );
   }
 
-  Widget _buildFeedbackButton(
-    BuildContext context,
-    String jobRequestId,
-    Map<String, dynamic> jobData,
-    double scaleFactor,
-  ) {
-    final currentUser = FirebaseAuth.instance.currentUser;
-    if (currentUser == null) return const SizedBox.shrink();
+  // Widget _buildFeedbackButton(
+  //   BuildContext context,
+  //   String jobRequestId,
+  //   Map<String, dynamic> jobData,
+  //   double scaleFactor,
+  // ) {
+  //   final currentUser = FirebaseAuth.instance.currentUser;
+  //   if (currentUser == null) return const SizedBox.shrink();
 
-    return FutureBuilder<bool>(
-      future: _checkIfFeedbackExists(jobRequestId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return SizedBox(
-            height: 40 * scaleFactor,
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          );
-        }
+  //   return FutureBuilder<bool>(
+  //     future: _checkIfFeedbackExists(jobRequestId),
+  //     builder: (context, snapshot) {
+  //       if (snapshot.connectionState == ConnectionState.waiting) {
+  //         return SizedBox(
+  //           height: 40 * scaleFactor,
+  //           child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+  //         );
+  //       }
 
-        final feedbackExists = snapshot.data ?? false;
-        final motherUid = jobData['motherUid'] ?? '';
-        final motherName = jobData['motherName'] ?? 'Mother';
+  //       final feedbackExists = snapshot.data ?? false;
+  //       final motherUid = jobData['motherUid'] ?? '';
+  //       final motherName = jobData['motherName'] ?? 'Mother';
 
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CaretakerFeedbackFormScreen(
-                    jobRequestId: jobRequestId,
-                    motherUid: motherUid,
-                    motherName: motherName,
-                    jobRequestData: jobData,
-                  ),
-                ),
-              );
-            },
-            icon: Icon(
-              feedbackExists ? Icons.edit : Icons.star,
-              color: Colors.white,
-              size: 18 * scaleFactor,
-            ),
-            label: Text(
-              feedbackExists ? 'View/Edit Feedback' : 'Rate Mother',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 14 * scaleFactor,
-              ),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6F5792),
-              padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10 * scaleFactor),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+  //       return SizedBox(
+  //         width: double.infinity,
+  //         child: ElevatedButton.icon(
+  //           onPressed: () async {
+  //             await Navigator.push(
+  //               context,
+  //               MaterialPageRoute(
+  //                 builder: (context) => CaretakerFeedbackFormScreen(
+  //                   jobRequestId: jobRequestId,
+  //                   motherUid: motherUid,
+  //                   motherName: motherName,
+  //                   jobRequestData: jobData,
+  //                 ),
+  //               ),
+  //             );
+  //           },
+  //           icon: Icon(
+  //             feedbackExists ? Icons.edit : Icons.star,
+  //             color: Colors.white,
+  //             size: 18 * scaleFactor,
+  //           ),
+  //           label: Text(
+  //             feedbackExists ? 'View/Edit Feedback' : 'Rate Mother',
+  //             style: TextStyle(
+  //               color: Colors.white,
+  //               fontWeight: FontWeight.w600,
+  //               fontSize: 14 * scaleFactor,
+  //             ),
+  //           ),
+  //           style: ElevatedButton.styleFrom(
+  //             backgroundColor: const Color(0xFF6F5792),
+  //             padding: EdgeInsets.symmetric(vertical: 12 * scaleFactor),
+  //             shape: RoundedRectangleBorder(
+  //               borderRadius: BorderRadius.circular(10 * scaleFactor),
+  //             ),
+  //           ),
+  //         ),
+  //       );
+  //     },
+  //   );
+  // }
 
   Widget _buildChatButton(
     BuildContext context,
